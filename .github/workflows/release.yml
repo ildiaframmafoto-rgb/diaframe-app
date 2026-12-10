@@ -75,7 +75,8 @@ jobs:
         run: |
           chmod +x gradlew
           if [ -n "$KS" ]; then
-            echo "$KS" | base64 -d > app/diaframe.jks
+            printf '%s' "$KS" | tr -d ' \r\n\t' | base64 -d > app/diaframe.jks || { echo "::error::Il secret ANDROID_KEYSTORE_BASE64 non contiene il testo del file diaframe.jks.b64"; exit 1; }
+            keytool -list -keystore app/diaframe.jks -storepass "$KS_PASS" >/dev/null || { echo "::error::La password ANDROID_KEYSTORE_PASSWORD non corrisponde alla chiave"; exit 1; }
             ./gradlew assembleRelease \
               -Pandroid.injected.signing.store.file=$PWD/app/diaframe.jks \
               -Pandroid.injected.signing.store.password="$KS_PASS" \
