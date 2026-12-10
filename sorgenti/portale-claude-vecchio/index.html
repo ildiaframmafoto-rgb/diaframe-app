@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Diaframe · Download riservato</title>
+<link rel="icon" type="image/png" sizes="32x32" href="img/icon-32.png">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<meta name="theme-color" content="#000000">
+<style>
+:root{color-scheme:light dark;--sf:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Helvetica,Arial,sans-serif;--bg:light-dark(#fff,#000);--ink:light-dark(#1d1d1f,#f5f5f7);--mute:light-dark(#6e6e73,#86868b);--line:light-dark(#d2d2d7,#424245);--soft:light-dark(#f5f5f7,#1d1d1f);--card:light-dark(#fff,#1d1d1f);--blue:light-dark(#0071e3,#2997ff);--bad:light-dark(#e30000,#ff453a);--ok:light-dark(#008009,#30d158);--shadow:light-dark(0 4px 16px rgba(0,0,0,.08),0 0 0 1px #2a2a2d)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--sf);letter-spacing:-.01em;-webkit-font-smoothing:antialiased}
+h1,h2,h3{margin:0;font-weight:600;letter-spacing:-.02em;line-height:1.1}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.top{position:sticky;top:0;z-index:5;height:52px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 max(3vw,16px);background:light-dark(rgba(250,250,252,.82),rgba(22,22,23,.82));-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-bottom:1px solid light-dark(rgba(0,0,0,.08),rgba(255,255,255,.1))}
+.top img{height:24px;display:block}.lgd{display:none!important}
+@media (prefers-color-scheme:dark){.lgl{display:none!important}.lgd{display:block!important}}
+.top span{font-size:12.5px;color:var(--mute)}
+.lnk{border:0;background:none;color:var(--blue);cursor:pointer;font-size:14px;padding:6px 0}
+main{max-width:1080px;margin:0 auto;padding:40px max(3vw,16px) 80px}
+.hero{background:#000;color:#f5f5f7;border-radius:26px;padding:clamp(28px,5vw,64px);display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:30px;align-items:center;overflow:hidden}
+.hero p.ey{margin:0 0 10px;color:#ff9f43;font-weight:600}
+.hero h1{font:800 clamp(40px,6.4vw,84px)/.9 var(--sf);text-transform:uppercase;letter-spacing:-.045em}
+.hero .sub{margin:16px 0 0;font-size:clamp(15px,1.5vw,19px);opacity:.8;max-width:36ch}
+.hero img{width:100%;max-width:300px;justify-self:center;animation:float 6s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-10px)}}
+.card{background:var(--card);border-radius:22px;box-shadow:var(--shadow);padding:28px}
+.login{max-width:440px;margin:-60px auto 0;position:relative}
+.login h2{font-size:26px;margin-bottom:6px}.login p{margin:0 0 18px;color:var(--mute)}
+label.f{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--mute);margin-bottom:12px}
+input,textarea{border:1px solid var(--line);border-radius:12px;padding:11px 14px;font-size:16px;background:var(--bg);width:100%;transition:border-color .15s,box-shadow .15s}
+textarea{min-height:110px;resize:vertical}
+input:focus,textarea:focus{outline:0;border-color:var(--blue);box-shadow:0 0 0 3px light-dark(rgba(0,113,227,.18),rgba(41,151,255,.28))}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 22px;border-radius:980px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:500;text-decoration:none;color:var(--ink);transition:transform .15s,filter .2s}
+.btn:active{transform:scale(.96)}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}.btn.pri:hover{filter:brightness(1.08)}
+.btn.sm{min-height:34px;padding:6px 14px;font-size:14px}
+.btn.del{color:var(--bad)}
+.btn[disabled]{opacity:.5;pointer-events:none}
+.err{color:var(--bad);font-size:14px;min-height:20px;margin:4px 0 8px}
+.mute{color:var(--mute)}
+.ver{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px;margin:56px 0 22px}
+.ver h2{font-size:clamp(28px,3.6vw,40px)}
+.ver p{margin:6px 0 0;color:var(--mute);font-size:17px}
+.plats{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px}
+.plat{display:flex;flex-direction:column;gap:10px;background:var(--soft);border-radius:22px;padding:26px 24px;transition:transform .3s cubic-bezier(0,0,.5,1)}
+.plat:hover{transform:scale(1.015)}
+.plat svg{width:40px;height:40px}
+.plat h3{font-size:21px}.plat p{margin:0;color:var(--mute);font-size:14px;flex:1}
+.plat ol{margin:0;padding-left:18px;color:var(--mute);font-size:14px;flex:1}.plat li{margin:3px 0}
+.notes{margin-top:44px}.notes h3{font-size:24px;margin-bottom:14px}
+.notes ul{margin:0;padding:0;list-style:none}.notes li{padding:12px 0;border-bottom:1px solid var(--line);display:flex;gap:12px}.notes li::before{content:'✦';color:#bf4800}
+.acc{margin-top:44px;background:var(--soft);border-radius:22px;padding:26px}
+.acc h3{font-size:21px;margin-bottom:6px}.acc p{margin:4px 0;color:var(--mute)}
+.adm{margin-top:60px;border-top:1px solid var(--line);padding-top:40px}
+.adm h2{font-size:32px;margin-bottom:6px}.adm>p{color:var(--mute);margin:0 0 24px}
+.tabs{display:flex;background:var(--soft);border-radius:12px;padding:3px;gap:2px;max-width:480px;margin-bottom:22px}
+.tabs button{flex:1;border:0;background:none;border-radius:9px;padding:9px;cursor:pointer;font-size:14px}
+.tabs button.on{background:var(--bg);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.14)}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}
+table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:12px 10px;border-bottom:1px solid var(--line);font-size:14.5px}th{font-size:12px;color:var(--mute);font-weight:500}
+.pw{font-family:ui-monospace,Menlo,Consolas,monospace;background:var(--soft);padding:2px 8px;border-radius:6px}
+.newu{background:light-dark(#e8f1fc,#0b2a4a);border-radius:16px;padding:16px 18px;margin:14px 0}
+.newu b{display:block;margin-bottom:4px}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:light-dark(rgba(29,29,31,.92),rgba(245,245,247,.92));color:light-dark(#f5f5f7,#1d1d1f);border-radius:14px;padding:11px 18px;z-index:20;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+#toast[hidden]{display:none}
+.fade{animation:fin .5s cubic-bezier(.2,.8,.2,1) both}@keyframes fin{from{opacity:0;transform:translateY(14px)}}
+footer{margin-top:70px;font-size:12px;color:var(--mute);text-align:center}
+@media(max-width:760px){.hero{grid-template-columns:1fr}.hero img{max-width:180px;order:-1}.login{margin-top:-40px}.g2{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top"><img class="lgl" src="img/logo-light.png" alt="il diaframma"><img class="lgd" src="img/logo-dark.png" alt="il diaframma"><span id="who">Download riservato</span></header>
+<main id="main"><p class="mute">Caricamento…</p></main>
+<div id="toast" hidden></div>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeUrl=u=>/^https:\/\//i.test(String(u||'').trim())?String(u).trim():'';
+const enc=new TextEncoder(),dec=new TextDecoder();
+const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b)));const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const APP='https://claude.ai/artifact/KYgVC4fMMSsT1LQX9JHR15';
+let db=null,K=null,PKG=null,ADMIN=false,USERS={},tab=/versione/.test(location.hash)?'pkg':'utenti',lastNew=null;
+function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(e._t);e._t=setTimeout(()=>e.hidden=true,3200)}
+const norm=u=>String(u||'').trim().toLowerCase();
+async function uid(u){const h=await crypto.subtle.digest('SHA-256',enc.encode('diaframe:'+norm(u)));return 'u_'+[...new Uint8Array(h)].slice(0,12).map(x=>x.toString(16).padStart(2,'0')).join('')}
+async function pwKey(pw,salt){const base=await crypto.subtle.importKey('raw',enc.encode(pw),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:310000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+const aes=raw=>crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt']);
+async function seal(key,bytes){const iv=crypto.getRandomValues(new Uint8Array(12));return{iv:b64(iv),ct:b64(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,bytes))}}
+async function open_(key,o){return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(o.iv)},key,unb64(o.ct)))}
+async function wrapFor(pw){const salt=crypto.getRandomValues(new Uint8Array(16));const s=await seal(await pwKey(pw,salt),K);return{salt:b64(salt),...s}}
+const REL='https://github.com/ildiaframmafoto-rgb/diaframe-app/releases/download/v1.0.1/';
+const DEFPKG={versione:'1.0.1',data:new Date().toISOString().slice(0,10),novita:'Si apre direttamente Diaframe, senza l\'interfaccia di Claude intorno',win:REL+'Diaframe-Setup-1.0.1.exe',mac:REL+'Diaframe-1.0.1-mac.dmg',android:REL+'Diaframe-1.0.1-android.apk',app:APP,nota:'Per lavorare sull\'archivio dello studio entra con il tuo account Claude: Antonio ti avrà già invitato.'};
+const ICON={win:'<svg viewBox="0 0 40 40" aria-hidden="true"><path fill="currentColor" d="M5 8.5l12-1.7V19H5zm14-2l16-2.3V19H19zM5 21h12v12.2L5 31.5zm14 0h16v14.8l-16-2.3z"/></svg>',
+mac:'<svg viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="7" width="30" height="20" rx="2.5"/><path d="M14 33h12M20 27v6"/></svg>',
+android:'<svg viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 26a11 11 0 0 1 22 0z" fill="currentColor" fill-opacity=".12"/><path d="M12 13l-3-4M28 13l3-4"/><circle cx="15" cy="20" r="1.3" fill="currentColor"/><circle cx="25" cy="20" r="1.3" fill="currentColor"/><path d="M9 26h22v5a2 2 0 0 1-2 2H11a2 2 0 0 1-2-2z"/></svg>',
+ios:'<svg viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="11" y="4" width="18" height="32" rx="4"/><path d="M17 8h6"/><circle cx="20" cy="31" r="1.2" fill="currentColor"/></svg>'};
+function plat(k,t,body,url,lab){return `<article class="plat">${ICON[k]}<h3>${t}</h3>${body}${url?`<a class="btn pri" href="${esc(url)}" target="_blank" rel="noopener">${lab}</a>`:`<span class="btn" aria-disabled="true" style="opacity:.55">In preparazione</span>`}</article>`}
+function vPkg(){const p=PKG||DEFPKG;const N=String(p.novita||'').split('\n').map(s=>s.replace(/^[-•*]\s*/,'').trim()).filter(Boolean);const app=safeUrl(p.app)||APP;
+ return `<section class="fade"><div class="ver"><div><h2>Diaframe ${esc(p.versione)}</h2><p>Pubblicata il ${esc(new Date(p.data).toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'}))} · si aggiorna da sola su tutti i dispositivi</p></div><button class="lnk" data-a="logout">Esci</button></div>
+ <div class="plats">
+  ${plat('win','Windows','<ol><li>Scarica e apri il programma di installazione.</li><li>Se Windows avvisa, scegli «Ulteriori informazioni» e poi «Esegui comunque».</li><li>Accedi con il tuo account Claude.</li></ol>',safeUrl(p.win),'Scarica per Windows')}
+  ${plat('mac','Mac','<ol><li>Scarica il file .dmg e trascina Diaframe in Applicazioni.</li><li>La prima volta: clic destro sull\'icona e «Apri».</li><li>Accedi con il tuo account Claude.</li></ol>',safeUrl(p.mac),'Scarica per Mac')}
+  ${plat('android','Android','<ol><li>Scarica il file .apk sul telefono e aprilo.</li><li>Consenti l\'installazione da questa fonte, se richiesto.</li><li>Accedi con il tuo account Claude.</li></ol>',safeUrl(p.android),'Scarica per Android')}
+  ${plat('ios','iPhone e iPad','<ol><li>Apri il link con Safari e accedi con il tuo account Claude.</li><li>Tocca Condividi <span aria-hidden="true">⎋</span> e poi «Aggiungi alla schermata Home».</li><li>Diaframe compare tra le app con la sua icona.</li></ol>',app,'Apri in Safari')}
+ </div>
+ ${N.length?`<div class="notes"><h3>Novità di questa versione</h3><ul>${N.map(n=>`<li>${esc(n)}</li>`).join('')}</ul></div>`:''}
+ <div class="acc"><h3>Accesso all'archivio dello studio</h3><p>${esc(p.nota||DEFPKG.nota)}</p><p><a class="lnk" href="${esc(app)}" target="_blank" rel="noopener">Apri Diaframe nel browser →</a></p></div></section>`}
+function vLogin(msg=''){return `<section class="hero fade"><div><p class="ey">Il Diaframma · area riservata</p><h1>Scarica<br>Diaframe</h1><p class="sub">Windows, Mac, Android e iPhone. Accedi con le credenziali che ti ha dato lo studio.</p></div><img src="img/mark-white.png" alt=""></section>
+ <form class="card login fade" id="lf" autocomplete="on"><h2>Accedi</h2><p>Nome utente e password ricevuti da Antonio.</p><label class="f">Nome utente<input id="lu" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required></label><label class="f">Password<input id="lp" name="password" type="password" autocomplete="current-password" required></label><div class="err" id="le" role="alert">${esc(msg)}</div><button class="btn pri" style="width:100%" id="lb">Accedi</button></form>`}
+function genPw(){const W=['cornice','asta','vetro','tela','oro','noce','acero','luce','ombra','telaio','colore','quadro','tufo','sasso','argento','gesso'];const r=n=>crypto.getRandomValues(new Uint32Array(1))[0]%n;return W[r(16)]+'-'+W[r(16)]+'-'+(100+r(900))}
+function vAdmin(){if(!ADMIN)return '';const ids=Object.keys(USERS).sort((a,b)=>(USERS[a].nome||'').localeCompare(USERS[b].nome||''));const p=PKG&&PKG.versione===DEFPKG.versione?PKG:{...DEFPKG,nota:(PKG&&PKG.nota)||DEFPKG.nota};
+ const users=`${lastNew?`<div class="newu"><b>Credenziali create: comunicale tu alla persona</b>Nome utente <span class="pw">${esc(lastNew.u)}</span> · Password <span class="pw">${esc(lastNew.p)}</span><div class="mute" style="font-size:13px;margin-top:6px">La password non viene salvata da nessuna parte: copiala adesso.</div><button class="btn sm" style="margin-top:10px" data-a="copyNew">Copia</button></div>`:''}
+ <form id="uf" class="g2"><label class="f">Nome utente<input id="nu" autocapitalize="none" spellcheck="false" placeholder="es. nicola" required></label><label class="f">Password<span style="display:flex;gap:8px"><input id="np" required minlength="8" placeholder="almeno 8 caratteri"><button type="button" class="btn sm" data-a="gen">Genera</button></span></label><label class="f">Nome e ruolo (solo per te)<input id="nn" placeholder="es. Nicola · laboratorio"></label><div style="align-self:end;margin-bottom:12px"><button class="btn pri">Crea credenziali</button></div></form>
+ ${ids.length?`<table><thead><tr><th>Persona</th><th>Nome utente</th><th>Creato</th><th></th></tr></thead><tbody>${ids.map(id=>`<tr><td>${esc(USERS[id].nome||'—')}</td><td><span class="pw">${esc(USERS[id].u)}</span></td><td class="mute">${esc(new Date(USERS[id].creato).toLocaleDateString('it-IT'))}</td><td style="text-align:right"><button class="btn sm" data-a="reset" data-id="${id}">Nuova password</button> <button class="btn sm del" data-a="revoke" data-id="${id}">Revoca</button></td></tr>`).join('')}</tbody></table>`:'<p class="mute">Nessuna persona autorizzata. Crea le prime credenziali qui sopra.</p>'}`;
+ const pkg=`<form id="pf"><div class="g2"><label class="f">Versione<input id="pv" value="${esc(p.versione)}"></label><label class="f">Data<input id="pd" type="date" value="${esc(p.data)}"></label></div><label class="f">Novità, una per riga<textarea id="pn">${esc(p.novita)}</textarea></label><div class="g2"><label class="f">Link installer Windows<input id="pw" value="${esc(p.win)}" placeholder="https://…"></label><label class="f">Link installer Mac<input id="pm" value="${esc(p.mac)}" placeholder="https://…"></label><label class="f">Link APK Android<input id="pa" value="${esc(p.android||DEFPKG.android)}" placeholder="https://…"></label><label class="f">Link di Diaframe<input id="pl" value="${esc(p.app)}"></label></div><label class="f">Nota sull'accesso all'archivio<textarea id="po" style="min-height:70px">${esc(p.nota)}</textarea></label><button class="btn pri">Pubblica la versione</button></form>`;
+ return `<section class="adm fade"><h2>Gestione accessi</h2><p>Visibile solo a te. Ogni persona entra con le sue credenziali; con «Revoca» le togli l'accesso.</p><div class="tabs" role="tablist"><button class="${tab==='utenti'?'on':''}" data-a="tab" data-v="utenti">Persone autorizzate</button><button class="${tab==='pkg'?'on':''}" data-a="tab" data-v="pkg">Versione e download</button></div>${tab==='utenti'?users:pkg}</section>`}
+function render(){const m=$('#main');if(!db){m.innerHTML='<section class="card fade"><h2>Accedi a Claude</h2><p class="mute">Per aprire l\'area riservata serve aver effettuato l\'accesso a Claude con il tuo account.</p></section>';return}
+ m.innerHTML=(K?vPkg():vLogin())+vAdmin()+'<footer>Diaframe · Il Diaframma · area riservata</footer>';if(ADMIN&&/versione|gestione/.test(location.hash)&&!render.done){render.done=1;setTimeout(()=>{const a=$('.adm');if(a)a.scrollIntoView({behavior:'smooth',block:'start'})},300)}}
+async function loadPkg(){try{const s=await db.doc('portale/pacchetto').get();PKG=s.exists?JSON.parse(dec.decode(await open_(await aes(K),s.data()))):null}catch(e){PKG=null}}
+async function login(u,p){const s=await db.doc('accessi/'+await uid(u)).get();if(!s.exists)throw 0;const d=s.data();K=await open_(await pwKey(p,unb64(d.salt)),d);await loadPkg();try{sessionStorage.setItem('dfk',b64(K))}catch(e){}}
+async function adminInit(){try{const s=await db.doc('config/chiave').get();ADMIN=true;if(!s.exists){const k=crypto.getRandomValues(new Uint8Array(32));await db.doc('config/chiave').set({k:b64(k),creata:Date.now()});K=k}else if(!K)K=unb64(s.data().k);const u=await db.doc('config/utenti').get();USERS=u.exists?{...(u.data().lista||{})}:{};await loadPkg();$('#who').textContent='Amministratore'}catch(e){ADMIN=false}}
+async function saveUsers(){await db.doc('config/utenti').set({lista:USERS})}
+document.addEventListener('submit',async e=>{e.preventDefault();const f=e.target;
+ if(f.id==='lf'){const b=$('#lb'),er=$('#le');b.disabled=true;b.textContent='Verifica…';er.textContent='';try{await login($('#lu').value,$('#lp').value);render();toast('Benvenuto')}catch(x){K=null;er.textContent='Credenziali non valide.';b.disabled=false;b.textContent='Accedi'}return}
+ if(f.id==='uf'){const u=norm($('#nu').value),p=$('#np').value;if(!/^[a-z0-9._-]{3,}$/.test(u))return toast('Nome utente: almeno 3 caratteri tra lettere, numeri, punto e trattino');if(p.length<8)return toast('La password deve avere almeno 8 caratteri');const id=await uid(u);if(USERS[id]&&!confirm('Esiste già: sostituire la password?'))return;
+  await db.doc('accessi/'+id).set(await wrapFor(p));USERS[id]={u,nome:$('#nn').value.trim(),creato:Date.now()};await saveUsers();lastNew={u,p};render();return}
+ if(f.id==='pf'){const P={versione:$('#pv').value.trim()||'1.0',data:$('#pd').value||new Date().toISOString().slice(0,10),novita:$('#pn').value,win:$('#pw').value.trim(),mac:$('#pm').value.trim(),android:$('#pa').value.trim(),app:$('#pl').value.trim()||APP,nota:$('#po').value.trim()};
+  for(const k of ['win','mac','android','app'])if(P[k]&&!safeUrl(P[k]))return toast('I link devono iniziare con https://');
+  await db.doc('portale/pacchetto').set(await seal(await aes(K),enc.encode(JSON.stringify(P))));PKG=P;render();toast('Versione '+P.versione+' pubblicata')}});
+document.addEventListener('click',async e=>{const t=e.target.closest('[data-a]');if(!t)return;const a=t.dataset.a;
+ if(a==='logout'){K=null;PKG=null;try{sessionStorage.removeItem('dfk')}catch(x){}if(ADMIN){await adminInit()}render();return}
+ if(a==='tab'){tab=t.dataset.v;lastNew=null;render();return}
+ if(a==='gen'){$('#np').value=genPw();return}
+ if(a==='copyNew'&&lastNew){navigator.clipboard.writeText(`Download Diaframe\nNome utente: ${lastNew.u}\nPassword: ${lastNew.p}`).then(()=>toast('Copiate'),()=>toast('Copia non riuscita'));return}
+ if(a==='revoke'){const id=t.dataset.id,x=USERS[id];if(!confirm('Revocare l\'accesso a '+(x.nome||x.u)+'?'))return;await db.doc('accessi/'+id).delete();delete USERS[id];await saveUsers();lastNew=null;render();toast('Accesso revocato');return}
+ if(a==='reset'){const id=t.dataset.id,x=USERS[id],p=genPw();if(!confirm('Creare una nuova password per '+(x.nome||x.u)+'? Quella vecchia smetterà di funzionare.'))return;await db.doc('accessi/'+id).set(await wrapFor(p));lastNew={u:x.u,p};render();return}});
+(async()=>{try{db=await window.claude?.use?.('db')}catch(e){db=null}
+ if(db){try{const k=sessionStorage.getItem('dfk');if(k){K=unb64(k);await loadPkg();if(!PKG&&!(await db.doc('portale/pacchetto').get()).exists){}}}catch(e){K=null}await adminInit()}
+ render()})();
+setTimeout(()=>{if(!db&&/Caricamento/.test($('#main').textContent))render()},12000);
+</script>
+</body>
+</html>
