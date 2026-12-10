@@ -103,7 +103,7 @@ function vPkg(){const p=PKG||DEFPKG;const N=String(p.novita||'').split('\n').map
  <div class="open"><div><h3>Usa Diaframe nel browser</h3><p>Funziona subito su computer, tablet e telefono.</p></div><a class="btn" href="app/">Apri Diaframe</a></div>
  <div class="plats">
   ${plat('win','Windows','<ol><li>Scarica e apri il programma di installazione.</li><li>Se Windows avvisa, scegli «Ulteriori informazioni» e poi «Esegui comunque».</li><li>Entra con il tuo nome utente e la password.</li></ol>',safeUrl(p.win),'Scarica per Windows')}
-  ${plat('mac','Mac','<ol><li>Scarica il file .dmg e trascina Diaframe in Applicazioni.</li><li>La prima volta: clic destro sull\'icona e «Apri».</li><li>Entra con il tuo nome utente e la password.</li></ol>',safeUrl(p.mac),'Scarica per Mac')}
+  ${plat('mac','Mac','<ol><li>Apri Diaframe con Safari ed entra.</li><li>Dal menu <b>File</b> scegli «Aggiungi al Dock».</li><li>Diaframe diventa un\'app con la sua icona, nel Dock e in Applicazioni.</li></ol>'+(safeUrl(p.mac)&&p.mac!==DEFPKG.mac?`<a class="lnk" href="${esc(p.mac)}">Oppure scarica l'app (.dmg)</a>`:''),APPURL,'Apri in Safari')}
   ${plat('android','Android','<ol><li>Scarica il file .apk sul telefono e aprilo.</li><li>Consenti l\'installazione da questa fonte, se richiesto.</li><li>Entra con il tuo nome utente e la password.</li></ol>',safeUrl(p.android),'Scarica per Android')}
   ${plat('ios','iPhone e iPad','<ol><li>Apri Diaframe con Safari ed entra.</li><li>Tocca Condividi e poi «Aggiungi alla schermata Home».</li><li>Diaframe compare tra le app con la sua icona.</li></ol>',APPURL,'Apri in Safari')}
  </div>
