@@ -1,0 +1,19 @@
+{
+  "appId": "it.ildiaframma.diaframe",
+  "appName": "Diaframe",
+  "webDir": "www",
+  "backgroundColor": "#000000",
+  "server": {
+    "url": "https://claude.ai/artifact/KYgVC4fMMSsT1LQX9JHR15",
+    "cleartext": false,
+    "allowNavigation": [
+      "claude.ai",
+      "*.claude.ai",
+      "*.claudeusercontent.com",
+      "*.anthropic.com"
+    ]
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}

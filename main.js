@@ -1,0 +1,107 @@
+// Diaframe · app per Windows e Mac
+// Apre la versione pubblicata di Diaframe: ogni miglioria pubblicata arriva subito,
+// senza reinstallare. Il guscio dell'app si aggiorna da solo dalle release di GitHub.
+const { app, BrowserWindow, shell, Menu, dialog } = require('electron');
+const path = require('path');
+
+const APP_URL = 'https://claude.ai/artifact/KYgVC4fMMSsT1LQX9JHR15';
+// Indirizzi che restano dentro la finestra di Diaframe (accesso a Claude compreso).
+const INTERNI = [
+  /^https:\/\/([a-z0-9-]+\.)*claude\.ai(\/|$)/i,
+  /^https:\/\/([a-z0-9-]+\.)*claudeusercontent\.com(\/|$)/i,
+  /^https:\/\/([a-z0-9-]+\.)*anthropic\.com(\/|$)/i,
+  /^https:\/\/accounts\.google\.com(\/|$)/i,
+  /^https:\/\/appleid\.apple\.com(\/|$)/i
+];
+const interno = (u) => INTERNI.some((r) => r.test(u));
+
+let win = null;
+
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+} else {
+  app.on('second-instance', () => {
+    if (win) { if (win.isMinimized()) win.restore(); win.focus(); }
+  });
+  app.whenReady().then(() => {
+    creaMenu();
+    creaFinestra();
+    controllaAggiornamenti();
+  });
+}
+
+function creaFinestra() {
+  win = new BrowserWindow({
+    width: 1320,
+    height: 880,
+    minWidth: 380,
+    minHeight: 560,
+    title: 'Diaframe',
+    backgroundColor: '#000000',
+    icon: path.join(__dirname, 'build', 'icon.png'),
+    show: false,
+    webPreferences: {
+      partition: 'persist:diaframe',
+      contextIsolation: true,
+      sandbox: true,
+      nodeIntegration: false,
+      spellcheck: true
+    }
+  });
+  win.once('ready-to-show', () => win.show());
+
+  // Link esterni (fornitori, Google Calendar, ecc.) nel browser del computer.
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (interno(url)) return { action: 'allow' };
+    if (/^https?:\/\//i.test(url)) shell.openExternal(url);
+    return { action: 'deny' };
+  });
+  win.webContents.on('will-navigate', (e, url) => {
+    if (!interno(url)) { e.preventDefault(); if (/^https?:\/\//i.test(url)) shell.openExternal(url); }
+  });
+  // Senza internet: pagina di cortesia con «Riprova».
+  win.webContents.on('did-fail-load', (_e, code, _desc, url, isMain) => {
+    if (isMain && code !== -3) win.loadFile(path.join(__dirname, 'offline.html'), { query: { url: url || APP_URL } });
+  });
+  win.loadURL(APP_URL);
+}
+
+function creaMenu() {
+  const mac = process.platform === 'darwin';
+  const t = [
+    ...(mac ? [{ label: 'Diaframe', submenu: [{ role: 'about', label: 'Informazioni su Diaframe' }, { type: 'separator' }, { role: 'hide', label: 'Nascondi Diaframe' }, { role: 'hideOthers', label: 'Nascondi altre' }, { type: 'separator' }, { role: 'quit', label: 'Esci da Diaframe' }] }] : []),
+    { label: 'Modifica', submenu: [{ role: 'undo', label: 'Annulla' }, { role: 'redo', label: 'Ripeti' }, { type: 'separator' }, { role: 'cut', label: 'Taglia' }, { role: 'copy', label: 'Copia' }, { role: 'paste', label: 'Incolla' }, { role: 'selectAll', label: 'Seleziona tutto' }] },
+    { label: 'Vista', submenu: [
+      { label: 'Home di Diaframe', accelerator: 'CmdOrCtrl+H', click: () => win && win.loadURL(APP_URL) },
+      { role: 'reload', label: 'Ricarica' },
+      { type: 'separator' },
+      { role: 'resetZoom', label: 'Dimensione reale' }, { role: 'zoomIn', label: 'Ingrandisci' }, { role: 'zoomOut', label: 'Riduci' },
+      { type: 'separator' }, { role: 'togglefullscreen', label: 'Schermo intero' }
+    ] },
+    { label: 'Aiuto', submenu: [
+      { label: 'Cerca aggiornamenti', click: () => controllaAggiornamenti(true) },
+      { label: 'Versione ' + app.getVersion(), enabled: false }
+    ] }
+  ];
+  Menu.setApplicationMenu(Menu.buildFromTemplate(t));
+}
+
+function controllaAggiornamenti(manuale) {
+  if (!app.isPackaged) return;
+  let updater;
+  try { updater = require('electron-updater').autoUpdater; } catch (e) { return; }
+  updater.autoDownload = true;
+  updater.on('update-downloaded', (info) => {
+    dialog.showMessageBox(win, {
+      type: 'info', buttons: ['Riavvia ora', 'Più tardi'], defaultId: 0,
+      title: 'Aggiornamento pronto',
+      message: 'È pronta la versione ' + info.version + ' dell\'app Diaframe.',
+      detail: 'Si installa al riavvio.'
+    }).then((r) => { if (r.response === 0) updater.quitAndInstall(); });
+  });
+  if (manuale) {
+    updater.once('update-not-available', () => dialog.showMessageBox(win, { type: 'info', message: 'Hai già l\'ultima versione dell\'app.' }));
+    updater.once('error', () => dialog.showMessageBox(win, { type: 'warning', message: 'Non riesco a controllare gli aggiornamenti adesso.' }));
+  }
+  updater.checkForUpdates().catch(() => {});
+}

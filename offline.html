@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="it">
+<head><meta charset="utf-8"><title>Diaframe</title>
+<style>
+html,body{height:100%;margin:0}
+body{display:grid;place-items:center;background:#000;color:#f5f5f7;font:16px/1.5 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Segoe UI,Arial,sans-serif;text-align:center}
+h1{font-size:34px;margin:0 0 8px;letter-spacing:-.02em}
+p{color:#a1a1a6;margin:0 0 22px}
+button{background:#2997ff;color:#fff;border:0;border-radius:980px;padding:12px 26px;font:inherit;font-weight:600;cursor:pointer}
+</style></head>
+<body><main><h1>Nessuna connessione</h1><p>Diaframe ha bisogno di internet per aprire l'archivio dello studio.</p><button id="r">Riprova</button></main>
+<script>document.getElementById('r').onclick=()=>{const u=new URLSearchParams(location.search).get('url');location.href=/^https:\/\//.test(u||'')?u:'https://claude.ai/artifact/KYgVC4fMMSsT1LQX9JHR15'}</script>
+</body></html>
