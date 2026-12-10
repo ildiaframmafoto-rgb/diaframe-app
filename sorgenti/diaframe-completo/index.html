@@ -293,7 +293,7 @@ const DEF={nome:'La tua corniceria',indirizzo:'',cap:'',citta:'',prov:'',tel:'',
  ordA:'Vi passiamo la seguente ordinazione.',ordF:'In attesa di quanto sopra gradite i nostri cordiali saluti.'};
 const COLS=['clienti','fornitori','articoli','commesse','ordini','carichi'];
 
-let dsk=null,dskState='';
+let dsk=null,dskState='',BANCO_DOC='config/banco';
 let D={clienti:[],fornitori:[],articoli:[],commesse:[],ordini:[],carichi:[]},S={...DEF},db=null,mode='wait',loaded={},dl=null;
 let B=ls.get('f28banco',{cliente:'',listino:2,soggetto:'Stampa',titolo:'',base:50,altezza:70,q:1,pass:5,min:20,righe:[{c:0,a:'881GOLD'},{c:2,a:'V'},{c:12,a:'9011'},{c:7,a:'Dos2430'}]});
 const DEV=Math.random().toString(36).slice(2,8),URL_AR='https://claude.ai/artifact/KYgVC4fMMSsT1LQX9JHR15#prova';
@@ -304,11 +304,11 @@ let view='banco',filt={q:'',stato:'attivi',forn:'',low:false,sez:'tutti',anno:St
 function setStore(){const d=$('#sdot'),t=$('#stxt');d.className='dot'+(mode==='db'?' ok':mode==='local'?' loc':'');t.textContent=mode==='db'?'Archivio cloud sincronizzato':mode==='local'?'Salvato solo in questo browser':'Collegamento all\'archivio…'}
 function startLocal(){mode='local';const L=ls.get('f28local',null);if(L){COLS.forEach(c=>D[c]=L[c]||[]);S={...DEF,...(L.S||{})}}setStore();render()}
 function persistLocal(){if(mode==='local')ls.set('f28local',{...D,S})}
-async function save(col,o){const i=D[col].findIndex(x=>x.id===o.id);if(i<0)D[col].push(o);else D[col][i]=o;if(mode==='db'){try{await db.collection(col).doc(o.id).set(JSON.parse(JSON.stringify(o)))}catch(e){toast('Salvataggio non riuscito: '+(e.message||e))}}else persistLocal();if(col==='commesse'&&typeof calHook==='function')calHook(o)}
-async function del(col,id){D[col]=D[col].filter(x=>x.id!==id);if(mode==='db'){try{await db.collection(col).doc(id).delete()}catch(e){toast('Eliminazione non riuscita')}}else persistLocal()}
-function saveB(){B.ts=Date.now();B.dev=DEV;ls.set('f28banco',B);if(mode==='db'){clearTimeout(bT);bT=setTimeout(()=>{db.doc('config/banco').set(JSON.parse(JSON.stringify(B))).catch(()=>{})},700)}}
+async function save(col,o){const i=D[col].findIndex(x=>x.id===o.id);if(i<0)D[col].push(o);else D[col][i]=o;if(mode==='db'){try{await db.collection(col).doc(o.id).set(JSON.parse(JSON.stringify(o)))}catch(e){toast('Salvataggio non riuscito: '+(e.message||e))}}else persistLocal();if(col==='commesse'&&typeof calHook==='function')calHook(o);if(col==='articoli'&&typeof catSync==='function')catSync(o)}
+async function del(col,id){D[col]=D[col].filter(x=>x.id!==id);if(col==='articoli'&&typeof catDel==='function')catDel(id);if(mode==='db'){try{await db.collection(col).doc(id).delete()}catch(e){toast('Eliminazione non riuscita')}}else persistLocal()}
+function saveB(){B.ts=Date.now();B.dev=DEV;ls.set('f28banco',B);if(mode==='db'){clearTimeout(bT);bT=setTimeout(()=>{db.doc(BANCO_DOC).set(JSON.parse(JSON.stringify(B))).catch(()=>{})},700)}}
 function shrink(f,M,qual,cb){const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const sc=Math.min(1,M/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext('2d').drawImage(im,0,0,c.width,c.height);cb(c.toDataURL('image/jpeg',qual),c.width,c.height)};im.onerror=()=>toast('Immagine non leggibile');im.src=r.result};r.readAsDataURL(f)}
-async function saveS(){if(mode==='db'){try{await db.doc('config/studio').set(JSON.parse(JSON.stringify(S)))}catch(e){toast('Impostazioni non salvate')}}else persistLocal()}
+async function saveS(){if(typeof catInfo==='function')catInfo();if(mode==='db'){try{await db.doc('config/studio').set(JSON.parse(JSON.stringify(S)))}catch(e){toast('Impostazioni non salvate')}}else persistLocal()}
 async function connect(){
  const C=window.claude;if(!C||!C.use){startLocal();return}
  const timer=setTimeout(()=>{if(mode==='wait')startLocal()},10000);
@@ -318,7 +318,7 @@ async function connect(){
   const x=await C.use('db');if(!x){clearTimeout(timer);if(mode==='wait')startLocal();return}
   db=x;clearTimeout(timer);mode='db';setStore();
   COLS.forEach(c=>db.collection(c).onSnapshot(s=>{D[c]=s.docs.map(d=>({...d.data(),id:d.id}));loaded[c]=1;render()},e=>toast('Errore archivio: '+c)));
-  db.doc('config/banco').onSnapshot(s=>{if(!s.exists)return;const d=s.data();if(d.dev!==DEV&&(+d.ts||0)>(+B.ts||0)){B={...d,righe:(d.righe||[]).map(r=>({...r}))};ls.set('f28banco',B);if(view==='banco'||view==='prova')render()}},()=>{});
+  db.doc(BANCO_DOC).onSnapshot(s=>{if(!s.exists)return;const d=s.data();if(d.dev!==DEV&&(+d.ts||0)>(+B.ts||0)){B={...d,righe:(d.righe||[]).map(r=>({...r}))};ls.set('f28banco',B);if(view==='banco'||view==='prova')render()}},()=>{});
   db.doc('config/studio').onSnapshot(s=>{if(s.exists)S={...DEF,...s.data()};loaded.S=1;render()},()=>{});
  }catch(e){clearTimeout(timer);startLocal()}
 }
@@ -828,7 +828,7 @@ async function xlsRead(buf){await loadJS('https://cdnjs.cloudflare.com/ajax/libs
 function ckMsg(t,err){const e=$('#ckMsg');if(e){e.textContent=t;e.className=err?'low':'mute'}}
 async function ckFile(f){
  if(ckBusy||!f)return;if(!smp){try{smp=await window.claude?.use?.('sample')}catch(e){smp=null}}
- if(!smp){ckMsg('La lettura automatica dei documenti non è disponibile in questa vista: apri Diaframe su claude.ai.',true);return}
+ if(!smp){if(/\.xml$/i.test(f.name)||/xml/.test(f.type))return ckXmlLocal(f);ckMsg('Qui si legge la fattura elettronica XML (la trovi nel cassetto fiscale o te la manda il fornitore). PDF, foto ed Excel si leggono solo con Claude: per questi fai il carico a mano.',true);return}
  try{smpLim=smpLim||await smp.limits()}catch(e){smpLim={}}
  ckBusy=true;CK=null;render();ckMsg('Apro «'+f.name+'»…');
  try{
@@ -864,6 +864,16 @@ ${text?'Testo del documento:\n'+text.slice(0,120000):'Il documento è nelle imma
   ckBusy=false;render();
  }catch(e){ckBusy=false;render();const c=e&&e.code;const M={not_granted:'Hai negato il permesso di usare Claude per leggere i documenti: senza, il carico va fatto a mano.',rate_limited:'Troppe richieste in poco tempo: riprova fra qualche minuto.',session_expired:'Accedi di nuovo a Claude e riprova.',image_rejected:'L\'immagine non è leggibile: prova con una foto più nitida o con il PDF.',prompt_too_large:'Il documento è troppo lungo: caricane una parte (per esempio le prime pagine).',invalid_json:'Non sono riuscito a leggere le righe: riprova, o carica un PDF più nitido.',refused:'Il documento non può essere letto.',sampling_disabled:'La lettura automatica non è disponibile per il tuo account.'};ckMsg(M[c]||((e&&e.message)||'Lettura non riuscita')+'.',true)}
 }
+async function ckXmlLocal(f){ckBusy=true;CK=null;render();ckMsg('Leggo la fattura elettronica…');
+ try{const raw=new TextDecoder().decode(await f.arrayBuffer());const d=new DOMParser().parseFromString(raw,'application/xml');const g=(el,t)=>{const x=el&&el.getElementsByTagName(t)[0];return x?x.textContent.trim():''};
+  const ced=d.getElementsByTagName('CedentePrestatore')[0]||d,dg=d.getElementsByTagName('DatiGeneraliDocumento')[0]||d;const piva=g(ced,'IdCodice'),ditta=g(ced,'Denominazione')||(g(ced,'Nome')+' '+g(ced,'Cognome')).trim();
+  const fid=(D.fornitori.find(x=>x.piva&&piva&&x.piva.replace(/\D/g,'')===piva.replace(/\D/g,''))||{}).id||'';
+  const umOf=u=>{u=String(u||'').toUpperCase().replace(/[^A-Z0-9]/g,'');return /^(MT|ML|M|METRI|MTL)$/.test(u)?'mt':/^(MQ|M2)$/.test(u)?'mq':/^(FG|FOGLI)$/.test(u)?'fg':/^(KG)$/.test(u)?'kg':/^(NR|N|PZ|PEZZI|NUM)$/.test(u)?'pz':''};
+  const righe=[...d.getElementsByTagName('DettaglioLinee')].map(l=>{const cod=g(l,'CodiceValore'),q=+String(g(l,'Quantita')||'0').replace(',','.'),pu=+String(g(l,'PrezzoUnitario')||'0').replace(',','.'),tot=+String(g(l,'PrezzoTotale')||'0').replace(',','.');
+   const a=D.articoli.find(x=>cod&&(x.codForn===cod||x.cod===cod))||null;return{on:true,cod:a?a.cod:'',codForn:cod,des:g(l,'Descrizione'),q:r2(q),um:umOf(g(l,'UnitaMisura'))||(a?a.um:'pz'),costo:r2(q>0&&tot?tot/q:pu),agg:true}}).filter(x=>x.q>0&&x.costo>=0);
+  if(!righe.length)throw new Error('Non ho trovato righe di merce nella fattura');
+  const td=g(dg,'TipoDocumento');CK={file:f.name,tipo:td==='TD24'||td==='TD25'||td==='TD01'?'fattura':'fattura',numero:g(dg,'Numero'),dataDoc:/^\d{4}-\d{2}-\d{2}$/.test(g(dg,'Data'))?g(dg,'Data'):'',forn:fid,fornNuovo:fid?'':ditta,fornPiva:piva,righe};ckBusy=false;render()}
+ catch(e){ckBusy=false;render();ckMsg(e.message||'Non riesco a leggere questa fattura elettronica',true)}}
 function vCarico(){
  const A=D.articoli.slice().sort((a,b)=>a.cod.localeCompare(b.cod));const H=(D.carichi||[]).slice().sort((a,b)=>(b.ts||0)-(a.ts||0));
  const ord=CK&&CK.forn?D.ordini.filter(o=>o.forn===CK.forn&&o.stato==='inviato'):[];

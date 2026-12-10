@@ -1,0 +1,44 @@
+rules_version = '2';
+// Regole di sicurezza dell'archivio di Diaframe.
+// Da incollare in Firebase → Firestore Database → Regole → Pubblica.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function entrato() { return request.auth != null; }
+    function scheda() { return get(/databases/$(database)/documents/ruoli/$(request.auth.uid)).data; }
+    function haRuolo() { return entrato() && exists(/databases/$(database)/documents/ruoli/$(request.auth.uid)); }
+    function admin() { return haRuolo() && scheda().ruolo == 'admin'; }
+    function completo() { return haRuolo() && scheda().ruolo in ['admin', 'completo']; }
+    function catalogo() { return haRuolo() && scheda().ruolo in ['admin', 'completo', 'catalogo']; }
+    function nessunAdmin() { return !exists(/databases/$(database)/documents/sistema/admin); }
+
+    // Nome utente → indirizzo di accesso (serve prima di entrare, non contiene dati).
+    match /login/{u} {
+      allow get: if true;
+      allow list: if false;
+      allow write: if admin() || (entrato() && nessunAdmin());
+    }
+    // Chi è l'amministratore: si crea una volta sola, al primo avvio.
+    match /sistema/admin {
+      allow get: if true;
+      allow create: if entrato() && nessunAdmin() && request.resource.data.uid == request.auth.uid;
+      allow update, delete: if false;
+    }
+    // Permessi di ogni persona.
+    match /ruoli/{uid} {
+      allow get: if entrato() && (request.auth.uid == uid || admin());
+      allow list: if admin();
+      allow create: if admin() || (entrato() && request.auth.uid == uid && request.resource.data.ruolo == 'admin' && nessunAdmin()
+                     && getAfter(/databases/$(database)/documents/sistema/admin).data.uid == request.auth.uid);
+      allow update, delete: if admin();
+    }
+    // Catalogo senza prezzi, per chi ha solo il catalogo.
+    match /catalogo/{id} { allow read: if catalogo(); allow write: if completo(); }
+    match /catalogo_info/{id} { allow read: if catalogo(); allow write: if completo(); }
+    // Banco di calcolo personale di ogni persona.
+    match /banchi/{uid} { allow read, write: if catalogo() && request.auth.uid == uid; }
+    // Archivio completo: prezzi, clienti, lavori, fornitori, magazzino.
+    match /{col}/{id} {
+      allow read, write: if completo() && col in ['clienti', 'fornitori', 'articoli', 'commesse', 'ordini', 'carichi', 'config'];
+    }
+  }
+}

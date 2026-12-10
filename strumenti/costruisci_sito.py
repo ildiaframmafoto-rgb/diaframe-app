@@ -1,51 +1,34 @@
-import re,shutil,os,json
-import pathlib
+"""Rigenera docs/app/index.html (Diaframe sul sito, archivio su Firebase) da sorgenti/diaframe-completo/index.html."""
+import re,shutil,os,json,pathlib
 ROOT=pathlib.Path(__file__).resolve().parent.parent
-SRC=str(ROOT/'sorgenti/diaframe-completo/index.html');OUT=str(ROOT/'docs');IMG=str(ROOT/'sorgenti/diaframe-completo')
-h=open(SRC).read()
+SRC=ROOT/'sorgenti/diaframe-completo/index.html';OUT=ROOT/'docs';IMG=ROOT/'sorgenti/diaframe-completo'
+h=SRC.read_text()
 def R(a,b,n=1):
   global h
-  assert h.count(a)>=1,('MISSING',a[:90]);h=h.replace(a,b,n)
-# title / manifest
+  assert h.count(a)>=1,('MANCA',a[:90]);h=h.replace(a,b,n)
 R('<title>Diaframe</title>','<title>Diaframe · Il Diaframma</title>\n<meta name="robots" content="noindex,nofollow">')
 R('<link rel="manifest" href="manifest.json">','<link rel="manifest" href="../manifest.json">')
-R('href="img/icon-32.png"','href="../img/icon-32.png"');R('href="img/icon-192.png"','href="../img/icon-192.png"');R('href="img/icon-180.png"','href="../img/icon-180.png"')
 h=h.replace('src="img/','src="../img/').replace("'img/","'../img/").replace('href="img/','href="../img/')
-# df.js before main script
-R('<script>\n','<script src="../df.js"></script>\n<script>\nconst GUEST=true;document.documentElement.classList.add("guest");try{localStorage.setItem("f28guide","1")}catch(e){}\n',1)
-# views
-R("const VIEWS=[['home','Home'],","const VIEWS=[['home','Home'],['galleria','Galleria'],")
-R("function render(){","VIEWS.splice(0,VIEWS.length,...VIEWS.filter(v=>['home','banco','catalogo','prova','galleria'].includes(v[0])));\nfunction vGalleria(){const L=D.articoli.filter(a=>sezOf(a)==='opere').sort((a,b)=>(a.des||'').localeCompare(b.des||''));return `<div class=\"head\"><div><h1>Galleria</h1><p>Opere d'arte dello studio Il Diaframma.</p></div></div>`+gallery(L)}\nfunction render(){")
-R("m.innerHTML=({home:vHome,","m.innerHTML=({galleria:vGalleria,home:vHome,")
-# guest: no editing, gallery link
-R("if(a==='edit')return edit(t.dataset.c,id);","if(a==='edit')return;")
-R("if(a==='goGal'){filt.sez='opere';location.hash='articoli';return}","if(a==='goGal'){location.hash='galleria';return}")
-R("anteprima e prezzo cambiano mentre scegli","l\\'anteprima cambia mentre scegli")
-# prices wrapped for hiding
+R('<script>\n{\n','<script src="../df.js"></script>\n<script src="../firebase-config.js"></script>\n<script>\n{\ndocument.documentElement.classList.add("site");window.GUEST=false;\n/* ---- fb.js ---- */\n'+(OUT/'fb.js').read_text()+'\n/* ---- fine fb.js ---- */\n',1)
+# viste in più: galleria (tutti) e accessi (amministratore)
+R("function render(){","function vGalleria(){const L=D.articoli.filter(a=>sezOf(a)==='opere').sort((a,b)=>(a.des||'').localeCompare(b.des||''));return `<div class=\"head\"><div><h1>Galleria</h1><p>Opere d'arte dello studio Il Diaframma.</p></div></div>`+gallery(L)}\nfunction render(){",1)
+R("m.innerHTML=({home:vHome,","m.innerHTML=({galleria:vGalleria,accessi:vAccessi,home:vHome,")
+R("if(a==='edit')return edit(t.dataset.c,id);","if(a==='edit'){if(window.GUEST)return;return edit(t.dataset.c,id)}")
+R("if(a==='goGal'){filt.sez='opere';location.hash='articoli';return}","if(a==='goGal'){if(window.GUEST){location.hash='galleria';return}filt.sez='opere';location.hash='articoli';return}")
+R("anteprima e prezzo cambiano mentre scegli","${window.GUEST?'l\\'anteprima cambia mentre scegli':'anteprima e prezzo cambiano mentre scegli'}")
 R("' · '+eur(unitPrice(a,+B.listino))+'/'+esc(a.um)","'<span class=\"pz\"> · '+eur(unitPrice(a,+B.listino))+'/'+esc(a.um)+'</span>'")
 R("${v==='cornice'&&+a.larg?nf(a.larg,0)+' mm · ':''}${eur(unitPrice(a,+B.listino))}/${esc(a.um)}","${v==='cornice'&&+a.larg?nf(a.larg,0)+' mm':''}<span class=\"pz\">${v==='cornice'&&+a.larg?' · ':''}${eur(unitPrice(a,+B.listino))}/${esc(a.um)}</span>")
 R("<span class=\"tp\">${eur(unitPrice(a,+B.listino))}/${esc(a.um)}${on?","<span class=\"tp\"><span class=\"pz\">${eur(unitPrice(a,+B.listino))}/${esc(a.um)}</span>${on?")
-# nav: replace guide button with logout
-R("'<button class=\"gbtn\" data-a=\"guide\">Guida</button>'","'<button class=\"gbtn\" data-a=\"gOut\">Esci</button>'")
-R(" if(a==='fmt'){"," if(a==='gOut'){DF.session.clear();location.reload();return}\n if(a==='fmt'){")
-# connect replaced by guest boot
-a=h.index('async function connect(){');b=h.index('\n/* ---------- utilità ---------- */',a)
-h=h[:a]+r'''async function connect(){
- const K=DF.session.get();if(!K)return gLogin('');
- try{const d=await DF.openJSON(K,await DF.data('catalogo.json'));D.articoli=(d.articoli||[]).map(a=>({...a}));S={...DEF,...(d.S||{})};mode='guest';setStore();render()}
- catch(e){if(e.message==='missing'){mode='guest';setStore();render();toast('Il catalogo non è ancora stato pubblicato');return}DF.session.clear();gLogin('Accedi di nuovo.')}
-}
-function gLogin(msg){const el=document.createElement('div');el.id='glog';el.innerHTML=`<form id="glf" autocomplete="on"><img src="../img/mark-white.png" alt="" class="glm"><img src="../img/logo-word.png" alt="il diaframma" class="glw"><h1>Diaframe</h1><p>Entra con nome utente e password dello studio.</p><label>Nome utente<input id="glu" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required></label><label>Password<input id="glp" name="password" type="password" autocomplete="current-password" required></label><label class="glr"><input type="checkbox" id="glr" checked> Ricordami su questo dispositivo</label><div class="gle" role="alert">${esc(msg)}</div><button id="glb">Accedi</button></form>`;
- document.body.appendChild(el);el.querySelector('#glf').addEventListener('submit',async e=>{e.preventDefault();const b=el.querySelector('#glb'),er=el.querySelector('.gle');b.disabled=true;b.textContent='Verifica…';er.textContent='';
-  try{const K=await DF.login(el.querySelector('#glu').value,el.querySelector('#glp').value);DF.session.set(K,el.querySelector('#glr').checked);el.remove();connect()}catch(x){er.textContent=x.message==='missing'?'Il sito non è ancora configurato.':'Credenziali non valide.';b.disabled=false;b.textContent='Accedi'}})}
-'''+h[b:]
-# setStore text
-R("t.textContent=mode==='db'?'Archivio cloud sincronizzato':","t.textContent=mode==='guest'?'':mode==='db'?'Archivio cloud sincronizzato':")
-# drop calendar/favicon anim references ok; intro texture path
+R("'<button class=\"gbtn\" data-a=\"guide\">Guida</button>'","(window.GUEST?'':'<button class=\"gbtn\" data-a=\"guide\">Guida</button>')+'<button class=\"gbtn\" data-a=\"gOut\">Esci</button>'")
+# il collegamento a Claude non serve: lo sostituisce fb.js
+R("async function connect(){","async function connectClaude(){")
+R("t.textContent=mode==='db'?'Archivio cloud sincronizzato':","t.textContent=mode==='guest'?'':mode==='db'?'Archivio sincronizzato':")
 h=h.replace("TX='foto/S-752-11.jpg'","TX='../img/intro-asta.jpg'")
 h=h.replace("im.src='img/icon-anim.jpg'","im.src='../img/icon-anim.jpg'")
 css='''<style>
-/* ===== versione del sito: niente prezzi, niente gestione ===== */
+/* ===== sul sito: senza le funzioni che richiedono Claude ===== */
+html.site [data-a=calPush],html.site [data-a=calAll],html.site [data-a=calDel],html.site .tgl:has([data-a=calAuto]),html.site [data-a=fsAsk],html.site [data-a=expSito],html.site .devs,html.site .sect:has([data-a=expSito]),html.site .sect:has([data-a=calAuto]),html.site .sect:has(.devs){display:none!important}
+/* ===== solo catalogo: niente prezzi, niente gestione ===== */
 html.guest .pz,html.guest .cbp,html.guest #bBar .abtn:not(.ghost),html.guest .st:has(#bSum),html.guest .st:has(#bCli),html.guest .mq,html.guest .cprice,html.guest .gpr,html.guest .arSum>div:last-child,html.guest .hquick,html.guest .fab,html.guest [data-a=newOpera],html.guest .heart,html.guest .xg,html.guest .xh,html.guest .presets,html.guest [data-a=bRow],html.guest .mrow .x,html.guest .gsold,html.guest .foot2 .fmute{display:none!important}
 html.guest .gcard{cursor:default}
 html.guest .cbar{grid-template-columns:minmax(0,1fr) auto}
@@ -65,11 +48,13 @@ html.guest .store{display:none}
 </style>
 '''
 i=h.rindex('</body>');h=h[:i]+css+h[i:]
-os.makedirs(OUT+'/app',exist_ok=True);os.makedirs(OUT+'/img',exist_ok=True);os.makedirs(OUT+'/data',exist_ok=True)
-open(OUT+'/app/index.html','w').write(h)
-for f in ['logo-light.png','logo-dark.png','logo-word.png','mark-white.png','icon-32.png','icon-180.png','icon-192.png','icon-512.png','icon-anim.jpg']:
-  shutil.copy(IMG+'/img/'+f,OUT+'/img/'+f)
-shutil.copy(IMG+'/foto/S-752-11.jpg',OUT+'/img/intro-asta.jpg')
-json.dump({"name":"Diaframe · Il Diaframma","short_name":"Diaframe","start_url":"./app/","scope":"./","display":"standalone","background_color":"#000000","theme_color":"#000000","icons":[{"src":"img/icon-192.png","sizes":"192x192","type":"image/png"},{"src":"img/icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]},open(OUT+'/manifest.json','w'),ensure_ascii=False)
-open(OUT+'/.nojekyll','w').write('')
+os.makedirs(OUT/'app/foto',exist_ok=True);os.makedirs(OUT/'img',exist_ok=True)
+(OUT/'app/index.html').write_text(h)
+for f in ['logo-mark.png','logo-light.png','logo-dark.png','logo-word.png','mark-white.png','icon-32.png','icon-180.png','icon-192.png','icon-512.png','icon-anim.jpg']:
+  shutil.copy(IMG/'img'/f,OUT/'img'/f)
+shutil.copy(IMG/'foto/S-752-11.jpg',OUT/'img/intro-asta.jpg')
+for f in os.listdir(IMG/'foto'): shutil.copy(IMG/'foto'/f,OUT/'app/foto'/f)
+json.dump({"name":"Diaframe · Il Diaframma","short_name":"Diaframe","start_url":"./app/","scope":"./","display":"standalone","background_color":"#000000","theme_color":"#000000","icons":[{"src":"img/icon-192.png","sizes":"192x192","type":"image/png"},{"src":"img/icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]},open(OUT/'manifest.json','w'),ensure_ascii=False)
+(OUT/'.nojekyll').write_text('')
+if not (OUT/'firebase-config.js').exists():(OUT/'firebase-config.js').write_text('/* Configurazione del progetto Firebase di Diaframe (non è segreta). */\nwindow.DIAFRAME_FB = null;\n')
 print('ok',len(h))

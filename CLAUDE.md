@@ -7,12 +7,13 @@ Il titolare è Antonio, che scrive in italiano: rispondi sempre in italiano, in 
 
 | Cartella | Cos'è |
 |---|---|
-| `sorgenti/diaframe-completo/` | Diaframe **completo** (clienti, lavori, prezzi, magazzino, fatture). Vive come artifact su claude.ai: https://claude.ai/artifact/KYgVC4fMMSsT1LQX9JHR15 (slug `9630e30b-4ada-4fa4-b21b-ac7ce00e50f4`). I dati stanno nel database dell'artifact, non qui. |
+| `sorgenti/diaframe-completo/` | **Sorgente** di Diaframe (clienti, lavori, prezzi, magazzino, fatture). La copia su claude.ai (slug `9630e30b-4ada-4fa4-b21b-ac7ce00e50f4`) è solo un archivio vecchio: non si usa più. |
 | `docs/` | Il **sito** su GitHub Pages: https://ildiaframmafoto-rgb.github.io/diaframe-app/ |
-| `docs/index.html` | Area riservata: accesso con credenziali, download, `#admin` amministrazione |
-| `docs/app/` | Diaframe per i collaboratori, **senza prezzi**. È generato: non modificarlo a mano |
-| `docs/data/` | File **cifrati** (AES-GCM): accessi, catalogo, versione. Li scrive il pannello `#admin`. Non toccarli |
-| `docs/df.js` | Cifratura e sessione condivise dal sito |
+| `docs/index.html` | Area riservata: accesso e download delle app |
+| `docs/app/` | Diaframe sul sito. È **generato** da `strumenti/costruisci_sito.py`: non modificarlo a mano |
+| `docs/fb.js` | Archivio su Firebase (Firestore), accesso con nome utente, ruoli, vista «Accessi», catalogo senza prezzi |
+| `docs/firebase-config.js` | Configurazione pubblica del progetto Firebase |
+| `firestore.rules` | Regole di sicurezza da incollare in Firebase → Firestore → Regole |
 | `main.js`, `offline.html`, `package.json` | App Windows e Mac (Electron) |
 | `capacitor.config.json`, `android-src/` | App Android (Capacitor) |
 | `.github/workflows/` | `release.yml` costruisce le tre app; `mac.yml` solo il Mac |
@@ -26,9 +27,15 @@ Il titolare è Antonio, che scrive in italiano: rispondi sempre in italiano, in 
 2. **Nuova versione delle app** (solo se cambiano icona, nome, menu, indirizzo): aumenta `version` in `package.json`, committa, e avvia il workflow «Nuova versione di Diaframe» (Actions → Run workflow). Gli installer finiscono nella release `v<versione>` con nomi fissi (`Diaframe-Setup.exe`, `Diaframe-mac.dmg`, `Diaframe-android.apk`), quindi i link `releases/latest/download/…` del sito restano validi.
 3. Se il Mac resta in coda, avvia «Solo app per Mac» indicando la versione.
 
+## Archivio e permessi
+
+- I dati stanno su **Firebase** (Firestore). Accesso con nome utente → `login/{utente}` dà l'indirizzo interno `…@utenti.diaframe.app`.
+- Ruoli in `ruoli/{uid}`: `admin` (tutto + «Accessi»), `completo` (prezzi, clienti, lavori, magazzino), `catalogo` (solo configuratore, catalogo, prova a parete e galleria, **senza prezzi**), `revocato`.
+- Chi ha il ruolo `catalogo` legge solo `catalogo/` e `catalogo_info/`: copie senza prezzi che `fb.js` aggiorna a ogni salvataggio di un articolo. Le regole in `firestore.rules` impediscono il resto: se aggiungi collezioni, aggiornale.
+
 ## Regole
 
-- Il sito e le app per i collaboratori **non devono mai mostrare prezzi, costi, giacenze, fornitori, clienti o lavori**. `costruisci_sito.py` li nasconde; l'esportazione del catalogo (Diaframe → Impostazioni → «Esporta il catalogo per il sito») li toglie dai dati.
+- Per il ruolo `catalogo` **non devono mai comparire prezzi, costi, giacenze, fornitori, clienti o lavori**: né a schermo (CSS `html.guest`) né nei dati (`catProj` in `fb.js`).
 - Non committare mai dati in chiaro, password, la chiave Android (`*.jks`) o chiavi GitHub.
 - I secret Android sono nelle impostazioni del repository: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`.
 - Stile grafico: impostazione Apple (barra traslucida, carattere di sistema, azzurro #0071e3, schede arrotondate) con alcuni movimenti alla Nike. Logo: `sorgenti/diaframe-completo/img/`.

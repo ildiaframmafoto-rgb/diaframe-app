@@ -265,9 +265,225 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--soft)}
 <input type="file" id="fileArt" accept="image/*" hidden>
 
 <script src="../df.js"></script>
+<script src="../firebase-config.js"></script>
 <script>
-const GUEST=true;document.documentElement.classList.add("guest");try{localStorage.setItem("f28guide","1")}catch(e){}
 {
+document.documentElement.classList.add("site");window.GUEST=false;
+/* ---- fb.js ---- */
+/* Diaframe sul sito: archivio su Firebase, accesso con nome utente e password, ruoli.
+   Si carica prima dello script principale di Diaframe e ne sostituisce il collegamento all'archivio. */
+const FBV = 'https://www.gstatic.com/firebasejs/10.14.1/';
+const EMAIL_DOM = '@utenti.diaframe.app';
+let FBX = null, FB_ROLE = null, FB_USER = null, FB_ME = null, FB_BOOT = false;
+
+async function fbLoad() {
+  if (FBX) return FBX;
+  const cfg = window.DIAFRAME_FB;
+  if (!cfg || !cfg.apiKey) throw new Error('config');
+  const [A, U, F] = await Promise.all([import(FBV + 'firebase-app.js'), import(FBV + 'firebase-auth.js'), import(FBV + 'firebase-firestore.js')]);
+  const app = A.initializeApp(cfg);
+  let fs;
+  try { fs = F.initializeFirestore(app, { localCache: F.persistentLocalCache({ tabManager: F.persistentMultipleTabManager() }) }); }
+  catch (e) { fs = F.getFirestore(app); }
+  FBX = { A, U, F, app, auth: U.getAuth(app), fs, cfg };
+  return FBX;
+}
+
+/* Adattatore con la stessa forma del database di Claude usato da Diaframe. */
+function fbAdapter() {
+  const { F, fs } = FBX;
+  const snapDoc = s => ({ exists: s.exists(), id: s.id, data: () => s.data() });
+  const docApi = path => {
+    const ref = F.doc(fs, path);
+    return {
+      set: v => F.setDoc(ref, JSON.parse(JSON.stringify(v))),
+      delete: () => F.deleteDoc(ref),
+      get: async () => snapDoc(await F.getDoc(ref)),
+      onSnapshot: (cb, err) => F.onSnapshot(ref, s => cb(snapDoc(s)), err)
+    };
+  };
+  return {
+    doc: docApi,
+    collection: c => ({
+      doc: id => docApi(c + '/' + id),
+      onSnapshot: (cb, err) => F.onSnapshot(F.collection(fs, c), s => cb({ docs: s.docs.map(snapDoc) }), err)
+    })
+  };
+}
+
+const fbEmail = u => DF.norm(u).replace(/[^a-z0-9._-]/g, '') + EMAIL_DOM;
+
+async function fbFindEmail(u) {
+  const { F, fs } = FBX;
+  const s = await F.getDoc(F.doc(fs, 'login/' + DF.norm(u)));
+  return s.exists() ? s.data().email : null;
+}
+
+/* ---------- collegamento ---------- */
+async function connect() {
+  try { await fbLoad(); }
+  catch (e) { return fbScreen(e.message === 'config' ? 'Il sito non è ancora collegato al suo archivio.' : 'Non riesco a raggiungere l\'archivio: controlla la connessione e riprova.', 'msg'); }
+  const { U } = FBX;
+  U.onAuthStateChanged(FBX.auth, async user => {
+    if (FB_BOOT) return;
+    if (!user) { FB_USER = null; return fbLoginScreen(''); }
+    FB_USER = user;
+    try {
+      const { F, fs } = FBX;
+      const s = await F.getDoc(F.doc(fs, 'ruoli/' + user.uid));
+      FB_ME = s.exists() ? s.data() : null;
+      FB_ROLE = FB_ME && FB_ME.ruolo;
+      if (!FB_ROLE || FB_ROLE === 'revocato') { await U.signOut(FBX.auth); return fbLoginScreen('Questo accesso non è più attivo. Chiedi allo studio.'); }
+      fbStart();
+    } catch (e) { fbScreen('Non riesco a leggere i tuoi permessi: riprova fra poco.', 'msg'); }
+  });
+}
+
+function fbStart() {
+  document.getElementById('glog')?.remove();
+  const { F, fs } = FBX;
+  BANCO_DOC = 'banchi/' + FB_USER.uid;
+  document.documentElement.classList.toggle('guest', FB_ROLE === 'catalogo');
+  document.documentElement.classList.toggle('isadmin', FB_ROLE === 'admin');
+  window.GUEST = FB_ROLE === 'catalogo';
+  const keep = FB_ROLE === 'catalogo' ? ['home', 'galleria', 'banco', 'catalogo', 'prova'] : null;
+  if (!VIEWS.some(v => v[0] === 'galleria')) VIEWS.splice(1, 0, ['galleria', 'Galleria']);
+  if (FB_ROLE === 'admin' && !VIEWS.some(v => v[0] === 'accessi')) VIEWS.push(['accessi', 'Accessi']);
+  if (keep) VIEWS.splice(0, VIEWS.length, ...VIEWS.filter(v => keep.includes(v[0])));
+  db = fbAdapter();
+  if (FB_ROLE === 'catalogo') {
+    mode = 'guest'; setStore();
+    F.onSnapshot(F.collection(fs, 'catalogo'), s => { D.articoli = s.docs.map(d => ({ ...d.data(), id: d.id })); render(); }, () => toast('Catalogo non disponibile'));
+    F.onSnapshot(F.doc(fs, 'catalogo_info/studio'), s => { if (s.exists()) { S = { ...DEF, ...s.data() }; render(); } }, () => {});
+    db.doc(BANCO_DOC).onSnapshot(s => { if (s.exists) { const d = s.data(); if (d.dev !== DEV && (+d.ts || 0) > (+B.ts || 0)) { B = { ...d, righe: (d.righe || []).map(r => ({ ...r })) }; render(); } } }, () => {});
+    return render();
+  }
+  mode = 'db'; setStore();
+  COLS.forEach(c => db.collection(c).onSnapshot(s => { D[c] = s.docs.map(d => ({ ...d.data(), id: d.id })); loaded[c] = 1; render(); }, () => toast('Errore archivio: ' + c)));
+  db.doc(BANCO_DOC).onSnapshot(s => { if (!s.exists) return; const d = s.data(); if (d.dev !== DEV && (+d.ts || 0) > (+B.ts || 0)) { B = { ...d, righe: (d.righe || []).map(r => ({ ...r })) }; ls.set('f28banco', B); if (view === 'banco' || view === 'prova') render(); } }, () => {});
+  db.doc('config/studio').onSnapshot(s => { if (s.exists) S = { ...DEF, ...s.data() }; loaded.S = 1; render(); }, () => {});
+  if (FB_ROLE === 'admin') F.onSnapshot(F.collection(fs, 'ruoli'), s => { FB_UTENTI = s.docs.map(d => ({ ...d.data(), uid: d.id })); if (view === 'accessi') render(); }, () => {});
+}
+
+/* ---------- catalogo pubblico, senza prezzi, per chi ha solo il catalogo ---------- */
+const CAT_K = ['cod', 'des', 'um', 'larg', 'tinta', 'stile', 'essenza', 'sez', 'autore', 'tecnica', 'misure', 'nuovo', 'fotoAR', 'foto', 'pref'];
+function catProj(a) { const o = {}; CAT_K.forEach(k => { if (a[k] != null && a[k] !== '') o[k] = a[k]; }); o.sez = sezOf(a); if (o.sez === 'opere') o.giac = +a.giac > 0 ? 1 : 0; return o; }
+function catSync(a) { if (mode !== 'db' || !FBX || !a || !a.id) return; FBX.F.setDoc(FBX.F.doc(FBX.fs, 'catalogo/' + a.id), JSON.parse(JSON.stringify(catProj(a)))).catch(() => {}); }
+function catDel(id) { if (mode !== 'db' || !FBX) return; FBX.F.deleteDoc(FBX.F.doc(FBX.fs, 'catalogo/' + id)).catch(() => {}); }
+function catInfo() { if (mode !== 'db' || !FBX) return; const o = {}; ['nome', 'indirizzo', 'cap', 'citta', 'prov', 'tel', 'email', 'pass', 'sfrido', 'areaMin', 'soggetti'].forEach(k => { if (S[k] != null) o[k] = S[k]; }); FBX.F.setDoc(FBX.F.doc(FBX.fs, 'catalogo_info/studio'), o).catch(() => {}); }
+async function catAll() { const { F, fs } = FBX; let n = 0; let b = F.writeBatch(fs); for (const a of D.articoli) { b.set(F.doc(fs, 'catalogo/' + a.id), JSON.parse(JSON.stringify(catProj(a)))); if (++n % 400 === 0) { await b.commit(); b = F.writeBatch(fs); } } await b.commit(); catInfo(); return n; }
+
+/* ---------- schermate di accesso ---------- */
+function fbScreen(html, kind) {
+  let el = document.getElementById('glog');
+  if (!el) { el = document.createElement('div'); el.id = 'glog'; document.body.appendChild(el); }
+  el.innerHTML = kind === 'msg' ? `<div id="glf"><img src="../img/mark-white.png" alt="" class="glm"><img src="../img/logo-word.png" alt="il diaframma" class="glw"><p>${esc(html)}</p><button id="glb" onclick="location.reload()">Riprova</button></div>` : html;
+  return el;
+}
+async function fbLoginScreen(msg) {
+  let first = false;
+  try { const { F, fs } = FBX; first = !(await F.getDoc(F.doc(fs, 'sistema/admin'))).exists(); } catch (e) {}
+  const el = fbScreen(`<form id="glf" autocomplete="on"><img src="../img/mark-white.png" alt="" class="glm"><img src="../img/logo-word.png" alt="il diaframma" class="glw"><h1>Diaframe</h1>
+   <p>${first ? 'Primo avvio: crea l\'account da amministratore. Sarai l\'unico a poter dare gli accessi.' : 'Entra con nome utente e password dello studio.'}</p>
+   <label>Nome utente<input id="glu" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
+   <label>Password<input id="glp" name="password" type="password" autocomplete="${first ? 'new-password' : 'current-password'}" required minlength="${first ? 8 : 1}"></label>
+   ${first ? '<label>Ripeti la password<input id="glp2" type="password" autocomplete="new-password" required></label>' : '<label class="glr"><input type="checkbox" id="glr" checked> Ricordami su questo dispositivo</label>'}
+   <div class="gle" role="alert">${esc(msg)}</div><button id="glb">${first ? 'Crea l\'amministratore' : 'Accedi'}</button></form>`);
+  el.querySelector('#glf').addEventListener('submit', async e => {
+    e.preventDefault();
+    const b = el.querySelector('#glb'), er = el.querySelector('.gle'), u = DF.norm(el.querySelector('#glu').value), p = el.querySelector('#glp').value;
+    b.disabled = true; er.textContent = '';
+    const { U, F, fs, auth } = FBX;
+    try {
+      if (first) {
+        if (!/^[a-z0-9._-]{3,}$/.test(u)) throw new Error('Nome utente: almeno 3 caratteri tra lettere, numeri, punto e trattino');
+        if (p !== el.querySelector('#glp2').value) throw new Error('Le due password non coincidono');
+        const email = fbEmail(u);
+        FB_BOOT = true;
+        const c = await U.createUserWithEmailAndPassword(auth, email, p);
+        const bt = F.writeBatch(fs);
+        bt.set(F.doc(fs, 'sistema/admin'), { uid: c.user.uid });
+        bt.set(F.doc(fs, 'ruoli/' + c.user.uid), { u, nome: 'Amministratore', ruolo: 'admin', email, creato: Date.now() });
+        bt.set(F.doc(fs, 'login/' + u), { email });
+        await bt.commit();
+        location.reload();
+        return;
+      }
+      await U.setPersistence(auth, el.querySelector('#glr').checked ? U.browserLocalPersistence : U.browserSessionPersistence);
+      const email = await fbFindEmail(u);
+      if (!email) throw new Error('cred');
+      await U.signInWithEmailAndPassword(auth, email, p);
+    } catch (x) {
+      FB_BOOT = false;
+      const c = x && x.code || '';
+      er.textContent = x.message === 'cred' || /invalid-credential|wrong-password|user-not-found|invalid-email/.test(c) ? 'Credenziali non valide.' : /too-many-requests/.test(c) ? 'Troppi tentativi: riprova fra qualche minuto.' : /network/.test(c) ? 'Nessuna connessione.' : /weak-password/.test(c) ? 'La password deve avere almeno 8 caratteri.' : (x.message || 'Errore');
+      b.disabled = false;
+    }
+  });
+}
+async function fbLogout() { try { await FBX.U.signOut(FBX.auth); } catch (e) {} location.reload(); }
+
+/* ---------- vista Accessi (solo amministratore) ---------- */
+let FB_UTENTI = [], FB_NEW = null;
+const RUOLI = [['completo', 'Completo · prezzi, clienti, lavori'], ['catalogo', 'Solo catalogo · senza prezzi'], ['admin', 'Amministratore']];
+function vAccessi() {
+  if (FB_ROLE !== 'admin') return '<div class="empty">Solo l\'amministratore gestisce gli accessi.</div>';
+  const L = FB_UTENTI.filter(x => x.ruolo !== 'revocato').sort((a, b) => (a.nome || a.u).localeCompare(b.nome || b.u));
+  return `<div class="head"><div><h1>Accessi</h1><p>Chi può entrare in Diaframe e cosa vede. Le credenziali le crei tu e le comunichi tu.</p></div><div class="tools"><button class="btn" data-a="fbCatAll" title="Rigenera il catalogo senza prezzi da tutti gli articoli">Aggiorna catalogo pubblico</button></div></div>
+  ${FB_NEW ? `<div class="panel" style="margin-bottom:18px"><b>Credenziali pronte: comunicale tu alla persona</b><p style="margin:6px 0">Sito: <b>${esc(location.origin + location.pathname.replace(/app\/?$/, ''))}</b><br>Nome utente <b>${esc(FB_NEW.u)}</b> · Password <b>${esc(FB_NEW.p)}</b></p><p class="mute" style="font-size:13px;margin:0 0 8px">La password non si può rivedere: copiala adesso.</p><button class="btn sm" data-a="fbCopy">Copia</button></div>` : ''}
+  <div class="panel" style="margin-bottom:22px"><form id="fbUf" class="form" style="grid-template-columns:repeat(4,minmax(0,1fr))"><label class="f"><span>Nome utente</span><input id="fbU" autocapitalize="none" spellcheck="false" placeholder="es. nicola" required></label><label class="f"><span>Password</span><input id="fbP" required minlength="8"></label><label class="f"><span>Nome e ruolo (per te)</span><input id="fbN" placeholder="es. Nicola · laboratorio"></label><label class="f"><span>Cosa vede</span><select id="fbR">${RUOLI.map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></label><div class="full tools"><button type="button" class="btn sm" data-a="fbGen">Genera password</button><button class="btn pri">Crea credenziali</button></div></form></div>
+  ${L.length ? `<div class="tbl"><table class="stack"><thead><tr><th>Persona</th><th>Nome utente</th><th>Cosa vede</th><th>Creato</th><th></th></tr></thead><tbody>${L.map(x => `<tr><td data-l="Persona"><b>${esc(x.nome || '—')}</b></td><td data-l="Nome utente">${esc(x.u)}</td><td data-l="Cosa vede">${x.uid === FB_USER.uid ? 'Amministratore (tu)' : `<select data-fbr="${esc(x.uid)}" style="width:auto">${RUOLI.map(([k, l]) => `<option value="${k}" ${x.ruolo === k ? 'selected' : ''}>${l}</option>`).join('')}</select>`}</td><td data-l="Creato" class="mute">${x.creato ? new Date(x.creato).toLocaleDateString('it-IT') : ''}</td><td style="text-align:right;white-space:nowrap">${x.uid === FB_USER.uid ? '' : `<button class="btn sm" data-a="fbReset" data-id="${esc(x.uid)}">Nuova password</button> <button class="btn sm del" data-a="fbRevoke" data-id="${esc(x.uid)}">Revoca</button>`}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">Nessuna persona.</div>'}`;
+}
+function fbGenPw() { const W = ['cornice', 'asta', 'vetro', 'tela', 'oro', 'noce', 'acero', 'luce', 'ombra', 'telaio', 'colore', 'quadro', 'tufo', 'sasso', 'argento', 'gesso']; const r = n => crypto.getRandomValues(new Uint32Array(1))[0] % n; return W[r(16)] + '-' + W[r(16)] + '-' + (100 + r(900)); }
+async function fbCreate(u, p, nome, ruolo, emailIdx) {
+  const { A, U, F, fs, cfg } = FBX;
+  const email = emailIdx ? DF.norm(u) + '.' + emailIdx + EMAIL_DOM : fbEmail(u);
+  const sec = A.initializeApp(cfg, 'crea-' + Date.now());
+  try {
+    const sa = U.getAuth(sec);
+    const c = await U.createUserWithEmailAndPassword(sa, email, p);
+    const bt = F.writeBatch(fs);
+    bt.set(F.doc(fs, 'ruoli/' + c.user.uid), { u, nome, ruolo, email, creato: Date.now() });
+    bt.set(F.doc(fs, 'login/' + u), { email });
+    await bt.commit();
+    await U.signOut(sa);
+  } finally { try { await A.deleteApp(sec); } catch (e) {} }
+}
+document.addEventListener('submit', async e => {
+  if (e.target.id !== 'fbUf') return;
+  e.preventDefault();
+  const u = DF.norm($('#fbU').value), p = $('#fbP').value, nome = $('#fbN').value.trim(), ruolo = $('#fbR').value;
+  if (!/^[a-z0-9._-]{3,}$/.test(u)) return toast('Nome utente: almeno 3 caratteri tra lettere, numeri, punto e trattino');
+  if (p.length < 8) return toast('La password deve avere almeno 8 caratteri');
+  if (FB_UTENTI.some(x => x.u === u && x.ruolo !== 'revocato')) return toast('Questo nome utente esiste già');
+  try { const n = FB_UTENTI.filter(x => x.u === u).length; await fbCreate(u, p, nome, ruolo, n || 0); FB_NEW = { u, p }; render(); }
+  catch (x) { toast(/email-already-in-use/.test(x.code || '') ? 'Nome utente già usato in passato: scegline un altro' : 'Non riuscito: ' + (x.message || x)); }
+}, true);
+document.addEventListener('change', async e => {
+  const id = e.target.dataset && e.target.dataset.fbr; if (!id) return;
+  const { F, fs } = FBX; try { await F.updateDoc(F.doc(fs, 'ruoli/' + id), { ruolo: e.target.value }); toast('Permessi aggiornati'); } catch (x) { toast('Non riuscito'); }
+}, true);
+document.addEventListener('click', async e => {
+  const t = e.target.closest('[data-a]'); if (!t) return; const a = t.dataset.a;
+  if (a === 'gOut' || a === 'fbOut') { e.stopImmediatePropagation(); return fbLogout(); }
+  if (!a.startsWith('fb')) return;
+  e.stopImmediatePropagation();
+  const { F, fs } = FBX || {};
+  if (a === 'fbGen') { $('#fbP').value = fbGenPw(); return; }
+  if (a === 'fbCopy' && FB_NEW) { navigator.clipboard.writeText(`Diaframe · ${location.origin + location.pathname.replace(/app\/?$/, '')}\nNome utente: ${FB_NEW.u}\nPassword: ${FB_NEW.p}`).then(() => toast('Copiate'), () => toast('Copia non riuscita')); return; }
+  if (a === 'fbCatAll') { toast('Aggiorno il catalogo…'); try { const n = await catAll(); toast('Catalogo aggiornato: ' + n + ' articoli'); } catch (x) { toast('Non riuscito'); } return; }
+  if (a === 'fbRevoke' || a === 'fbReset') {
+    const x = FB_UTENTI.find(z => z.uid === t.dataset.id); if (!x) return;
+    if (a === 'fbRevoke') return ask('Revocare l\'accesso a ' + (x.nome || x.u) + '?', async () => { const bt = F.writeBatch(fs); bt.update(F.doc(fs, 'ruoli/' + x.uid), { ruolo: 'revocato' }); bt.delete(F.doc(fs, 'login/' + x.u)); await bt.commit(); FB_NEW = null; toast('Accesso revocato'); }, 'Revoca');
+    return ask('Creare una nuova password per ' + (x.nome || x.u) + '? Quella vecchia smetterà di funzionare.', async () => {
+      const p = fbGenPw(); const n = FB_UTENTI.filter(z => z.u === x.u).length;
+      try { await F.updateDoc(F.doc(fs, 'ruoli/' + x.uid), { ruolo: 'revocato' }); await fbCreate(x.u, p, x.nome || '', x.ruolo, n); FB_NEW = { u: x.u, p }; render(); }
+      catch (z) { toast('Non riuscito: ' + (z.message || z)); }
+    }, 'Crea');
+  }
+}, true);
+
+/* ---- fine fb.js ---- */
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const eur=n=>(+n||0).toLocaleString('it-IT',{style:'currency',currency:'EUR'});
@@ -296,7 +512,7 @@ const DEF={nome:'La tua corniceria',indirizzo:'',cap:'',citta:'',prov:'',tel:'',
  ordA:'Vi passiamo la seguente ordinazione.',ordF:'In attesa di quanto sopra gradite i nostri cordiali saluti.'};
 const COLS=['clienti','fornitori','articoli','commesse','ordini','carichi'];
 
-let dsk=null,dskState='';
+let dsk=null,dskState='',BANCO_DOC='config/banco';
 let D={clienti:[],fornitori:[],articoli:[],commesse:[],ordini:[],carichi:[]},S={...DEF},db=null,mode='wait',loaded={},dl=null;
 let B=ls.get('f28banco',{cliente:'',listino:2,soggetto:'Stampa',titolo:'',base:50,altezza:70,q:1,pass:5,min:20,righe:[{c:0,a:'881GOLD'},{c:2,a:'V'},{c:12,a:'9011'},{c:7,a:'Dos2430'}]});
 const DEV=Math.random().toString(36).slice(2,8),URL_AR='https://claude.ai/artifact/KYgVC4fMMSsT1LQX9JHR15#prova';
@@ -304,22 +520,27 @@ let AR=ls.get('f28ar',null)||{photo:null,w:0,h:0,a:null,b:null,ref:29.7,refSel:'
 let view='banco',filt={q:'',stato:'attivi',forn:'',low:false,sez:'tutti',anno:String(new Date().getFullYear())};
 
 /* ---------- archivio ---------- */
-function setStore(){const d=$('#sdot'),t=$('#stxt');d.className='dot'+(mode==='db'?' ok':mode==='local'?' loc':'');t.textContent=mode==='guest'?'':mode==='db'?'Archivio cloud sincronizzato':mode==='local'?'Salvato solo in questo browser':'Collegamento all\'archivio…'}
+function setStore(){const d=$('#sdot'),t=$('#stxt');d.className='dot'+(mode==='db'?' ok':mode==='local'?' loc':'');t.textContent=mode==='guest'?'':mode==='db'?'Archivio sincronizzato':mode==='local'?'Salvato solo in questo browser':'Collegamento all\'archivio…'}
 function startLocal(){mode='local';const L=ls.get('f28local',null);if(L){COLS.forEach(c=>D[c]=L[c]||[]);S={...DEF,...(L.S||{})}}setStore();render()}
 function persistLocal(){if(mode==='local')ls.set('f28local',{...D,S})}
-async function save(col,o){const i=D[col].findIndex(x=>x.id===o.id);if(i<0)D[col].push(o);else D[col][i]=o;if(mode==='db'){try{await db.collection(col).doc(o.id).set(JSON.parse(JSON.stringify(o)))}catch(e){toast('Salvataggio non riuscito: '+(e.message||e))}}else persistLocal();if(col==='commesse'&&typeof calHook==='function')calHook(o)}
-async function del(col,id){D[col]=D[col].filter(x=>x.id!==id);if(mode==='db'){try{await db.collection(col).doc(id).delete()}catch(e){toast('Eliminazione non riuscita')}}else persistLocal()}
-function saveB(){B.ts=Date.now();B.dev=DEV;ls.set('f28banco',B);if(mode==='db'){clearTimeout(bT);bT=setTimeout(()=>{db.doc('config/banco').set(JSON.parse(JSON.stringify(B))).catch(()=>{})},700)}}
+async function save(col,o){const i=D[col].findIndex(x=>x.id===o.id);if(i<0)D[col].push(o);else D[col][i]=o;if(mode==='db'){try{await db.collection(col).doc(o.id).set(JSON.parse(JSON.stringify(o)))}catch(e){toast('Salvataggio non riuscito: '+(e.message||e))}}else persistLocal();if(col==='commesse'&&typeof calHook==='function')calHook(o);if(col==='articoli'&&typeof catSync==='function')catSync(o)}
+async function del(col,id){D[col]=D[col].filter(x=>x.id!==id);if(col==='articoli'&&typeof catDel==='function')catDel(id);if(mode==='db'){try{await db.collection(col).doc(id).delete()}catch(e){toast('Eliminazione non riuscita')}}else persistLocal()}
+function saveB(){B.ts=Date.now();B.dev=DEV;ls.set('f28banco',B);if(mode==='db'){clearTimeout(bT);bT=setTimeout(()=>{db.doc(BANCO_DOC).set(JSON.parse(JSON.stringify(B))).catch(()=>{})},700)}}
 function shrink(f,M,qual,cb){const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const sc=Math.min(1,M/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext('2d').drawImage(im,0,0,c.width,c.height);cb(c.toDataURL('image/jpeg',qual),c.width,c.height)};im.onerror=()=>toast('Immagine non leggibile');im.src=r.result};r.readAsDataURL(f)}
-async function saveS(){if(mode==='db'){try{await db.doc('config/studio').set(JSON.parse(JSON.stringify(S)))}catch(e){toast('Impostazioni non salvate')}}else persistLocal()}
-async function connect(){
- const K=DF.session.get();if(!K)return gLogin('');
- try{const d=await DF.openJSON(K,await DF.data('catalogo.json'));D.articoli=(d.articoli||[]).map(a=>({...a}));S={...DEF,...(d.S||{})};mode='guest';setStore();render()}
- catch(e){if(e.message==='missing'){mode='guest';setStore();render();toast('Il catalogo non è ancora stato pubblicato');return}DF.session.clear();gLogin('Accedi di nuovo.')}
+async function saveS(){if(typeof catInfo==='function')catInfo();if(mode==='db'){try{await db.doc('config/studio').set(JSON.parse(JSON.stringify(S)))}catch(e){toast('Impostazioni non salvate')}}else persistLocal()}
+async function connectClaude(){
+ const C=window.claude;if(!C||!C.use){startLocal();return}
+ const timer=setTimeout(()=>{if(mode==='wait')startLocal()},10000);
+ try{
+  C.use('downloads').then(x=>{dl=x}).catch(()=>{});
+  C.use('desktop').then(async x=>{dsk=x;try{dskState=x&&x.install?await x.install.state():''}catch(e){dskState=''}if(view==='impostazioni')render()}).catch(()=>{});
+  const x=await C.use('db');if(!x){clearTimeout(timer);if(mode==='wait')startLocal();return}
+  db=x;clearTimeout(timer);mode='db';setStore();
+  COLS.forEach(c=>db.collection(c).onSnapshot(s=>{D[c]=s.docs.map(d=>({...d.data(),id:d.id}));loaded[c]=1;render()},e=>toast('Errore archivio: '+c)));
+  db.doc(BANCO_DOC).onSnapshot(s=>{if(!s.exists)return;const d=s.data();if(d.dev!==DEV&&(+d.ts||0)>(+B.ts||0)){B={...d,righe:(d.righe||[]).map(r=>({...r}))};ls.set('f28banco',B);if(view==='banco'||view==='prova')render()}},()=>{});
+  db.doc('config/studio').onSnapshot(s=>{if(s.exists)S={...DEF,...s.data()};loaded.S=1;render()},()=>{});
+ }catch(e){clearTimeout(timer);startLocal()}
 }
-function gLogin(msg){const el=document.createElement('div');el.id='glog';el.innerHTML=`<form id="glf" autocomplete="on"><img src="../img/mark-white.png" alt="" class="glm"><img src="../img/logo-word.png" alt="il diaframma" class="glw"><h1>Diaframe</h1><p>Entra con nome utente e password dello studio.</p><label>Nome utente<input id="glu" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required></label><label>Password<input id="glp" name="password" type="password" autocomplete="current-password" required></label><label class="glr"><input type="checkbox" id="glr" checked> Ricordami su questo dispositivo</label><div class="gle" role="alert">${esc(msg)}</div><button id="glb">Accedi</button></form>`;
- document.body.appendChild(el);el.querySelector('#glf').addEventListener('submit',async e=>{e.preventDefault();const b=el.querySelector('#glb'),er=el.querySelector('.gle');b.disabled=true;b.textContent='Verifica…';er.textContent='';
-  try{const K=await DF.login(el.querySelector('#glu').value,el.querySelector('#glp').value);DF.session.set(K,el.querySelector('#glr').checked);el.remove();connect()}catch(x){er.textContent=x.message==='missing'?'Il sito non è ancora configurato.':'Credenziali non valide.';b.disabled=false;b.textContent='Accedi'}})}
 
 /* ---------- utilità ---------- */
 const art=cod=>D.articoli.find(a=>a.cod===cod);
@@ -382,16 +603,15 @@ function frameParts(b,k,id){
 function frameSVG(b,k){const f=frameParts(b,k,'p'),m=Math.max(f.W,f.H)*0.14;return `<svg viewBox="${-m} ${-m} ${f.W+2*m} ${f.H+2*m}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Anteprima cornice">${f.body}</svg>`}
 
 /* ---------- viste ---------- */
-const VIEWS=[['home','Home'],['galleria','Galleria'],['banco','Banco di calcolo'],['catalogo','Catalogo aste'],['prova','Prova a parete'],['lavori','Lavori'],['clienti','Clienti'],['articoli','Articoli e aste'],['fornitori','Fornitori'],['ordini','Ordini fornitori'],['carico','Carico merce'],['fatture','Fatture'],['impostazioni','Impostazioni']];
-function nav(){const open=D.commesse.filter(c=>['lavorazione','pronto'].includes(c.stato)).length,low=D.articoli.filter(a=>+a.giac<+a.min).length;const n={lavori:open,ordini:low};const SH={banco:'Banco',catalogo:'Catalogo',articoli:'Articoli',ordini:'Ordini'};$('#nav').innerHTML=VIEWS.map(([k,l])=>(l=SH[k]||l,`<a href="#${k}" class="${view===k||(k==='lavori'&&view.startsWith('lavoro-'))?'on':''}">${l}${n[k]?'<em>'+n[k]+'</em>':''}</a>`)).join('')+'<button class="gbtn" data-a="gOut">Esci</button>'}
-VIEWS.splice(0,VIEWS.length,...VIEWS.filter(v=>['home','banco','catalogo','prova','galleria'].includes(v[0])));
+const VIEWS=[['home','Home'],['banco','Banco di calcolo'],['catalogo','Catalogo aste'],['prova','Prova a parete'],['lavori','Lavori'],['clienti','Clienti'],['articoli','Articoli e aste'],['fornitori','Fornitori'],['ordini','Ordini fornitori'],['carico','Carico merce'],['fatture','Fatture'],['impostazioni','Impostazioni']];
+function nav(){const open=D.commesse.filter(c=>['lavorazione','pronto'].includes(c.stato)).length,low=D.articoli.filter(a=>+a.giac<+a.min).length;const n={lavori:open,ordini:low};const SH={banco:'Banco',catalogo:'Catalogo',articoli:'Articoli',ordini:'Ordini'};$('#nav').innerHTML=VIEWS.map(([k,l])=>(l=SH[k]||l,`<a href="#${k}" class="${view===k||(k==='lavori'&&view.startsWith('lavoro-'))?'on':''}">${l}${n[k]?'<em>'+n[k]+'</em>':''}</a>`)).join('')+(window.GUEST?'':'<button class="gbtn" data-a="guide">Guida</button>')+'<button class="gbtn" data-a="gOut">Esci</button>'}
 function vGalleria(){const L=D.articoli.filter(a=>sezOf(a)==='opere').sort((a,b)=>(a.des||'').localeCompare(b.des||''));return `<div class="head"><div><h1>Galleria</h1><p>Opere d'arte dello studio Il Diaframma.</p></div></div>`+gallery(L)}
 function render(){
  if(mode==='wait'){$('#main').innerHTML='<div class="skel" aria-label="Caricamento"><i style="width:38%;height:44px"></i><i style="width:22%"></i><div class="skg">'+'<b></b>'.repeat(6)+'</div></div>';return}
  if(mode==='db'&&!COLS.every(c=>loaded[c])){$('#main').innerHTML='<div class="skel" aria-label="Caricamento"><i style="width:38%;height:44px"></i><i style="width:22%"></i><div class="skg">'+'<b></b>'.repeat(6)+'</div></div>';return}
  nav();const m=$('#main');const ae=document.activeElement,aid=ae&&ae.id,sel=ae&&ae.selectionStart;
  if(view.startsWith('lavoro-'))m.innerHTML=vJob(view.slice(7));
- else m.innerHTML=({galleria:vGalleria,home:vHome,carico:vCarico,catalogo:vCatalogo,prova:vProva,banco:vBanco,lavori:vLavori,clienti:vClienti,articoli:vArticoli,fornitori:vFornitori,ordini:vOrdini,fatture:vFatture,impostazioni:vImp}[view]||vBanco)();
+ else m.innerHTML=({galleria:vGalleria,accessi:vAccessi,home:vHome,carico:vCarico,catalogo:vCatalogo,prova:vProva,banco:vBanco,lavori:vLavori,clienti:vClienti,articoli:vArticoli,fornitori:vFornitori,ordini:vOrdini,fatture:vFatture,impostazioni:vImp}[view]||vBanco)();
  m.insertAdjacentHTML('beforeend',footer());
  if(view==='prova')arAfter();
  homeAfter();
@@ -728,7 +948,7 @@ function galleryWall(){const O=D.articoli.filter(a=>sezOf(a)==='opere');const P=
   else s+=`<rect x="${ix}" y="${iy}" width="${iw}" height="${ih}" fill="${c[2]}"/><circle cx="${ix+iw*.68}" cy="${iy+ih*.32}" r="${Math.min(iw,ih)*.18}" fill="${c[1]}"/><path d="M${ix} ${iy+ih*.72} Q${ix+iw*.35} ${iy+ih*.45} ${ix+iw*.6} ${iy+ih*.68} T${ix+iw} ${iy+ih*.6} V${iy+ih} H${ix}Z" fill="${c[0]}"/>`});
  return s+'</svg>'}
 function vHome(){const O=D.articoli.filter(a=>sezOf(a)==='opere').length,M=D.articoli.filter(isMould).length;const ok=D.commesse.filter(c=>c.stato==='lavorazione'&&c.consegna&&dayDiff(c.consegna)>=0&&dayDiff(c.consegna)<=7).length;
- const S1=`<article class="hs hs1"><div class="hsv"><div class="hsst">${sticks(D.articoli.filter(isMould))}</div><div class="hsfr">${frameSVG(B,calc())}</div></div><div class="hst"><p class="hey">Banco di calcolo</p><h2>Crea la tua<br>cornice</h2><p class="hsub">Misure, asta, passepartout e vetro: l\'anteprima cambia mentre scegli.${M?' '+M+' aste disponibili.':''}</p><div class="hcta"><a class="hbtn" href="#banco">Inizia</a><a class="hbtn ghost" href="#catalogo">Sfoglia le aste</a></div></div></article>`;
+ const S1=`<article class="hs hs1"><div class="hsv"><div class="hsst">${sticks(D.articoli.filter(isMould))}</div><div class="hsfr">${frameSVG(B,calc())}</div></div><div class="hst"><p class="hey">Banco di calcolo</p><h2>Crea la tua<br>cornice</h2><p class="hsub">Misure, asta, passepartout e vetro: ${window.GUEST?'l\'anteprima cambia mentre scegli':'anteprima e prezzo cambiano mentre scegli'}.${M?' '+M+' aste disponibili.':''}</p><div class="hcta"><a class="hbtn" href="#banco">Inizia</a><a class="hbtn ghost" href="#catalogo">Sfoglia le aste</a></div></div></article>`;
  const S2=`<article class="hs hs2"><div class="hsv">${galleryWall()}</div><div class="hst"><p class="hey">Galleria</p><h2>Opere<br>d'arte</h2><p class="hsub">Dipinti, stampe e incisioni pronte da portare a casa o da incorniciare su misura.${O?' '+O+(O>1?' opere':' opera')+' in galleria.':''}</p><div class="hcta"><button class="hbtn" data-a="goGal">Entra nella galleria</button><button class="hbtn ghost" data-a="newOpera">Aggiungi un'opera</button></div></div></article>`;
  return `<section class="hero2" aria-roledescription="carosello" aria-label="Scegli da dove iniziare"><div class="htrack" id="htrack">${S1}${S2}</div>
  <div class="hctl"><div class="hdots" role="tablist">${[0,1].map(i=>`<button class="hdot ${i===homeI?'on':''}" data-a="hGo" data-i="${i}" role="tab" aria-label="${i?'Opere d\'arte':'Crea una cornice'}" aria-selected="${i===homeI}"><i></i></button>`).join('')}</div><div class="harr"><button data-a="hPrev" aria-label="Precedente">‹</button><button data-a="hNext" aria-label="Successiva">›</button></div></div></section>
@@ -828,7 +1048,7 @@ async function xlsRead(buf){await loadJS('https://cdnjs.cloudflare.com/ajax/libs
 function ckMsg(t,err){const e=$('#ckMsg');if(e){e.textContent=t;e.className=err?'low':'mute'}}
 async function ckFile(f){
  if(ckBusy||!f)return;if(!smp){try{smp=await window.claude?.use?.('sample')}catch(e){smp=null}}
- if(!smp){ckMsg('La lettura automatica dei documenti non è disponibile in questa vista: apri Diaframe su claude.ai.',true);return}
+ if(!smp){if(/\.xml$/i.test(f.name)||/xml/.test(f.type))return ckXmlLocal(f);ckMsg('Qui si legge la fattura elettronica XML (la trovi nel cassetto fiscale o te la manda il fornitore). PDF, foto ed Excel si leggono solo con Claude: per questi fai il carico a mano.',true);return}
  try{smpLim=smpLim||await smp.limits()}catch(e){smpLim={}}
  ckBusy=true;CK=null;render();ckMsg('Apro «'+f.name+'»…');
  try{
@@ -864,6 +1084,16 @@ ${text?'Testo del documento:\n'+text.slice(0,120000):'Il documento è nelle imma
   ckBusy=false;render();
  }catch(e){ckBusy=false;render();const c=e&&e.code;const M={not_granted:'Hai negato il permesso di usare Claude per leggere i documenti: senza, il carico va fatto a mano.',rate_limited:'Troppe richieste in poco tempo: riprova fra qualche minuto.',session_expired:'Accedi di nuovo a Claude e riprova.',image_rejected:'L\'immagine non è leggibile: prova con una foto più nitida o con il PDF.',prompt_too_large:'Il documento è troppo lungo: caricane una parte (per esempio le prime pagine).',invalid_json:'Non sono riuscito a leggere le righe: riprova, o carica un PDF più nitido.',refused:'Il documento non può essere letto.',sampling_disabled:'La lettura automatica non è disponibile per il tuo account.'};ckMsg(M[c]||((e&&e.message)||'Lettura non riuscita')+'.',true)}
 }
+async function ckXmlLocal(f){ckBusy=true;CK=null;render();ckMsg('Leggo la fattura elettronica…');
+ try{const raw=new TextDecoder().decode(await f.arrayBuffer());const d=new DOMParser().parseFromString(raw,'application/xml');const g=(el,t)=>{const x=el&&el.getElementsByTagName(t)[0];return x?x.textContent.trim():''};
+  const ced=d.getElementsByTagName('CedentePrestatore')[0]||d,dg=d.getElementsByTagName('DatiGeneraliDocumento')[0]||d;const piva=g(ced,'IdCodice'),ditta=g(ced,'Denominazione')||(g(ced,'Nome')+' '+g(ced,'Cognome')).trim();
+  const fid=(D.fornitori.find(x=>x.piva&&piva&&x.piva.replace(/\D/g,'')===piva.replace(/\D/g,''))||{}).id||'';
+  const umOf=u=>{u=String(u||'').toUpperCase().replace(/[^A-Z0-9]/g,'');return /^(MT|ML|M|METRI|MTL)$/.test(u)?'mt':/^(MQ|M2)$/.test(u)?'mq':/^(FG|FOGLI)$/.test(u)?'fg':/^(KG)$/.test(u)?'kg':/^(NR|N|PZ|PEZZI|NUM)$/.test(u)?'pz':''};
+  const righe=[...d.getElementsByTagName('DettaglioLinee')].map(l=>{const cod=g(l,'CodiceValore'),q=+String(g(l,'Quantita')||'0').replace(',','.'),pu=+String(g(l,'PrezzoUnitario')||'0').replace(',','.'),tot=+String(g(l,'PrezzoTotale')||'0').replace(',','.');
+   const a=D.articoli.find(x=>cod&&(x.codForn===cod||x.cod===cod))||null;return{on:true,cod:a?a.cod:'',codForn:cod,des:g(l,'Descrizione'),q:r2(q),um:umOf(g(l,'UnitaMisura'))||(a?a.um:'pz'),costo:r2(q>0&&tot?tot/q:pu),agg:true}}).filter(x=>x.q>0&&x.costo>=0);
+  if(!righe.length)throw new Error('Non ho trovato righe di merce nella fattura');
+  const td=g(dg,'TipoDocumento');CK={file:f.name,tipo:td==='TD24'||td==='TD25'||td==='TD01'?'fattura':'fattura',numero:g(dg,'Numero'),dataDoc:/^\d{4}-\d{2}-\d{2}$/.test(g(dg,'Data'))?g(dg,'Data'):'',forn:fid,fornNuovo:fid?'':ditta,fornPiva:piva,righe};ckBusy=false;render()}
+ catch(e){ckBusy=false;render();ckMsg(e.message||'Non riesco a leggere questa fattura elettronica',true)}}
 function vCarico(){
  const A=D.articoli.slice().sort((a,b)=>a.cod.localeCompare(b.cod));const H=(D.carichi||[]).slice().sort((a,b)=>(b.ts||0)-(a.ts||0));
  const ord=CK&&CK.forn?D.ordini.filter(o=>o.forn===CK.forn&&o.stato==='inviato'):[];
@@ -1025,10 +1255,9 @@ document.addEventListener('click',async e=>{
  if(a==='hGo')return homeGo(+t.dataset.i);
  if(a==='hNext')return homeGo(homeI+1);
  if(a==='hPrev')return homeGo(homeI-1);
- if(a==='goGal'){location.hash='galleria';return}
+ if(a==='goGal'){if(window.GUEST){location.hash='galleria';return}filt.sez='opere';location.hash='articoli';return}
  if(a==='newOpera'){filt.sez='opere';view='articoli';location.hash='articoli';setTimeout(()=>edit('articoli'),400);return}
  if(a==='expSito')return expSito();
- if(a==='gOut'){DF.session.clear();location.reload();return}
  if(a==='fmt'){B.base=+t.dataset.w;B.altezza=+t.dataset.h;saveB();return render()}
  if(a==='bft'){BF.t=t.dataset.v;const g=$('#bMoulds');if(g){g.innerHTML=mouldGrid();document.querySelectorAll('.swb').forEach(x=>x.classList.toggle('on',x.dataset.v===BF.t));return}return render()}
  if(a==='bStep'){const k=t.dataset.k,mn=k==='q'?1:0;B[k]=Math.max(mn,r2((+B[k]||0)+ +t.dataset.d));const e=t.parentNode.querySelector('input');if(e)e.value=B[k];return updBanco()}
@@ -1070,7 +1299,7 @@ document.addEventListener('click',async e=>{
  if(a==='doc'){const k=t.dataset.k;if(k==='ordine'){const o=D.ordini.find(x=>x.id===$('#sheet').dataset.ord);return showDoc('ordine',o,'Ordine '+o.num)}
   let c=job();if(k==='ddt'&&!c.ddt){c={...c,ddt:{num:Math.max(0,...D.commesse.map(x=>x.ddt?+x.ddt.num:0))+1,data:today()}};await save('commesse',c)}
   return showDoc(k,c,{ricevuta:'Ricevuta lavoro '+c.num,preventivo:'Preventivo '+c.num,ddt:'DDT '+c.ddt?.num,fattura:'Fattura '+c.fattura?.num}[k])}
- if(a==='edit')return;
+ if(a==='edit'){if(window.GUEST)return;return edit(t.dataset.c,id)}
  if(a==='cliBanco'){const k=cli(id);B.cliente=id;B.listino=+k.listino||2;saveB();close();location.hash='banco';return}
  if(a==='delRec'){const col=t.dataset.c,o=D[col].find(x=>x.id===id);return ask('Eliminare '+(o.nome||o.ditta||o.cod)+' dall\'archivio?',async()=>{await del(col,id);render();toast('Eliminato',()=>{save(col,o);render()})})}
  if(a==='newOrd'){const fid=t.dataset.f;const n=Math.max(0,...D.ordini.map(o=>+o.num||0))+1;const righe=D.articoli.filter(x=>fid&&x.forn===fid&&+x.giac<+x.min).map(x=>({cod:x.cod,des:x.des,um:x.um,codForn:x.codForn,q:r2(Math.max(0,x.max-x.giac)),costo:+x.costo||0}));
@@ -1559,7 +1788,9 @@ tr.click td{transition:background .25s}
 @media (prefers-reduced-motion:reduce){.hdot.on i::after{animation:none}}
 </style>
 <style>
-/* ===== versione del sito: niente prezzi, niente gestione ===== */
+/* ===== sul sito: senza le funzioni che richiedono Claude ===== */
+html.site [data-a=calPush],html.site [data-a=calAll],html.site [data-a=calDel],html.site .tgl:has([data-a=calAuto]),html.site [data-a=fsAsk],html.site [data-a=expSito],html.site .devs,html.site .sect:has([data-a=expSito]),html.site .sect:has([data-a=calAuto]),html.site .sect:has(.devs){display:none!important}
+/* ===== solo catalogo: niente prezzi, niente gestione ===== */
 html.guest .pz,html.guest .cbp,html.guest #bBar .abtn:not(.ghost),html.guest .st:has(#bSum),html.guest .st:has(#bCli),html.guest .mq,html.guest .cprice,html.guest .gpr,html.guest .arSum>div:last-child,html.guest .hquick,html.guest .fab,html.guest [data-a=newOpera],html.guest .heart,html.guest .xg,html.guest .xh,html.guest .presets,html.guest [data-a=bRow],html.guest .mrow .x,html.guest .gsold,html.guest .foot2 .fmute{display:none!important}
 html.guest .gcard{cursor:default}
 html.guest .cbar{grid-template-columns:minmax(0,1fr) auto}
