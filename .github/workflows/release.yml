@@ -5,12 +5,18 @@ on:
   push:
     tags: ['v*']
   workflow_dispatch:
+    inputs:
+      solo_android:
+        description: "Costruisci solo l'app Android"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
 
 jobs:
   windows:
+    if: ${{ !inputs.solo_android }}
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -24,6 +30,7 @@ jobs:
 
   mac:
     needs: windows
+    if: ${{ !inputs.solo_android }}
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -38,6 +45,7 @@ jobs:
 
   android:
     needs: windows
+    if: ${{ !failure() && !cancelled() }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -45,7 +53,6 @@ jobs:
         with: { node-version: 20, cache: npm }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
-      - uses: android-actions/setup-android@v3
       - run: npm ci
       - name: Progetto Android
         run: |
