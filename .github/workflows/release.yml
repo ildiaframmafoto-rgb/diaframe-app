@@ -74,6 +74,9 @@ jobs:
           KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           chmod +x gradlew
+          pulisci() { printf '%s' "$1" | tr -d '\r\n' | sed -E 's/^[[:space:]]*[A-Z_]+=//; s/^[[:space:]]+//; s/[[:space:]]+$//'; }
+          KS_PASS=$(pulisci "$KS_PASS"); KEY_PASS=$(pulisci "$KEY_PASS"); KEY_ALIAS=$(pulisci "$KEY_ALIAS")
+          [ -z "$KEY_PASS" ] && KEY_PASS="$KS_PASS"; [ -z "$KEY_ALIAS" ] && KEY_ALIAS=diaframe
           if [ -n "$KS" ]; then
             printf '%s' "$KS" | tr -d ' \r\n\t' | base64 -d > app/diaframe.jks || { echo "::error::Il secret ANDROID_KEYSTORE_BASE64 non contiene il testo del file diaframe.jks.b64"; exit 1; }
             keytool -list -keystore app/diaframe.jks -storepass "$KS_PASS" >/dev/null || { echo "::error::La password ANDROID_KEYSTORE_PASSWORD non corrisponde alla chiave"; exit 1; }
