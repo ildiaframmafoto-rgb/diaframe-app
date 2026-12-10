@@ -1,7 +1,7 @@
 {
   "name": "diaframe",
   "productName": "Diaframe",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Diaframe · gestionale della corniceria Il Diaframma",
   "author": "Il Diaframma <info@ildiaframma.net>",
   "license": "UNLICENSED",
@@ -28,10 +28,25 @@
     "appId": "it.ildiaframma.diaframe",
     "productName": "Diaframe",
     "copyright": "Il Diaframma",
-    "files": ["main.js", "offline.html", "build/icon.png"],
-    "directories": { "buildResources": "build", "output": "dist" },
+    "files": [
+      "main.js",
+      "offline.html",
+      "solo-app.js",
+      "build/icon.png"
+    ],
+    "directories": {
+      "buildResources": "build",
+      "output": "dist"
+    },
     "win": {
-      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
       "icon": "build/icon.ico",
       "artifactName": "Diaframe-Setup-${version}.${ext}"
     },
@@ -43,13 +58,33 @@
       "shortcutName": "Diaframe"
     },
     "mac": {
-      "target": [{ "target": "dmg", "arch": ["universal"] }, { "target": "zip", "arch": ["universal"] }],
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
       "category": "public.app-category.business",
       "icon": "build/icon.png",
       "identity": null,
       "artifactName": "Diaframe-${version}-mac.${ext}"
     },
-    "dmg": { "title": "Diaframe" },
-    "publish": [{ "provider": "github", "releaseType": "release" }]
+    "dmg": {
+      "title": "Diaframe"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "releaseType": "release"
+      }
+    ]
   }
 }

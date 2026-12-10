@@ -59,6 +59,9 @@ jobs:
           npx cap add android
           npx capacitor-assets generate --android --iconBackgroundColor '#000000' --splashBackgroundColor '#000000'
           npx cap sync android
+          mkdir -p android/app/src/main/assets
+          cp solo-app.js android/app/src/main/assets/solo-app.js
+          cp android-src/MainActivity.java android/app/src/main/java/it/ildiaframma/diaframe/MainActivity.java
       - name: Numero di versione
         run: |
           V="${GITHUB_REF_NAME#v}"; [ "$V" = "$GITHUB_REF_NAME" ] && V=$(node -p "require('./package.json').version")

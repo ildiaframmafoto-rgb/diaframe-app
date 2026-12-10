@@ -3,6 +3,8 @@
 // senza reinstallare. Il guscio dell'app si aggiorna da solo dalle release di GitHub.
 const { app, BrowserWindow, shell, Menu, dialog } = require('electron');
 const path = require('path');
+const fs = require('fs');
+const SOLO_APP = fs.readFileSync(path.join(__dirname, 'solo-app.js'), 'utf8');
 
 const APP_URL = 'https://claude.ai/artifact/KYgVC4fMMSsT1LQX9JHR15';
 // Indirizzi che restano dentro la finestra di Diaframe (accesso a Claude compreso).
@@ -63,6 +65,10 @@ function creaFinestra() {
   win.webContents.on('did-fail-load', (_e, code, _desc, url, isMain) => {
     if (isMain && code !== -3) win.loadFile(path.join(__dirname, 'offline.html'), { query: { url: url || APP_URL } });
   });
+  // Mostra solo Diaframe, senza l'interfaccia di Claude intorno.
+  const inietta = () => { const u = win.webContents.getURL(); if (/^https:\/\/claude\.ai\//.test(u)) win.webContents.executeJavaScript(SOLO_APP).catch(() => {}); };
+  win.webContents.on('did-finish-load', inietta);
+  win.webContents.on('did-navigate-in-page', inietta);
   win.loadURL(APP_URL);
 }
 
