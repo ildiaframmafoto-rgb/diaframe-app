@@ -4,13 +4,10 @@
   "webDir": "www",
   "backgroundColor": "#000000",
   "server": {
-    "url": "https://claude.ai/artifact/KYgVC4fMMSsT1LQX9JHR15",
+    "url": "https://ildiaframmafoto-rgb.github.io/diaframe-app/app/",
     "cleartext": false,
     "allowNavigation": [
-      "claude.ai",
-      "*.claude.ai",
-      "*.claudeusercontent.com",
-      "*.anthropic.com"
+      "ildiaframmafoto-rgb.github.io"
     ]
   },
   "android": {

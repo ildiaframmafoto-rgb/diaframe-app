@@ -2,12 +2,16 @@
 
 Questo progetto crea le app installabili di **Diaframe**, il gestionale della corniceria Il Diaframma.
 
-Le app sono un "guscio": aprono la versione pubblicata di Diaframe
-(`https://claude.ai/artifact/KYgVC4fMMSsT1LQX9JHR15`). Per questo:
+## Il sito
 
-- **le migliorie a Diaframe arrivano subito** su tutti i computer e telefoni, senza reinstallare nulla;
-- l'archivio (clienti, articoli, lavori) è uno solo, quello dello studio;
-- si entra con il proprio account Claude, che Antonio deve aver invitato a Diaframe.
+La cartella `docs/` è il sito **https://ildiaframmafoto-rgb.github.io/diaframe-app/**:
+
+- `index.html` · area riservata: download delle app; `#admin` · amministrazione (persone autorizzate, versioni, catalogo);
+- `app/` · Diaframe per i collaboratori: configuratore, catalogo aste, prova a parete e galleria, **senza prezzi**;
+- `data/` · file cifrati (accessi, catalogo, versione): senza credenziali non si leggono.
+
+Le app per Windows, Mac e Android aprono `app/`: le migliorie al sito arrivano subito, senza reinstallare.
+`app/index.html` si rigenera dalla versione completa di Diaframe (su Claude) chiedendo a Claude Code di aggiornare il sito.
 
 ## Cosa contiene
 

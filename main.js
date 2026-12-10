@@ -6,9 +6,10 @@ const path = require('path');
 const fs = require('fs');
 const SOLO_APP = fs.readFileSync(path.join(__dirname, 'solo-app.js'), 'utf8');
 
-const APP_URL = 'https://claude.ai/artifact/KYgVC4fMMSsT1LQX9JHR15';
+const APP_URL = 'https://ildiaframmafoto-rgb.github.io/diaframe-app/app/';
 // Indirizzi che restano dentro la finestra di Diaframe (accesso a Claude compreso).
 const INTERNI = [
+  /^https:\/\/ildiaframmafoto-rgb\.github\.io\/diaframe-app(\/|$)/i,
   /^https:\/\/([a-z0-9-]+\.)*claude\.ai(\/|$)/i,
   /^https:\/\/([a-z0-9-]+\.)*claudeusercontent\.com(\/|$)/i,
   /^https:\/\/([a-z0-9-]+\.)*anthropic\.com(\/|$)/i,

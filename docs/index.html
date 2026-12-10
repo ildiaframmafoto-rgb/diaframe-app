@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Diaframe · Il Diaframma</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" type="image/png" sizes="32x32" href="img/icon-32.png">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#000000">
+<style>
+:root{color-scheme:light dark;--sf:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Helvetica,Arial,sans-serif;--bg:light-dark(#fff,#000);--ink:light-dark(#1d1d1f,#f5f5f7);--mute:light-dark(#6e6e73,#86868b);--line:light-dark(#d2d2d7,#424245);--soft:light-dark(#f5f5f7,#1d1d1f);--card:light-dark(#fff,#1d1d1f);--blue:light-dark(#0071e3,#2997ff);--bad:light-dark(#e30000,#ff453a);--shadow:light-dark(0 4px 16px rgba(0,0,0,.08),0 0 0 1px #2a2a2d)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--sf);letter-spacing:-.01em;-webkit-font-smoothing:antialiased}
+h1,h2,h3{margin:0;font-weight:600;letter-spacing:-.02em;line-height:1.1}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.top{position:sticky;top:0;z-index:5;height:52px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 max(3vw,16px);background:light-dark(rgba(250,250,252,.82),rgba(22,22,23,.82));-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-bottom:1px solid light-dark(rgba(0,0,0,.08),rgba(255,255,255,.1))}
+.top img{height:24px;display:block}.lgd{display:none!important}
+@media (prefers-color-scheme:dark){.lgl{display:none!important}.lgd{display:block!important}}
+.top span{font-size:12.5px;color:var(--mute)}
+.lnk{border:0;background:none;color:var(--blue);cursor:pointer;font-size:14px;padding:6px 0;text-decoration:none}
+main{max-width:1080px;margin:0 auto;padding:40px max(3vw,16px) 80px}
+.hero{background:#000;color:#f5f5f7;border-radius:26px;padding:clamp(28px,5vw,64px);display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:30px;align-items:center;overflow:hidden}
+.hero p.ey{margin:0 0 10px;color:#ff9f43;font-weight:600}
+.hero h1{font:800 clamp(40px,6.4vw,84px)/.9 var(--sf);text-transform:uppercase;letter-spacing:-.045em}
+.hero .sub{margin:16px 0 0;font-size:clamp(15px,1.5vw,19px);opacity:.8;max-width:36ch}
+.hero img{width:100%;max-width:300px;justify-self:center;animation:float 6s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-10px)}}
+.card{background:var(--card);border-radius:22px;box-shadow:var(--shadow);padding:28px}
+.login{max-width:440px;margin:-60px auto 0;position:relative}
+.login h2{font-size:26px;margin-bottom:6px}.login>p{margin:0 0 18px;color:var(--mute)}
+label.f{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--mute);margin-bottom:12px}
+label.c{display:flex;gap:8px;align-items:center;font-size:14px;margin:4px 0 14px;cursor:pointer}label.c input{width:18px;height:18px;accent-color:var(--blue)}
+input,textarea{border:1px solid var(--line);border-radius:12px;padding:11px 14px;font-size:16px;background:var(--bg);width:100%;transition:border-color .15s,box-shadow .15s}
+textarea{min-height:110px;resize:vertical}
+input:focus,textarea:focus{outline:0;border-color:var(--blue);box-shadow:0 0 0 3px light-dark(rgba(0,113,227,.18),rgba(41,151,255,.28))}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 22px;border-radius:980px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:500;text-decoration:none;color:var(--ink);transition:transform .15s,filter .2s}
+.btn:active{transform:scale(.96)}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}.btn.pri:hover{filter:brightness(1.08)}
+.btn.dark{background:#1d1d1f;border-color:#1d1d1f;color:#fff}
+.btn.sm{min-height:34px;padding:6px 14px;font-size:14px}
+.btn.del{color:var(--bad)}
+.btn[disabled]{opacity:.5;pointer-events:none}
+.err{color:var(--bad);font-size:14px;min-height:20px;margin:4px 0 8px}
+.mute{color:var(--mute)}
+.ver{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px;margin:10px 0 22px}
+.ver h2{font-size:clamp(28px,3.6vw,40px)}
+.ver p{margin:6px 0 0;color:var(--mute);font-size:17px}
+.open{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;background:#000;color:#f5f5f7;border-radius:22px;padding:26px 28px;margin-bottom:22px}
+.open h3{font-size:24px}.open p{margin:4px 0 0;color:#a1a1a6}
+.open .btn{background:#f5f5f7;color:#000;border-color:#f5f5f7}
+.plats{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px}
+.plat{display:flex;flex-direction:column;gap:10px;background:var(--soft);border-radius:22px;padding:26px 24px;transition:transform .3s cubic-bezier(0,0,.5,1)}
+.plat:hover{transform:scale(1.015)}
+.plat svg{width:40px;height:40px}
+.plat h3{font-size:21px}
+.plat ol{margin:0;padding-left:18px;color:var(--mute);font-size:14px;flex:1}.plat li{margin:3px 0}
+.notes{margin-top:44px}.notes h3{font-size:24px;margin-bottom:14px}
+.notes ul{margin:0;padding:0;list-style:none}.notes li{padding:12px 0;border-bottom:1px solid var(--line);display:flex;gap:12px}.notes li::before{content:'✦';color:#bf4800}
+.adm h2{font-size:32px;margin-bottom:6px}.adm>p{color:var(--mute);margin:0 0 24px}
+.tabs{display:flex;background:var(--soft);border-radius:12px;padding:3px;gap:2px;max-width:640px;margin-bottom:22px;flex-wrap:wrap}
+.tabs button{flex:1;border:0;background:none;border-radius:9px;padding:9px;cursor:pointer;font-size:14px;white-space:nowrap}
+.tabs button.on{background:var(--bg);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.14)}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}
+table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:12px 10px;border-bottom:1px solid var(--line);font-size:14.5px}th{font-size:12px;color:var(--mute);font-weight:500}
+.pw{font-family:ui-monospace,Menlo,Consolas,monospace;background:var(--soft);padding:2px 8px;border-radius:6px;word-break:break-all}
+.box{background:light-dark(#e8f1fc,#0b2a4a);border-radius:16px;padding:16px 18px;margin:14px 0}
+.box b{display:block;margin-bottom:4px}
+.warn{background:light-dark(#fff4e5,#3a2a10)}
+.drop{display:block;border:2px dashed var(--line);border-radius:18px;padding:30px;text-align:center;cursor:pointer;color:var(--mute)}
+.drop:hover{border-color:var(--blue);color:var(--blue)}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:light-dark(rgba(29,29,31,.92),rgba(245,245,247,.92));color:light-dark(#f5f5f7,#1d1d1f);border-radius:14px;padding:11px 18px;z-index:20;max-width:90vw;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+#toast[hidden]{display:none}
+.fade{animation:fin .5s cubic-bezier(.2,.8,.2,1) both}@keyframes fin{from{opacity:0;transform:translateY(14px)}}
+footer{margin-top:70px;font-size:12px;color:var(--mute);text-align:center}
+@media(max-width:760px){.hero{grid-template-columns:1fr}.hero img{max-width:180px;order:-1}.login{margin-top:-40px}.g2{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top"><img class="lgl" src="img/logo-light.png" alt="il diaframma"><img class="lgd" src="img/logo-dark.png" alt="il diaframma"><span id="who">Area riservata</span></header>
+<main id="main"><p class="mute">Caricamento…</p></main>
+<div id="toast" hidden></div>
+<script src="df.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeUrl=u=>/^https:\/\//i.test(String(u||'').trim())?String(u).trim():'';
+const REPO='ildiaframmafoto-rgb/diaframe-app',LATEST='https://github.com/'+REPO+'/releases/latest/download/';
+const DEFPKG={versione:'1.1.0',data:new Date().toISOString().slice(0,10),novita:'Diaframe ha il suo sito e le sue app: niente più accesso a Claude\nSi entra con nome utente e password dello studio',win:LATEST+'Diaframe-Setup.exe',mac:LATEST+'Diaframe-mac.dmg',android:LATEST+'Diaframe-android.apk'};
+let K=null,PKG=null,ADM=false,NOMI={},UT={},tab='utenti',lastNew=null;
+function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(e._t);e._t=setTimeout(()=>e.hidden=true,3600)}
+const ICON={win:'<svg viewBox="0 0 40 40" aria-hidden="true"><path fill="currentColor" d="M5 8.5l12-1.7V19H5zm14-2l16-2.3V19H19zM5 21h12v12.2L5 31.5zm14 0h16v14.8l-16-2.3z"/></svg>',
+mac:'<svg viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="7" width="30" height="20" rx="2.5"/><path d="M14 33h12M20 27v6"/></svg>',
+android:'<svg viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 26a11 11 0 0 1 22 0z" fill="currentColor" fill-opacity=".12"/><path d="M12 13l-3-4M28 13l3-4"/><circle cx="15" cy="20" r="1.3" fill="currentColor"/><circle cx="25" cy="20" r="1.3" fill="currentColor"/><path d="M9 26h22v5a2 2 0 0 1-2 2H11a2 2 0 0 1-2-2z"/></svg>',
+ios:'<svg viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="11" y="4" width="18" height="32" rx="4"/><path d="M17 8h6"/><circle cx="20" cy="31" r="1.2" fill="currentColor"/></svg>'};
+const APPURL=new URL('app/',location.href).href;
+function plat(k,t,body,url,lab){return `<article class="plat">${ICON[k]}<h3>${t}</h3>${body}${url?`<a class="btn pri" href="${esc(url)}" rel="noopener">${lab}</a>`:''}</article>`}
+function vPkg(){const p=PKG||DEFPKG;const N=String(p.novita||'').split('\n').map(s=>s.replace(/^[-•*]\s*/,'').trim()).filter(Boolean);
+ return `<section class="fade"><div class="ver"><div><h2>Diaframe ${esc(p.versione)}</h2><p>Configuratore, catalogo aste, prova a parete e galleria</p></div><button class="lnk" data-a="logout">Esci</button></div>
+ <div class="open"><div><h3>Usa Diaframe nel browser</h3><p>Funziona subito su computer, tablet e telefono.</p></div><a class="btn" href="app/">Apri Diaframe</a></div>
+ <div class="plats">
+  ${plat('win','Windows','<ol><li>Scarica e apri il programma di installazione.</li><li>Se Windows avvisa, scegli «Ulteriori informazioni» e poi «Esegui comunque».</li><li>Entra con il tuo nome utente e la password.</li></ol>',safeUrl(p.win),'Scarica per Windows')}
+  ${plat('mac','Mac','<ol><li>Scarica il file .dmg e trascina Diaframe in Applicazioni.</li><li>La prima volta: clic destro sull\'icona e «Apri».</li><li>Entra con il tuo nome utente e la password.</li></ol>',safeUrl(p.mac),'Scarica per Mac')}
+  ${plat('android','Android','<ol><li>Scarica il file .apk sul telefono e aprilo.</li><li>Consenti l\'installazione da questa fonte, se richiesto.</li><li>Entra con il tuo nome utente e la password.</li></ol>',safeUrl(p.android),'Scarica per Android')}
+  ${plat('ios','iPhone e iPad','<ol><li>Apri Diaframe con Safari ed entra.</li><li>Tocca Condividi e poi «Aggiungi alla schermata Home».</li><li>Diaframe compare tra le app con la sua icona.</li></ol>',APPURL,'Apri in Safari')}
+ </div>
+ ${N.length?`<div class="notes"><h3>Novità di questa versione</h3><ul>${N.map(n=>`<li>${esc(n)}</li>`).join('')}</ul></div>`:''}</section>`}
+function vLogin(){return `<section class="hero fade"><div><p class="ey">Il Diaframma · area riservata</p><h1>Diaframe</h1><p class="sub">Configuratore di cornici, catalogo aste, prova a parete e galleria. Per Windows, Mac, Android e iPhone.</p></div><img src="img/mark-white.png" alt=""></section>
+ <form class="card login fade" id="lf" autocomplete="on"><h2>Accedi</h2><p>Nome utente e password ricevuti dallo studio.</p><label class="f">Nome utente<input id="lu" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required></label><label class="f">Password<input id="lp" name="password" type="password" autocomplete="current-password" required></label><label class="c"><input type="checkbox" id="lr" checked> Ricordami su questo dispositivo</label><div class="err" id="le" role="alert"></div><button class="btn pri" style="width:100%" id="lb">Accedi</button></form>`}
+/* ---------- amministrazione ---------- */
+const gh={tok:()=>{try{return localStorage.getItem('diaframe-gh')||''}catch(e){return ''}},
+ async put(name,obj,msg){const t=gh.tok();if(!t)throw new Error('Manca la chiave GitHub');const u='https://api.github.com/repos/'+REPO+'/contents/docs/data/'+name;const H={Authorization:'Bearer '+t,Accept:'application/vnd.github+json'};
+  let sha;const g=await fetch(u+'?ref=main&t='+Date.now(),{headers:H,cache:'no-store'});if(g.ok)sha=(await g.json()).sha;else if(g.status===401||g.status===403)throw new Error('La chiave GitHub non è valida o non può scrivere');
+  const body=JSON.stringify({message:msg||('Aggiorna '+name),content:DF.b64(DF.enc.encode(JSON.stringify(obj,null,1))),branch:'main',...(sha?{sha}:{})});
+  const r=await fetch(u,{method:'PUT',headers:{...H,'Content-Type':'application/json'},body});if(!r.ok){const x=await r.json().catch(()=>({}));throw new Error('GitHub: '+(x.message||r.status))}}};
+function genPw(){const W=['cornice','asta','vetro','tela','oro','noce','acero','luce','ombra','telaio','colore','quadro','tufo','sasso','argento','gesso'];const r=n=>crypto.getRandomValues(new Uint32Array(1))[0]%n;return W[r(16)]+'-'+W[r(16)]+'-'+(100+r(900))}
+function vAdminLogin(setup){return `<section class="card login fade" style="margin-top:20px"><h2>${setup?'Configura Diaframe':'Amministrazione'}</h2><p>${setup?'Scegli la password da amministratore: servirà solo a te per gestire accessi, versioni e catalogo.':'Inserisci la password da amministratore.'}</p>
+ <form id="af"><label class="f">Password amministratore<input id="ap" type="password" autocomplete="new-password" required minlength="10"></label>${setup?'<label class="f">Ripeti la password<input id="ap2" type="password" autocomplete="new-password" required></label>':''}<label class="f">Chiave GitHub (si salva solo su questo computer)<input id="at" value="${esc(gh.tok())}" placeholder="github_pat_…" autocomplete="off" spellcheck="false"></label><div class="err" id="ae"></div><button class="btn pri" style="width:100%" id="ab">${setup?'Configura':'Entra'}</button></form>
+ <p class="mute" style="font-size:13px;margin-top:14px">La chiave GitHub permette a questa pagina di pubblicare le modifiche. Si crea su github.com → Settings → Developer settings → Fine-grained tokens, solo per il repository diaframe-app, con permesso «Contents: Read and write».</p></section>`}
+function vAdmin(){const ids=Object.keys(NOMI).sort((a,b)=>(NOMI[a].nome||NOMI[a].u).localeCompare(NOMI[b].nome||NOMI[b].u));const p=PKG||DEFPKG;
+ const users=`${lastNew?`<div class="box"><b>Credenziali pronte: comunicale tu alla persona</b>Nome utente <span class="pw">${esc(lastNew.u)}</span> · Password <span class="pw">${esc(lastNew.p)}</span><div class="mute" style="font-size:13px;margin-top:6px">La password non viene salvata: copiala adesso. Funziona entro un paio di minuti, il tempo che GitHub aggiorni il sito.</div><button class="btn sm" style="margin-top:10px" data-a="copyNew">Copia</button></div>`:''}
+ <form id="uf" class="g2"><label class="f">Nome utente<input id="nu" autocapitalize="none" spellcheck="false" placeholder="es. nicola" required></label><label class="f">Password<span style="display:flex;gap:8px"><input id="np" required minlength="8" placeholder="almeno 8 caratteri"><button type="button" class="btn sm" data-a="gen">Genera</button></span></label><label class="f">Nome e ruolo (solo per te)<input id="nn" placeholder="es. Nicola · laboratorio"></label><div style="align-self:end;margin-bottom:12px"><button class="btn pri">Crea credenziali</button></div></form>
+ ${ids.length?`<table><thead><tr><th>Persona</th><th>Nome utente</th><th>Creato</th><th></th></tr></thead><tbody>${ids.map(id=>`<tr><td>${esc(NOMI[id].nome||'—')}</td><td><span class="pw">${esc(NOMI[id].u)}</span></td><td class="mute">${esc(new Date(NOMI[id].creato).toLocaleDateString('it-IT'))}</td><td style="text-align:right;white-space:nowrap"><button class="btn sm" data-a="reset" data-id="${id}">Nuova password</button> <button class="btn sm del" data-a="revoke" data-id="${id}">Revoca</button></td></tr>`).join('')}</tbody></table>`:'<p class="mute">Nessuna persona autorizzata. Crea le prime credenziali qui sopra.</p>'}`;
+ const pkg=`<form id="pf"><div class="g2"><label class="f">Versione<input id="pv" value="${esc(p.versione)}"></label><label class="f">Data<input id="pd" type="date" value="${esc(p.data)}"></label></div><label class="f">Novità, una per riga<textarea id="pn">${esc(p.novita)}</textarea></label><div class="g2"><label class="f">Link installer Windows<input id="pw" value="${esc(p.win)}"></label><label class="f">Link installer Mac<input id="pm" value="${esc(p.mac)}"></label><label class="f">Link APK Android<input id="pa" value="${esc(p.android)}"></label></div><p class="mute" style="font-size:13px">I link già inseriti puntano sempre all'ultima versione pubblicata su GitHub: di solito basta aggiornare numero e novità.</p><button class="btn pri">Pubblica la versione</button></form>`;
+ const cat=`<p class="mute">In Diaframe (la tua versione completa, su Claude) vai in <b>Impostazioni → Sito e app dello studio</b> e premi «Esporta il catalogo per il sito». Poi carica qui il file scaricato: articoli, foto e opere arrivano sul sito cifrati, <b>senza prezzi, costi, giacenze né fornitori</b>.</p><label class="drop"><input type="file" id="cf" accept=".json,application/json" hidden><b>Scegli il file catalogo-sito.json</b><br><span>oppure trascinalo qui</span></label><p class="mute" id="cs" style="font-size:13.5px"></p>`;
+ const set=`<form id="sf"><label class="f">Chiave GitHub<input id="st" value="${esc(gh.tok())}" autocomplete="off" spellcheck="false"></label><button class="btn">Salva la chiave</button></form>`;
+ return `<section class="adm fade"><div class="ver"><div><h2>Amministrazione</h2><p>Persone autorizzate, versioni e catalogo. Ogni modifica si pubblica sul sito in 1–2 minuti.</p></div><button class="lnk" data-a="admOut">Esci</button></div>${gh.tok()?'':'<div class="box warn"><b>Manca la chiave GitHub</b>Senza la chiave le modifiche non si possono pubblicare. Inseriscila nella scheda «Chiave GitHub».</div>'}<div class="tabs" role="tablist">${[['utenti','Persone autorizzate'],['pkg','Versione e download'],['cat','Catalogo'],['set','Chiave GitHub']].map(([k,l])=>`<button class="${tab===k?'on':''}" data-a="tab" data-v="${k}">${l}</button>`).join('')}</div>${{utenti:users,pkg,cat,set}[tab]}</section>`}
+function render(){const m=$('#main');const adm=/admin/.test(location.hash);
+ if(adm){m.innerHTML=(ADM?vAdmin():vAdminLogin(render.setup))+'<footer><a class="lnk" href="#">Torna al download</a></footer>';$('#who').textContent='Amministrazione';return}
+ $('#who').textContent=K?'Area riservata':'Il Diaframma';m.innerHTML=(K?vPkg():vLogin())+'<footer>Diaframe · Il Diaframma · <a class="lnk" style="font-size:12px" href="#admin">Amministrazione</a></footer>'}
+async function loadPkg(){try{PKG=await DF.openJSON(K,await DF.data('pacchetto.json'))}catch(e){PKG=null}}
+async function admOpen(pw){const A=await DF.data('admin.json');K=await DF.unwrapK(A,pw);try{NOMI=await DF.openJSON(K,await DF.data('nomi.json'))}catch(e){NOMI={}}try{UT=await DF.data('utenti.json')}catch(e){UT={}}await loadPkg();ADM=true}
+async function saveUsers(msg){await gh.put('utenti.json',UT,msg);await gh.put('nomi.json',await DF.sealJSON(K,NOMI),msg)}
+document.addEventListener('submit',async e=>{e.preventDefault();const f=e.target;
+ if(f.id==='lf'){const b=$('#lb'),er=$('#le');b.disabled=true;b.textContent='Verifica…';er.textContent='';try{K=await DF.login($('#lu').value,$('#lp').value);DF.session.set(K,$('#lr').checked);await loadPkg();render()}catch(x){K=null;er.textContent=x.message==='missing'?'Il sito non è ancora configurato.':'Credenziali non valide.';b.disabled=false;b.textContent='Accedi'}return}
+ if(f.id==='af'){const b=$('#ab'),er=$('#ae'),pw=$('#ap').value,tk=$('#at').value.trim();er.textContent='';b.disabled=true;try{localStorage.setItem('diaframe-gh',tk)}catch(x){}
+  try{if(render.setup){if(pw!==$('#ap2').value)throw new Error('Le due password non coincidono');if(!tk)throw new Error('Serve la chiave GitHub per pubblicare');K=crypto.getRandomValues(new Uint8Array(32));await gh.put('admin.json',await DF.wrapK(K,pw),'Configura Diaframe');UT={};NOMI={};await saveUsers('Configura gli accessi');PKG=DEFPKG;await gh.put('pacchetto.json',await DF.sealJSON(K,PKG),'Prima versione');ADM=true;render.setup=false;toast('Diaframe configurata')}else await admOpen(pw);render()}
+  catch(x){er.textContent=x.message==='missing'?'Il sito non è ancora configurato.':/decrypt|operation|OperationError/i.test(x.name+x.message)?'Password non corretta.':x.message;b.disabled=false}return}
+ if(f.id==='uf'){const u=DF.norm($('#nu').value),p=$('#np').value;if(!/^[a-z0-9._-]{3,}$/.test(u))return toast('Nome utente: almeno 3 caratteri tra lettere, numeri, punto e trattino');if(p.length<8)return toast('La password deve avere almeno 8 caratteri');const id=await DF.uid(u);if(NOMI[id]&&!confirm('Esiste già: sostituire la password?'))return;
+  try{UT[id]=await DF.wrapK(K,p);NOMI[id]={u,nome:$('#nn').value.trim(),creato:Date.now()};await saveUsers('Accesso per '+u);lastNew={u,p};render()}catch(x){toast(x.message)}return}
+ if(f.id==='pf'){const P={versione:$('#pv').value.trim()||'1.0',data:$('#pd').value||new Date().toISOString().slice(0,10),novita:$('#pn').value,win:$('#pw').value.trim(),mac:$('#pm').value.trim(),android:$('#pa').value.trim()};for(const k of ['win','mac','android'])if(P[k]&&!safeUrl(P[k]))return toast('I link devono iniziare con https://');
+  try{await gh.put('pacchetto.json',await DF.sealJSON(K,P),'Versione '+P.versione);PKG=P;toast('Versione '+P.versione+' pubblicata')}catch(x){toast(x.message)}return}
+ if(f.id==='sf'){try{localStorage.setItem('diaframe-gh',$('#st').value.trim())}catch(x){}toast('Chiave salvata su questo computer');render()}});
+async function catFile(file){const s=$('#cs');if(!file)return;s.textContent='Lettura del file…';try{const j=JSON.parse(await file.text());if(!j||!Array.isArray(j.articoli))throw new Error('Questo non è il file del catalogo esportato da Diaframe');
+ const bad=j.articoli.some(a=>'costo' in a||'pr1' in a||'pr2' in a);if(bad)throw new Error('Il file contiene prezzi: esportalo di nuovo da Diaframe');
+ s.textContent='Cifratura e pubblicazione di '+j.articoli.length+' articoli…';await gh.put('catalogo.json',await DF.sealJSON(K,j),'Catalogo: '+j.articoli.length+' articoli');s.textContent='Pubblicato: '+j.articoli.length+' articoli. Il sito si aggiorna in 1–2 minuti.';toast('Catalogo pubblicato')}catch(x){s.textContent=x.message}}
+document.addEventListener('change',e=>{if(e.target.id==='cf')catFile(e.target.files[0])});
+document.addEventListener('dragover',e=>{if(e.target.closest&&e.target.closest('.drop'))e.preventDefault()});
+document.addEventListener('drop',e=>{if(e.target.closest&&e.target.closest('.drop')){e.preventDefault();catFile(e.dataTransfer.files[0])}});
+document.addEventListener('click',async e=>{const t=e.target.closest('[data-a]');if(!t)return;const a=t.dataset.a;
+ if(a==='logout'){K=null;PKG=null;DF.session.clear();render();return}
+ if(a==='admOut'){ADM=false;K=null;location.hash='';render();return}
+ if(a==='tab'){tab=t.dataset.v;lastNew=null;render();return}
+ if(a==='gen'){$('#np').value=genPw();return}
+ if(a==='copyNew'&&lastNew){navigator.clipboard.writeText(`Diaframe · ${location.origin+location.pathname}\nNome utente: ${lastNew.u}\nPassword: ${lastNew.p}`).then(()=>toast('Copiate'),()=>toast('Copia non riuscita'));return}
+ if(a==='revoke'){const id=t.dataset.id,x=NOMI[id];if(!confirm('Revocare l\'accesso a '+(x.nome||x.u)+'?'))return;delete UT[id];delete NOMI[id];try{await saveUsers('Revoca '+x.u);lastNew=null;render();toast('Accesso revocato')}catch(z){toast(z.message)}return}
+ if(a==='reset'){const id=t.dataset.id,x=NOMI[id],p=genPw();if(!confirm('Creare una nuova password per '+(x.nome||x.u)+'? Quella vecchia smetterà di funzionare.'))return;try{UT[id]=await DF.wrapK(K,p);await saveUsers('Nuova password per '+x.u);lastNew={u:x.u,p};render()}catch(z){toast(z.message)}return}});
+window.addEventListener('hashchange',render);
+(async()=>{try{await DF.data('admin.json')}catch(e){render.setup=true}
+ K=DF.session.get();if(K){await loadPkg();if(!PKG){try{await DF.data('pacchetto.json');K=null;DF.session.clear()}catch(e){}}}
+ render()})();
+</script>
+</body>
+</html>

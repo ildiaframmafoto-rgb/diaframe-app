@@ -1,7 +1,7 @@
 {
   "name": "diaframe",
   "productName": "Diaframe",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "Diaframe · gestionale della corniceria Il Diaframma",
   "author": "Il Diaframma <info@ildiaframma.net>",
   "license": "UNLICENSED",
@@ -48,7 +48,7 @@
         }
       ],
       "icon": "build/icon.ico",
-      "artifactName": "Diaframe-Setup-${version}.${ext}"
+      "artifactName": "Diaframe-Setup.${ext}"
     },
     "nsis": {
       "oneClick": true,
@@ -75,7 +75,7 @@
       "category": "public.app-category.business",
       "icon": "build/icon.png",
       "identity": null,
-      "artifactName": "Diaframe-${version}-mac.${ext}"
+      "artifactName": "Diaframe-mac.${ext}"
     },
     "dmg": {
       "title": "Diaframe"

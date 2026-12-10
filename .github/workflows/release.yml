@@ -88,13 +88,13 @@ jobs:
               -Pandroid.injected.signing.store.password="$KS_PASS" \
               -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
               -Pandroid.injected.signing.key.password="$KEY_PASS"
-            cp app/build/outputs/apk/release/app-release.apk ../Diaframe-$VERSIONE-android.apk
+            cp app/build/outputs/apk/release/app-release.apk ../Diaframe-android.apk
           else
             ./gradlew assembleDebug
-            cp app/build/outputs/apk/debug/app-debug.apk ../Diaframe-$VERSIONE-android.apk
+            cp app/build/outputs/apk/debug/app-debug.apk ../Diaframe-android.apk
           fi
       - name: Allega l'APK alla release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ env.VERSIONE }}
-          files: Diaframe-*-android.apk
+          files: Diaframe-android.apk
