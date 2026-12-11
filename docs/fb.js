@@ -94,7 +94,7 @@ function fbStart() {
 }
 
 /* ---------- catalogo pubblico, senza prezzi, per chi ha solo il catalogo ---------- */
-const CAT_K = ['cod', 'des', 'um', 'larg', 'tinta', 'stile', 'essenza', 'sez', 'autore', 'tecnica', 'misure', 'nuovo', 'fotoAR', 'foto', 'pref'];
+const CAT_K = ['cod', 'des', 'um', 'larg', 'tinta', 'stile', 'essenza', 'sez', 'autore', 'tecnica', 'misure', 'nuovo', 'fotoAR', 'foto', 'pref', 'anno', 'operaW', 'operaH', 'operaCornice', 'operaParete'];
 function catProj(a) { const o = {}; CAT_K.forEach(k => { if (a[k] != null && a[k] !== '') o[k] = a[k]; }); o.sez = sezOf(a); if (o.sez === 'opere') o.giac = +a.giac > 0 ? 1 : 0; return o; }
 function catSync(a) { if (mode !== 'db' || !FBX || !a || !a.id) return; FBX.F.setDoc(FBX.F.doc(FBX.fs, 'catalogo/' + a.id), JSON.parse(JSON.stringify(catProj(a)))).catch(() => {}); }
 function catDel(id) { if (mode !== 'db' || !FBX) return; FBX.F.deleteDoc(FBX.F.doc(FBX.fs, 'catalogo/' + id)).catch(() => {}); }
