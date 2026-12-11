@@ -1788,6 +1788,21 @@ tr.click td{transition:background .25s}
 @media (prefers-reduced-motion:reduce){.hdot.on i::after{animation:none}}
 </style>
 <style>
+/* Banco su telefono: campi uno sotto l'altro, contatori leggibili */
+.stepper span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stepper input{flex:none}
+.card2 .g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px}
+@media(max-width:640px){
+ .card2 .g2,.pfields .g2{grid-template-columns:1fr}
+ .card2 .f,.card2 .g2>*{min-width:0}
+ .stepper{padding:6px 8px 6px 14px}
+ .more summary h2{font-size:22px}
+ .more summary h2 span{display:block;font-size:15px;font-weight:500;margin-top:4px}
+ .xh span{display:block;margin:2px 0 0}
+ :has(.cbar) .totop{display:none!important}
+}
+</style>
+<style>
 /* ===== sul sito: senza le funzioni che richiedono Claude ===== */
 html.site [data-a=calPush],html.site [data-a=calAll],html.site [data-a=calDel],html.site .tgl:has([data-a=calAuto]),html.site [data-a=fsAsk],html.site [data-a=expSito],html.site .devs,html.site .sect:has([data-a=expSito]),html.site .sect:has([data-a=calAuto]),html.site .sect:has(.devs){display:none!important}
 /* ===== solo catalogo: niente prezzi, niente gestione ===== */
