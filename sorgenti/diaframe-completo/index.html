@@ -857,6 +857,7 @@ function guide(n){gStep=Math.max(0,Math.min(GUIDE.length-1,n));const g=GUIDE[gSt
 function guideSeen(){ls.set('f28guide',1)}
 
 /* ---------- cornici da tavolo: formati, cornici pronte, scene sul mobile ---------- */
+const PASS_T=2.5;
 const FMTT=[[10,15],[13,18],[15,20],[18,24],[20,25],[20,30],[24,30],[30,40]];
 const AMB=[['scrivania','Scrivania'],['comodino','Comodino'],['credenza','Credenza'],['mensola','Libreria']];
 const isT=(b=B)=>b.tipo==='tavolo';
@@ -903,12 +904,12 @@ function oriSeg(){const o=B.orient==='o';return `<div class="seg2" role="group" 
 function fmtTButtons(){const lo=Math.min(+B.base,+B.altezza),hi=Math.max(+B.base,+B.altezza);return `<div class="fmts">${FMTT.map(([w,h])=>`<button class="pillb ${lo===w&&hi===h?'on':''}" data-a="fmtT" data-w="${w}" data-h="${h}">${B.orient==='o'?h+'×'+w:w+'×'+h}</button>`).join('')}</div>`}
 function tavoloSwitch(v){const cur=B.tipo||'parete';if(cur===v)return;
  const isAtt=r=>{const x=art(r.a);return !!x&&sezOf(x)==='attaccaglie'},isSup=r=>CATS[r.c]&&CATS[r.c].vis==='supporto';
- if(v==='tavolo'){B.stashP={base:B.base,altezza:B.altezza,att:B.righe.filter(isAtt)};B.righe=B.righe.filter(r=>!isAtt(r));
+ if(v==='tavolo'){B.stashP={base:B.base,altezza:B.altezza,pass:B.pass,att:B.righe.filter(isAtt)};B.pass=B.stashT&&B.stashT.pass!=null?B.stashT.pass:PASS_T;B.righe=B.righe.filter(r=>!isAtt(r));
   const sup=(B.stashT&&B.stashT.sup)||[];sup.forEach(r=>{if(!B.righe.some(x=>x.a===r.a))B.righe.push(r)});
   if(!B.righe.some(isSup)){const s=supList()[0];if(s)B.righe.push({c:SUPCAT,a:s.cod})}
   B.orient=B.orient||'v';B.tmode=B.tmode||'misura';const f=(B.stashT&&B.stashT.fmt)||[13,18];setFmtT(f[0],f[1])}
- else{B.stashT={sup:B.righe.filter(isSup),fmt:[Math.min(+B.base,+B.altezza),Math.max(+B.base,+B.altezza)]};B.righe=B.righe.filter(r=>!isSup(r));
-  if(B.stashP){(B.stashP.att||[]).forEach(r=>{if(!B.righe.some(x=>x.a===r.a))B.righe.push(r)});B.base=B.stashP.base;B.altezza=B.stashP.altezza}}
+ else{B.stashT={sup:B.righe.filter(isSup),pass:B.pass,fmt:[Math.min(+B.base,+B.altezza),Math.max(+B.base,+B.altezza)]};B.righe=B.righe.filter(r=>!isSup(r));
+  if(B.stashP){(B.stashP.att||[]).forEach(r=>{if(!B.righe.some(x=>x.a===r.a))B.righe.push(r)});B.base=B.stashP.base;B.altezza=B.stashP.altezza;if(B.stashP.pass!=null)B.pass=B.stashP.pass}}
  B.tipo=v;saveB();arLoad()}
 /* la prova: due foto separate, una per la parete e una per il tavolo */
 const arKey=()=>isT()?'f28art':'f28ar';
@@ -1335,7 +1336,7 @@ document.addEventListener('click',async e=>{
  if(a==='bRow'){B.righe.push({c:2,a:CATDEF[2]});saveB();return render()}
  if(a==='bDel'){B.righe.splice(+t.dataset.i,1);saveB();return render()}
  if(a==='preset'){const P=[[0],[0,2,7],[0,2,12,7],[0,5,7],[0,22,4]][+t.dataset.i];const keep=(B.righe.find(r=>r.c===0)||{}).a||CATDEF[0];B.righe=P.map(c=>({c,a:c===0?keep:(art(CATDEF[c])?CATDEF[c]:'')}));saveB();return render()}
- if(a==='bReset'){B={...B,titolo:'',base:50,altezza:70,q:1,pass:+S.pass||5,min:+S.minuti||20,righe:[{c:0,a:CATDEF[0]},{c:2,a:CATDEF[2]},{c:7,a:CATDEF[7]}],img:null};saveB();return render()}
+ if(a==='bReset'){B={...B,titolo:'',base:50,altezza:70,q:1,pass:B.tipo==='tavolo'?PASS_T:+S.pass||5,min:+S.minuti||20,righe:[{c:0,a:CATDEF[0]},{c:2,a:CATDEF[2]},{c:7,a:CATDEF[7]}],img:null};if(isT()){setFmtT(13,18);const s=supList()[0];if(s)B.righe.push({c:SUPCAT,a:s.cod})}saveB();return render()}
  if(a==='img')return $('#fileImg').click();
  if(a==='imgX'){B.img=null;saveB();return render()}
  if(a==='bAdd')return addToJob();
