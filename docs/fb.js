@@ -81,20 +81,20 @@ function fbStart() {
   db = fbAdapter();
   if (FB_ROLE === 'catalogo') {
     mode = 'guest'; setStore();
-    F.onSnapshot(F.collection(fs, 'catalogo'), s => { D.articoli = s.docs.map(d => ({ ...d.data(), id: d.id })); render(); }, () => toast('Catalogo non disponibile'));
+    F.onSnapshot(F.collection(fs, 'catalogo'), s => { D.articoli = s.docs.map(d => noCat({ ...d.data(), id: d.id })); render(); }, () => toast('Catalogo non disponibile'));
     F.onSnapshot(F.doc(fs, 'catalogo_info/studio'), s => { if (s.exists()) { S = { ...DEF, ...s.data() }; render(); } }, () => {});
     db.doc(BANCO_DOC).onSnapshot(s => { if (s.exists) { const d = s.data(); if (d.dev !== DEV && (+d.ts || 0) > (+B.ts || 0)) { B = { ...d, righe: (d.righe || []).map(r => ({ ...r })) }; render(); } } }, () => {});
     return render();
   }
   mode = 'db'; setStore();
-  COLS.forEach(c => db.collection(c).onSnapshot(s => { D[c] = s.docs.map(d => ({ ...d.data(), id: d.id })); loaded[c] = 1; render(); }, () => toast('Errore archivio: ' + c)));
+  COLS.forEach(c => db.collection(c).onSnapshot(s => { D[c] = s.docs.map(d => noCat({ ...d.data(), id: d.id })); loaded[c] = 1; render(); }, () => toast('Errore archivio: ' + c)));
   db.doc(BANCO_DOC).onSnapshot(s => { if (!s.exists) return; const d = s.data(); if (d.dev !== DEV && (+d.ts || 0) > (+B.ts || 0)) { B = { ...d, righe: (d.righe || []).map(r => ({ ...r })) }; ls.set('f28banco', B); if (view === 'banco' || view === 'prova') render(); } }, () => {});
   db.doc('config/studio').onSnapshot(s => { if (s.exists) S = { ...DEF, ...s.data() }; loaded.S = 1; render(); }, () => {});
   if (FB_ROLE === 'admin') F.onSnapshot(F.collection(fs, 'ruoli'), s => { FB_UTENTI = s.docs.map(d => ({ ...d.data(), uid: d.id })); if (view === 'accessi') render(); }, () => {});
 }
 
 /* ---------- catalogo pubblico, senza prezzi, per chi ha solo il catalogo ---------- */
-const CAT_K = ['cod', 'des', 'um', 'larg', 'tinta', 'stile', 'essenza', 'sez', 'autore', 'tecnica', 'misure', 'nuovo', 'fotoAR', 'foto', 'pref', 'anno', 'operaW', 'operaH', 'operaCornice', 'operaParete', 'operaSala'];
+const CAT_K = ['cod', 'des', 'um', 'larg', 'tinta', 'stile', 'essenza', 'sez', 'autore', 'tecnica', 'misure', 'nuovo', 'fotoAR', 'foto', 'pref', 'anno', 'operaW', 'operaH', 'operaCornice', 'operaParete', 'operaSala', 'fotoCat'];
 function catProj(a) { const o = {}; CAT_K.forEach(k => { if (a[k] != null && a[k] !== '') o[k] = a[k]; }); o.sez = sezOf(a); if (o.sez === 'opere') o.giac = +a.giac > 0 ? 1 : 0; return o; }
 function catSync(a) { if (mode !== 'db' || !FBX || !a || !a.id) return; FBX.F.setDoc(FBX.F.doc(FBX.fs, 'catalogo/' + a.id), JSON.parse(JSON.stringify(catProj(a)))).catch(() => {}); }
 function catDel(id) { if (mode !== 'db' || !FBX) return; FBX.F.deleteDoc(FBX.F.doc(FBX.fs, 'catalogo/' + id)).catch(() => {}); }

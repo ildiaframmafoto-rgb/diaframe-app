@@ -303,7 +303,7 @@ let view='banco',filt={q:'',stato:'attivi',forn:'',low:false,sez:'tutti',anno:St
 
 /* ---------- archivio ---------- */
 function setStore(){const d=$('#sdot'),t=$('#stxt');d.className='dot'+(mode==='db'?' ok':mode==='local'?' loc':'');t.textContent=mode==='db'?'Archivio cloud sincronizzato':mode==='local'?'Salvato solo in questo browser':'Collegamento all\'archivio…'}
-function startLocal(){mode='local';const L=ls.get('f28local',null);if(L){COLS.forEach(c=>D[c]=L[c]||[]);S={...DEF,...(L.S||{})}}setStore();render()}
+function startLocal(){mode='local';const L=ls.get('f28local',null);if(L){COLS.forEach(c=>D[c]=(L[c]||[]).map(noCat));S={...DEF,...(L.S||{})}}setStore();render()}
 function persistLocal(){if(mode==='local')ls.set('f28local',{...D,S})}
 async function save(col,o){const i=D[col].findIndex(x=>x.id===o.id);if(i<0)D[col].push(o);else D[col][i]=o;if(mode==='db'){try{await db.collection(col).doc(o.id).set(JSON.parse(JSON.stringify(o)))}catch(e){toast('Salvataggio non riuscito: '+(e.message||e));return false}}else persistLocal();if(col==='commesse'&&typeof calHook==='function')calHook(o);if(col==='articoli'&&typeof catSync==='function')catSync(o);return true}
 async function del(col,id){D[col]=D[col].filter(x=>x.id!==id);if(col==='articoli'&&typeof catDel==='function')catDel(id);if(mode==='db'){try{await db.collection(col).doc(id).delete()}catch(e){toast('Eliminazione non riuscita')}}else persistLocal()}
@@ -318,7 +318,7 @@ async function connect(){
   C.use('desktop').then(async x=>{dsk=x;try{dskState=x&&x.install?await x.install.state():''}catch(e){dskState=''}if(view==='impostazioni')render()}).catch(()=>{});
   const x=await C.use('db');if(!x){clearTimeout(timer);if(mode==='wait')startLocal();return}
   db=x;clearTimeout(timer);mode='db';setStore();
-  COLS.forEach(c=>db.collection(c).onSnapshot(s=>{D[c]=s.docs.map(d=>({...d.data(),id:d.id}));loaded[c]=1;render()},e=>toast('Errore archivio: '+c)));
+  COLS.forEach(c=>db.collection(c).onSnapshot(s=>{D[c]=s.docs.map(d=>noCat({...d.data(),id:d.id}));loaded[c]=1;render()},e=>toast('Errore archivio: '+c)));
   db.doc(BANCO_DOC).onSnapshot(s=>{if(!s.exists)return;const d=s.data();if(d.dev!==DEV&&(+d.ts||0)>(+B.ts||0)){B={...d,righe:(d.righe||[]).map(r=>({...r}))};ls.set('f28banco',B);if(view==='banco'||view==='prova')render()}},()=>{});
   db.doc('config/studio').onSnapshot(s=>{if(s.exists)S={...DEF,...s.data()};loaded.S=1;render()},()=>{});
  }catch(e){clearTimeout(timer);startLocal()}
@@ -328,6 +328,12 @@ async function connect(){
 const art=cod=>D.articoli.find(a=>a.cod===cod);
 const cli=id=>D.clienti.find(c=>c.id===id);
 const forn=id=>D.fornitori.find(f=>f.id===id);
+/* le foto ritagliate dai cataloghi non si usano più: le anteprime restano disegnate con il colore dell'asta */
+function noCat(x){return x&&x.fotoCat&&x.foto?{...x,foto:''}:x}
+let FCAT=false;
+async function fotoCatUndo(){if(FCAT||mode==='wait'||window.GUEST||!loaded.articoli&&mode==='db')return;const L=D.articoli.filter(a=>a.fotoCat);if(!L.length)return;FCAT=true;
+ for(const a of L){const o={...a,foto:'',fotoCat:false};delete o.pagCat;await save('articoli',o)}
+ toast('Tolte le foto prese dai cataloghi da '+L.length+(L.length===1?' asta':' aste')+': le anteprime sono di nuovo disegnate')}
 const comm=id=>D.commesse.find(c=>c.id===id);
 function toast(msg,undo){const t=$('#toast');t.innerHTML='<span>'+esc(msg)+'</span>'+(undo?'<button id="undo">Annulla</button>':'');t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,undo?7000:3500);if(undo)$('#undo').onclick=()=>{t.hidden=true;undo()}}
 function modal(html,wide){const s=$('#sheet');s.className='sheet'+(wide?' wide':'');s.innerHTML=html;$('#modal').hidden=false;const f=s.querySelector('input,select,textarea');if(f)f.focus()}
@@ -388,7 +394,7 @@ function frameSVG(b,k,ov,id){const f=frameParts(b,k,id||'p',ov),m=Math.max(f.W,f
 /* ---------- viste ---------- */
 const VIEWS=[['home','Home'],['banco','Banco di calcolo'],['catalogo','Catalogo aste'],['prova','Prova a parete'],['lavori','Lavori'],['clienti','Clienti'],['articoli','Articoli e aste'],['fornitori','Fornitori'],['ordini','Ordini fornitori'],['carico','Carico merce'],['fatture','Fatture'],['impostazioni','Impostazioni']];
 function nav(){const open=D.commesse.filter(c=>['lavorazione','pronto'].includes(c.stato)).length,low=D.articoli.filter(a=>+a.giac<+a.min).length;const n={lavori:open,ordini:low};const SH={banco:'Banco',catalogo:'Catalogo',articoli:'Articoli',ordini:'Ordini',prova:B.tipo==='tavolo'?'Prova da tavolo':'Prova a parete'};$('#nav').innerHTML=VIEWS.map(([k,l])=>(l=SH[k]||l,`<a href="#${k}" class="${view===k||(k==='lavori'&&view.startsWith('lavoro-'))?'on':''}">${l}${n[k]?'<em>'+n[k]+'</em>':''}</a>`)).join('')+'<button class="gbtn" data-a="guide">Guida</button>'}
-function render(){
+function render(){if(!FCAT&&D.articoli.some(a=>a.fotoCat))setTimeout(fotoCatUndo,800);
  if(mode==='wait'){$('#main').innerHTML='<div class="skel" aria-label="Caricamento"><i style="width:38%;height:44px"></i><i style="width:22%"></i><div class="skg">'+'<b></b>'.repeat(6)+'</div></div>';return}
  if(mode==='db'&&!COLS.every(c=>loaded[c])){$('#main').innerHTML='<div class="skel" aria-label="Caricamento"><i style="width:38%;height:44px"></i><i style="width:22%"></i><div class="skg">'+'<b></b>'.repeat(6)+'</div></div>';return}
  nav();const m=$('#main');const ae=document.activeElement,aid=ae&&ae.id,sel=ae&&ae.selectionStart;
@@ -914,16 +920,15 @@ async function catImport(pkg){if(!pkg||!Array.isArray(pkg.aste))return toast('Qu
  const up=typeof fbUpload==='function';let nuovi=0,agg=0,foto=0,i=0;CATIMP={tot:A.length,i:0,nome:pkg.catalogo||fn};render();
  for(const x of A){i++;CATIMP.i=i;if(i%10===0)catImpUI();
   const old=ckFind(x.codForn)||art(x.cod);let url='';
-  if(x.foto&&(!old||!old.foto||old.fotoCat)){if(up){const b=await (await fetch(x.foto)).blob();url=await docUp('aste/'+safeName(fn)+'/'+safeName(x.cod)+'.jpg',b)}if(!url)url=await shrinkData(x.foto,180,.78);if(url)foto++}
   const base=old||{id:uid('a'),cod:x.cod,um:'mt',sez:'cornici',giac:0,min:0,max:0,costo:0,pr1:0,pr2:0,iva:+S.iva||22,stile:'',essenza:'',nuovo:'',note:'',daPrezzare:true};
-  const o={...base,des:base.des||x.des,codForn:base.codForn||x.codForn,forn:base.forn||(f?f.id:''),larg:+base.larg||+x.larg||0,alt:+x.alt||base.alt||0,batt:+x.batt||base.batt||0,tinta:base.tinta||x.tinta||'',serie:base.serie||x.serie||'',finitura:base.finitura||x.finitura||'',catalogo:pkg.catalogo||'',pagCat:x.pagina||'',...(url?{foto:url,fotoCat:true}:{})};
+  const o={...base,des:base.des||x.des,codForn:base.codForn||x.codForn,forn:base.forn||(f?f.id:''),larg:+base.larg||+x.larg||0,alt:+x.alt||base.alt||0,batt:+x.batt||base.batt||0,tinta:base.tinta||x.tinta||'',serie:base.serie||x.serie||'',finitura:base.finitura||x.finitura||'',catalogo:pkg.catalogo||'',pagCat:x.pagina||''};
   if(!old)nuovi++;else agg++;await save('articoli',o)}
- CATIMP=null;render();toast(`Catalogo «${pkg.catalogo||fn}»: ${nuovi} aste nuove, ${agg} aggiornate, ${foto} foto`);
+ CATIMP=null;render();toast(`Catalogo «${pkg.catalogo||fn}»: ${nuovi} aste nuove, ${agg} aggiornate`);
  if(nuovi)setTimeout(()=>toast('Le aste nuove sono «da prezzare»: il prezzo arriva con la prima fattura caricata, o lo scrivi tu'),3500)}
 function shrinkData(src,max,q){return new Promise(ok=>{const im=new Image();im.onload=()=>{const s=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',q))};im.onerror=()=>ok('');im.src=src})}
 function catImpUI(){const e=$('#catimp');if(e&&CATIMP)e.innerHTML=catImpHTML()}
 function catImpHTML(){return CATIMP?`<b>Importo «${esc(CATIMP.nome)}»</b><span>${CATIMP.i} di ${CATIMP.tot} aste</span><i style="width:${Math.round(CATIMP.i/Math.max(1,CATIMP.tot)*100)}%"></i>`:''}
-async function catFile(f){if(!f)return;try{const pkg=JSON.parse(await f.text());ask(`Importare il catalogo «${esc(pkg.catalogo||f.name)}»? ${pkg.aste?pkg.aste.length:0} aste: quelle nuove si aggiungono, quelle che hai già ricevono misure e foto. Prezzi e giacenze non cambiano.`,()=>catImport(pkg),'Importa')}catch(e){toast('Questo file non è un catalogo di Diaframe')}}
+async function catFile(f){if(!f)return;try{const pkg=JSON.parse(await f.text());ask(`Importare il catalogo «${esc(pkg.catalogo||f.name)}»? ${pkg.aste?pkg.aste.length:0} aste: quelle nuove si aggiungono, quelle che hai già ricevono le misure. Foto, prezzi e giacenze non cambiano.`,()=>catImport(pkg),'Importa')}catch(e){toast('Questo file non è un catalogo di Diaframe')}}
 /* ---------- cartelle del Mac (solo nell'app Diaframe per Mac) ---------- */
 const MAC=()=>typeof window.diaframeMac==='object'&&window.diaframeMac;
 async function foldScan(quiet){const M=MAC();if(!M||mode!=='db'||window.GUEST)return;let r;try{r=await M.list()}catch(e){return}const L=(r&&r.files)||[];
