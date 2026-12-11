@@ -527,9 +527,56 @@ function vArticoli(){
  ${(()=>{const cnt={tutti:D.articoli.length};D.articoli.forEach(a=>{const s=sezOf(a);cnt[s]=(cnt[s]||0)+1});const T=[['tutti','Tutti'],...SEZ,...(cnt.altro?[['altro','Altro']]:[])];return `<nav class="shelf" aria-label="Sezioni">${T.map(([k,l])=>`<button class="shf ${sz===k?'on':''}" data-a="fSez" data-v="${k}" aria-pressed="${sz===k}"><svg viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${SEZI[k]}</svg><span>${l}</span><small>${cnt[k]||0}</small></button>`).join('')}</nav>`})()}
  ${empty()}${sz==='opere'?gallery(L):L.length?`<div class="tbl"><table class="stack"><thead><tr><th>Codice</th><th>Descrizione</th><th>UM</th><th class="num">Larg. mm</th><th class="num">Costo</th><th class="num">Listino 1</th><th class="num">Listino 2</th><th class="num">Giacenza</th><th>Fornitore</th></tr></thead><tbody>${L.map(a=>{const f=forn(a.forn);const lo=+a.giac<+a.min;return `<tr class="click" data-a="edit" data-c="articoli" data-id="${esc(a.id)}"><td data-l="Codice">${a.foto?thumb(a):`<span class="sw" style="background:${(TINTE[a.tinta]||TINTE[''])[0]}"></span>`}<b>${esc(a.cod)}</b></td><td data-l="Descrizione">${esc(a.des)}</td><td data-l="UM">${esc(a.um)}</td><td data-l="Larg. mm" class="num">${a.larg?nf(a.larg,0):''}</td><td data-l="Costo" class="num">${eur(a.costo)}</td><td data-l="Listino 1" class="num">${eur(a.pr1)}</td><td data-l="Listino 2" class="num">${eur(a.pr2)}</td><td data-l="Giacenza" class="num ${lo?'low':''}">${nf(a.giac,1)} <span class="mute">/ min ${nf(a.min,0)}</span></td><td data-l="Fornitore" class="mute">${esc(f?f.sigla||f.ditta:'')}</td></tr>`}).join('')}</tbody></table></div>`:`<div class="empty">Nessun articolo ${sz!=='tutti'?'in questa sezione':'trovato'}.${sz!=='tutti'?' Puoi assegnare la sezione dalla scheda di ogni articolo.':''}</div>`}`;
 }
+/* ---------- opere d'arte: scheda dedicata con anteprima nel museo ---------- */
+let OP=null;
+const TECNICHE=['Olio su tela','Acrilico su tela','Tecnica mista','Acquerello','Pastello','Carboncino','Stampa fine art','Fotografia','Litografia','Serigrafia','Incisione','Scultura'];
+function opDims(a){const m=String(a.misure||'').match(/(\d+(?:[.,]\d+)?)\s*[x×X*]\s*(\d+(?:[.,]\d+)?)/);return{w:+a.operaW||(m?+m[1].replace(',','.'):0),h:+a.operaH||(m?+m[2].replace(',','.'):0)}}
+function opNextCod(){let n=0;D.articoli.forEach(a=>{const m=String(a.cod||'').match(/^OP-?(\d+)$/i);if(m)n=Math.max(n,+m[1])});return 'OP-'+String(n+1).padStart(3,'0')}
+function museo(o,big){const fw=+o.w||50,fh=+o.h||(o.ar?Math.round(fw/o.ar):70);const s=Math.min(4,560/fw,380/fh),bw=Math.min(420,150*s);const W=fw*s,H=fh*s,cx=440,cy=300;const fr=o.cornice==='none'?0:Math.max(8,Math.min(26,5*s));
+ const x=cx-W/2,y=cy-H/2,X=x-fr,Y=y-fr,FW=W+2*fr,FH=H+2*fr;const fg={oro:['#f3d58a','#b8892f','#ecc96f','#7a5414'],nero:['#4a4a4c','#121214','#2c2c2e','#000'],legno:['#c99a6b','#7a4b26','#a8754a','#4a2b14'],bianco:['#ffffff','#d9d6d0','#f4f2ee','#b9b5ad']}[o.cornice]||['#f3d58a','#b8892f','#ecc96f','#7a5414'];
+ const lx=Math.min(X+FW+34,800),ly=Math.max(y+H*.55,cy);const t=s=>esc(s||'');
+ const lab=`<g transform="translate(${lx} ${ly})"><rect width="160" height="${o.prezzoLab?92:78}" rx="2" fill="#fbfaf7" stroke="#cfc9bf"/><text x="12" y="22" font-size="12.5" font-weight="700" fill="#1d1d1f">${t(cut(o.des||'Senza titolo',24))}</text><text x="12" y="40" font-size="11" fill="#3a3a3c">${t(cut(o.autore||'Autore',26))}${o.anno?', '+t(o.anno):''}</text><text x="12" y="56" font-size="10" fill="#6e6e73">${t(cut(o.tecnica||'',28))}</text><text x="12" y="70" font-size="10" fill="#6e6e73">${fw&&fh?nf(fw,0)+' × '+nf(fh,0)+' cm':''}</text>${o.prezzoLab?`<text x="12" y="86" font-size="10" font-weight="600" fill="#1d1d1f">${t(o.prezzoLab)}</text>`:''}</g>`;
+ const img=o.foto?`<image href="${o.foto}" x="${x}" y="${y}" width="${W}" height="${H}" preserveAspectRatio="xMidYMid slice"/>`:`<rect x="${x}" y="${y}" width="${W}" height="${H}" fill="#efe9df"/><text x="${cx}" y="${cy}" text-anchor="middle" font-size="15" fill="#8e8a82">${big?'':'Scegli la foto dell’opera'}</text>`;
+ return `<svg viewBox="0 0 1000 700" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Anteprima dell'opera esposta"><defs><linearGradient id="mw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9d3c9"/><stop offset=".55" stop-color="#ebe6de"/><stop offset="1" stop-color="#ddd6cb"/></linearGradient><radialGradient id="ms" cx=".5" cy=".15" r=".75"><stop offset="0" stop-color="#fffaf0" stop-opacity=".95"/><stop offset=".55" stop-color="#fff6e6" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><linearGradient id="mf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a5a3c"/><stop offset="1" stop-color="#4b3422"/></linearGradient><linearGradient id="mfr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${fg[0]}"/><stop offset=".45" stop-color="${fg[1]}"/><stop offset=".7" stop-color="${fg[2]}"/><stop offset="1" stop-color="${fg[3]}"/></linearGradient><filter id="msh" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="9"/></filter><linearGradient id="mbeam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff8e8" stop-opacity=".55"/><stop offset="1" stop-color="#fff8e8" stop-opacity="0"/></linearGradient></defs>
+ <rect width="1000" height="700" fill="url(#mw)"/><rect y="0" width="1000" height="26" fill="#2c2c2e"/><rect x="${cx-70}" y="26" width="140" height="6" rx="3" fill="#1c1c1e"/><path d="M${cx-8} 32h16l8 22h-32z" fill="#3a3a3c"/>
+ <polygon points="${cx-16},54 ${cx+16},54 ${cx+W/2+120},${Math.min(600,y+H+160)} ${cx-W/2-120},${Math.min(600,y+H+160)}" fill="url(#mbeam)"/>
+ <ellipse cx="${cx}" cy="${y+H*.35}" rx="${W/2+170}" ry="${H/2+170}" fill="url(#ms)"/>
+ <rect x="0" y="600" width="1000" height="100" fill="url(#mf)"/><rect x="0" y="592" width="1000" height="10" fill="#f6f2ea"/>${[0,1,2,3,4,5,6,7].map(i=>`<line x1="${i*140-60}" y1="602" x2="${i*170-200}" y2="700" stroke="#3b2818" stroke-opacity=".35"/>`).join('')}
+ <g opacity=".85"><rect x="${cx-bw/2}" y="${600-45*s/4-12}" width="${bw}" height="14" rx="3" fill="#1d1d1f"/><rect x="${cx-bw/2+12}" y="${600-45*s/4+2}" width="9" height="${45*s/4-2}" fill="#1d1d1f"/><rect x="${cx+bw/2-21}" y="${600-45*s/4+2}" width="9" height="${45*s/4-2}" fill="#1d1d1f"/></g>
+ <rect x="${X+10}" y="${Y+16}" width="${FW}" height="${FH}" fill="#000" opacity=".35" filter="url(#msh)"/>
+ ${fr?`<rect x="${X}" y="${Y}" width="${FW}" height="${FH}" fill="url(#mfr)"/><rect x="${x-2}" y="${y-2}" width="${W+4}" height="${H+4}" fill="#000" opacity=".25"/>`:''}
+ ${img}${fr?`<rect x="${X+1}" y="${Y+1}" width="${FW-2}" height="${FH-2}" fill="none" stroke="#fff" stroke-opacity=".25"/>`:''}
+ ${lab}</svg>`}
+function operaEdit(id){const a=id?D.articoli.find(x=>x.id===id):null;const d=a?opDims(a):{w:'',h:''};
+ OP=a?{id:a.id,cod:a.cod,des:a.des||'',autore:a.autore||'',tecnica:a.tecnica||'',anno:a.anno||'',w:d.w||'',h:d.h||'',pr2:a.pr2||'',disp:+a.giac>0,foto:a.foto||'',cornice:a.operaCornice||'oro',note:a.note||''}:{des:'',autore:'',tecnica:'',anno:'',w:'',h:'',pr2:'',disp:true,foto:'',cornice:'oro',note:''};
+ const C=[['oro','Oro'],['nero','Nero'],['legno','Legno'],['bianco','Bianca'],['none','Senza']];
+ modal(`<div class="opm"><div class="opv" id="opv">${museo(OP)}</div><form id="opf" class="opform" autocomplete="off">
+  <h2>${a?'Modifica opera':'Nuova opera'}</h2>
+  <button type="button" class="btn ${OP.foto?'':'pri'} opfoto" data-a="opFoto">${OP.foto?'Cambia la foto':'Scegli la foto dell’opera'}</button>
+  <label class="f full"><span>Titolo</span><input id="opDes" value="${esc(OP.des)}" placeholder="es. Veduta di Matera" required></label>
+  <div class="g2"><label class="f"><span>Autore</span><input id="opAut" value="${esc(OP.autore)}" placeholder="es. G. Rossi"></label><label class="f"><span>Anno</span><input id="opAnno" value="${esc(OP.anno)}" inputmode="numeric" placeholder="es. 2024"></label></div>
+  <label class="f full"><span>Tecnica</span><input id="opTec" value="${esc(OP.tecnica)}" list="opTecL" placeholder="es. Olio su tela"><datalist id="opTecL">${TECNICHE.map(x=>`<option value="${x}">`).join('')}</datalist></label>
+  <div class="g2"><label class="f"><span>Larghezza cm</span><input id="opW" type="number" min="1" step="0.5" inputmode="decimal" value="${esc(OP.w)}"></label><label class="f"><span>Altezza cm</span><input id="opH" type="number" min="1" step="0.5" inputmode="decimal" value="${esc(OP.h)}"></label></div>
+  <div class="f full"><span>Cornice nell'anteprima</span><div class="seg2" role="group">${C.map(([k,l])=>`<button type="button" data-a="opCor" data-v="${k}" class="${OP.cornice===k?'on':''}">${l}</button>`).join('')}</div></div>
+  <div class="g2"><label class="f"><span>Prezzo €</span><input id="opPr" type="number" min="0" step="1" inputmode="decimal" value="${esc(OP.pr2)}"></label><div class="f"><span>Stato</span><div class="seg2" role="group"><button type="button" data-a="opDisp" data-v="1" class="${OP.disp?'on':''}">Disponibile</button><button type="button" data-a="opDisp" data-v="0" class="${OP.disp?'':'on'}">Venduta</button></div></div></div>
+  <label class="f full"><span>Note</span><textarea id="opNote" rows="2">${esc(OP.note)}</textarea></label>
+  <div class="tools opbtn">${a?'<button type="button" class="btn del" data-a="opDel">Elimina</button>':''}<span style="flex:1"></span><button type="button" class="btn" data-a="close">Annulla</button><button class="btn pri">Salva l’opera</button></div>
+ </form></div>`,true);document.getElementById('sheet').classList.add('opsheet')}
+function operaView(id){const a=D.articoli.find(x=>x.id===id);if(!a)return;const d=opDims(a);
+ modal(`<div class="opshow">${museo({des:a.des,autore:a.autore,tecnica:a.tecnica,anno:a.anno,w:d.w,h:d.h,foto:a.foto,cornice:a.operaCornice||'oro'},true)}</div><div class="tools" style="justify-content:space-between;margin-top:14px"><div><b>${esc(a.des||'')}</b><div class="mute">${esc([a.autore,a.tecnica,d.w&&d.h?nf(d.w,0)+' × '+nf(d.h,0)+' cm':''].filter(Boolean).join(' · '))}</div></div><button class="btn" data-a="close">Chiudi</button></div>`,true);document.getElementById('sheet').classList.add('opsheet')}
+document.addEventListener('submit',e=>{if(e.target.id==='opf'){e.preventDefault();e.stopImmediatePropagation();opSave()}},true);
+document.addEventListener('input',e=>{if(e.target.closest&&e.target.closest('#opf')){opRead();opRefresh()}});
+function opRefresh(){const v=$('#opv');if(v)v.innerHTML=museo(OP)}
+function opRead(){const g=i=>{const e=document.getElementById(i);return e?e.value:''};Object.assign(OP,{des:g('opDes'),autore:g('opAut'),anno:g('opAnno'),tecnica:g('opTec'),w:g('opW'),h:g('opH'),pr2:g('opPr'),note:g('opNote')})}
+function opFile(f){if(!f||!OP)return;toast('Preparo la foto…');const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{let M=1600,q=.85,data='';for(let k=0;k<12;k++){const sc=Math.min(1,M/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);data=c.toDataURL('image/jpeg',q);if(data.length<600000)break;if(q>.6)q-=.08;else M=Math.round(M*.82)}
+  opRead();OP.foto=data;OP.ar=im.width/im.height;if(!+OP.w&&!+OP.h){OP.w=50;OP.h=Math.round(50/OP.ar)}else if(+OP.w&&!+OP.h)OP.h=Math.round(+OP.w/OP.ar);else if(!+OP.w&&+OP.h)OP.w=Math.round(+OP.h*OP.ar);
+  const W=document.getElementById('opW'),H=document.getElementById('opH');if(W)W.value=OP.w;if(H)H.value=OP.h;const b=document.querySelector('.opfoto');if(b){b.textContent='Cambia la foto';b.classList.remove('pri')}opRefresh();toast('Foto pronta')};im.onerror=()=>toast('Questa immagine non si apre: prova un JPG o PNG');im.src=r.result};r.readAsDataURL(f)}
+async function opSave(){opRead();if(!OP.des.trim())return toast('Scrivi il titolo dell’opera');const a=OP.id?D.articoli.find(x=>x.id===OP.id):null;const w=+String(OP.w).replace(',','.')||0,h=+String(OP.h).replace(',','.')||0,pr=+String(OP.pr2).replace(',','.')||0;
+ const o={...(a||{}),id:OP.id||uid('a'),cod:OP.cod||opNextCod(),des:OP.des.trim(),autore:OP.autore.trim(),tecnica:OP.tecnica.trim(),anno:OP.anno.trim(),misure:w&&h?nf(w,0)+'×'+nf(h,0)+' cm':'',operaW:w,operaH:h,operaCornice:OP.cornice,um:'pz',sez:'opere',giac:OP.disp?1:0,pr2:pr,pr1:a&&+a.pr1?a.pr1:pr,costo:a?+a.costo||0:0,iva:a?a.iva:S.iva,foto:OP.foto||'',note:OP.note,larg:0};
+ delete o.fotoAR;await save('articoli',o);close();toast('Opera salvata');render()}
 function gallery(L){
- if(!L.length)return `<div class="empty">La galleria è vuota. Con «Nuovo articolo» aggiungi un'opera: foto, autore, tecnica, misure e prezzo.</div>`;
- return `<div class="gal">${L.map(a=>{const sold=+a.giac<=0;return `<article class="gcard" data-a="edit" data-c="articoli" data-id="${esc(a.id)}" tabindex="0"><div class="gimg">${a.foto?`<img src="${esc(a.foto)}" alt="${esc(a.des)}" loading="lazy">`:`<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true">${SEZI.opere}</svg>`}${sold?'<span class="gsold">Venduta</span>':''}</div><div class="gtx"><h3>${esc(a.des||a.cod)}</h3>${a.autore?`<p class="gaut">${esc(a.autore)}</p>`:''}<p class="mute">${[a.tecnica,a.misure].filter(Boolean).map(esc).join(' · ')||esc(a.cod)}</p><p class="gpr">${+a.pr2?eur(a.pr2):'Prezzo su richiesta'}</p></div></article>`}).join('')}</div>`}
+ if(!L.length)return `<div class="empty">La galleria è vuota.${window.GUEST?'':' Con «Aggiungi un\'opera» la carichi in un attimo: foto, titolo, autore e prezzo.'}</div>`;
+ return `<div class="gal">${L.map(a=>{const sold=+a.giac<=0;return `<article class="gcard" data-a="opera" data-id="${esc(a.id)}" tabindex="0"><div class="gimg">${a.foto?`<img src="${esc(a.foto)}" alt="${esc(a.des)}" loading="lazy">`:`<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true">${SEZI.opere}</svg>`}${sold?'<span class="gsold">Venduta</span>':''}</div><div class="gtx"><h3>${esc(a.des||a.cod)}</h3>${a.autore?`<p class="gaut">${esc(a.autore)}</p>`:''}<p class="mute">${[a.tecnica,a.misure].filter(Boolean).map(esc).join(' · ')||esc(a.cod)}</p><p class="gpr">${+a.pr2?eur(a.pr2):'Prezzo su richiesta'}</p></div></article>`}).join('')}</div>`}
 function vFornitori(){
  const q=filt.q.toLowerCase();const L=D.fornitori.filter(f=>!q||(f.ditta+' '+f.citta+' '+f.note).toLowerCase().includes(q)).sort((a,b)=>a.ditta.localeCompare(b.ditta));
  return `<div class="head"><div><h1>Fornitori</h1><p>Chi ti vende aste, vetri, cartoni e accessori.</p></div><div class="tools"><input class="search" id="q" data-f="q" placeholder="Cerca fornitore o prodotto" value="${esc(filt.q)}"><button class="btn pri" data-a="edit" data-c="fornitori">Nuovo fornitore</button></div></div>
@@ -935,6 +982,7 @@ const FORMS={
  articoli:{t:'articolo',f:[['cod','Codice'],['des','Descrizione'],['sez','Sezione','sel',[['','Automatica, dalla descrizione'],...SEZ]],['autore','Autore · per le opere d\'arte'],['tecnica','Tecnica · per le opere d\'arte'],['misure','Misure dell\'opera, es. 50×70 cm'],['um','Unità di misura','sel',[['mt','mt · metri'],['mq','mq · metri quadri'],['pz','pz · pezzi'],['fg','fg · fogli'],['kg','kg']]],['larg','Larghezza asta mm','number'],['tinta','Colore per l\'anteprima','sel',[['','Neutro'],['oro','Oro'],['argento','Argento'],['nero','Nero'],['bianco','Bianco'],['legno','Legno naturale'],['avorio','Avorio']]],['stile','Stile','sel',[['','—'],...STILI.map(x=>[x,x])]],['essenza','Essenza o materiale','sel',[['','—'],...ESS.map(x=>[x,x])]],['nuovo','Novità in catalogo','sel',[['','No'],['1','Sì']]],['forn','Fornitore','forn'],['costo','Costo €','number'],['codForn','Codice del fornitore'],['pr1','Listino 1 · rivenditori €','number'],['pr2','Listino 2 · privati €','number'],['giac','Giacenza','number'],['iva','IVA %','number'],['min','Scorta minima','number'],['max','Scorta massima','number'],['note','Note','area','full']]}
 };
 function edit(col,id){
+ if(col==='articoli'&&(id?sezOf(D.articoli.find(x=>x.id===id)||{})==='opere':(view==='articoli'&&filt.sez==='opere')))return operaEdit(id);
  const F=FORMS[col],o=id?D[col].find(x=>x.id===id):{};const v=k=>o[k]??(k==='listino'?2:k==='iva'?S.iva:k==='um'?(!id&&view==='articoli'&&filt.sez==='opere'?'pz':'mt'):k==='sez'&&!id&&view==='articoli'&&SEZ.some(s=>s[0]===filt.sez)?filt.sez:'');
  const field=([k,l,t,x])=>{const cls=t==='area'||x==='full'?'full':'';let inp;
   if(t==='sel')inp=`<select id="e_${k}" name="${k}">${opts(x,v(k))}</select>`;else if(t==='forn')inp=`<select id="e_${k}" name="${k}"><option value="">—</option>${opts(D.fornitori.map(f=>[f.id,f.ditta]),v(k))}</select>`;else if(t==='area')inp=`<textarea id="e_${k}" name="${k}">${esc(v(k))}</textarea>`;else inp=`<input id="e_${k}" name="${k}" type="${t||'text'}" ${t==='number'?'step="any"':''} value="${esc(v(k))}">`;
@@ -1036,7 +1084,12 @@ document.addEventListener('click',async e=>{
  if(a==='hNext')return homeGo(homeI+1);
  if(a==='hPrev')return homeGo(homeI-1);
  if(a==='goGal'){filt.sez='opere';location.hash='articoli';return}
- if(a==='newOpera'){filt.sez='opere';view='articoli';location.hash='articoli';setTimeout(()=>edit('articoli'),400);return}
+ if(a==='newOpera')return operaEdit();
+ if(a==='opera'){const id=t.dataset.id;return window.GUEST?operaView(id):operaEdit(id)}
+ if(a==='opFoto'){const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=()=>opFile(i.files[0]);i.click();return}
+ if(a==='opCor'){opRead();OP.cornice=t.dataset.v;t.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===t));return opRefresh()}
+ if(a==='opDisp'){opRead();OP.disp=t.dataset.v==='1';t.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===t));return}
+ if(a==='opDel'){const id=OP&&OP.id;if(!id)return;return ask('Eliminare questa opera dalla galleria?',async()=>{await del('articoli',id);close();toast('Opera eliminata');render()})}
  if(a==='expSito')return expSito();
  if(a==='fmt'){B.base=+t.dataset.w;B.altezza=+t.dataset.h;saveB();return render()}
  if(a==='bft'){BF.t=t.dataset.v;const g=$('#bMoulds');if(g){g.innerHTML=mouldGrid();document.querySelectorAll('.swb').forEach(x=>x.classList.toggle('on',x.dataset.v===BF.t));return}return render()}
@@ -1581,6 +1634,23 @@ tr.click td{transition:background .25s}
  .xh span{display:block;margin:2px 0 0}
  :has(.cbar) .totop{display:none!important}
 }
+</style>
+<style>
+/* ===== scheda opera d'arte con anteprima nel museo ===== */
+.sheet.opsheet{width:min(1180px,100%);padding:0;overflow:hidden;max-height:calc(100vh - 40px);overflow-y:auto}
+.opm{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(320px,.9fr)}
+.opv{background:#e9e4dc;position:relative;align-self:stretch;min-height:480px;overflow:hidden}
+.opv svg{position:absolute;inset:0;display:block;width:100%;height:100%}.opshow svg{display:block;width:100%;height:auto}
+.opform{padding:26px 26px 22px;display:flex;flex-direction:column;gap:12px}
+.opform h2{font-size:26px;margin:0}
+.opform .g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.opform .f{display:flex;flex-direction:column;gap:5px}
+.opform .f>span{font-size:12px;color:var(--mute)}
+.opfoto{min-height:52px;font-size:16px}
+.opbtn{display:flex;gap:10px;align-items:center;margin-top:6px}
+.opshow{border-radius:16px;overflow:hidden}
+.sheet.opsheet:has(.opshow){padding:18px}
+@media(max-width:860px){.opm{grid-template-columns:1fr}.opv{position:sticky;top:0;z-index:2;min-height:0;aspect-ratio:10/7;box-shadow:0 6px 16px rgba(0,0,0,.15)}.sheet.opsheet{max-height:calc(100vh - 20px)}.opform{padding:18px}}
 </style>
 </body>
 </html>
