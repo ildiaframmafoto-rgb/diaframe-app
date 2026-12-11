@@ -499,8 +499,9 @@ const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
 const CATS=[
- {n:'Cornice',k:'asta',vis:'cornice'},{n:'Cornice ottagonale',k:'asta',x:1.1,vis:'cornice'},{n:'Vetro',k:'area',vis:'vetro'},{n:'Due vetri',k:'area',x:2,vis:'vetro'},{n:'Crilex',k:'area',vis:'vetro'},{n:'Specchio',k:'area',vis:'specchio'},{n:'Bisello',k:'perimEst'},{n:'Schienale',k:'area'},{n:'Pannello retro',k:'area'},{n:'Carta retro',k:'area'},{n:'Applicazione quadro',k:'pz'},{n:'Passepartout cartoncino',k:'area',vis:'pass'},{n:'Passepartout smussato',k:'area',vis:'pass'},{n:'Filetto passepartout',k:'perim',vis:'filetto'},{n:'Passepartout laccato',k:'asta',vis:'pass'},{n:'Passepartout grezzo',k:'asta',vis:'pass'},{n:'Rivestimento passepartout',k:'area',vis:'pass'},{n:'Slip',k:'perim',vis:'slip'},{n:'Cornice interna pass.',k:'perim',vis:'slip'},{n:'Distanziatore',k:'perim'},{n:'Rivestimento fondo',k:'area'},{n:'Intelaiatura',k:'asta'},{n:'Incollaggio stampa',k:'area'},{n:'Tensione',k:'pz'},{n:'Fregi angoli',k:'pz',x:4},{n:'Passepartout pronto',k:'pz',vis:'pass'},{n:'Cornice pronta',k:'pz',vis:'cornice'},{n:'Chop service',k:'asta'},{n:'Cornice a giorno',k:'pz',vis:'vetro'},{n:'Vendita',k:'pz'}];
-const CATDEF=['881GOLD','881GOLD','V','V','PG70100','S','','Dos2430','43138G','436','','13P','9011','PenGOLD','PLO55','PS55','113','SLIPGOLD','312GOLD','','113','50G','H125','','DB100','PassTo3040','CF3040','881GOLD','G50X70','P531M'];
+ {n:'Cornice',k:'asta',vis:'cornice'},{n:'Cornice ottagonale',k:'asta',x:1.1,vis:'cornice'},{n:'Vetro',k:'area',vis:'vetro'},{n:'Due vetri',k:'area',x:2,vis:'vetro'},{n:'Crilex',k:'area',vis:'vetro'},{n:'Specchio',k:'area',vis:'specchio'},{n:'Bisello',k:'perimEst'},{n:'Schienale',k:'area'},{n:'Pannello retro',k:'area'},{n:'Carta retro',k:'area'},{n:'Applicazione quadro',k:'pz'},{n:'Passepartout cartoncino',k:'area',vis:'pass'},{n:'Passepartout smussato',k:'area',vis:'pass'},{n:'Filetto passepartout',k:'perim',vis:'filetto'},{n:'Passepartout laccato',k:'asta',vis:'pass'},{n:'Passepartout grezzo',k:'asta',vis:'pass'},{n:'Rivestimento passepartout',k:'area',vis:'pass'},{n:'Slip',k:'perim',vis:'slip'},{n:'Cornice interna pass.',k:'perim',vis:'slip'},{n:'Distanziatore',k:'perim'},{n:'Rivestimento fondo',k:'area'},{n:'Intelaiatura',k:'asta'},{n:'Incollaggio stampa',k:'area'},{n:'Tensione',k:'pz'},{n:'Fregi angoli',k:'pz',x:4},{n:'Passepartout pronto',k:'pz',vis:'pass'},{n:'Cornice pronta',k:'pz',vis:'cornice'},{n:'Chop service',k:'asta'},{n:'Cornice a giorno',k:'pz',vis:'vetro'},{n:'Vendita',k:'pz'},{n:'Supporto da tavolo',k:'pz',vis:'supporto'}];
+const SUPCAT=30;
+const CATDEF=['881GOLD','881GOLD','V','V','PG70100','S','','Dos2430','43138G','436','','13P','9011','PenGOLD','PLO55','PS55','113','SLIPGOLD','312GOLD','','113','50G','H125','','DB100','PassTo3040','CF3040','881GOLD','G50X70','P531M',''];
 const STATI=[['preventivo','Preventivo'],['lavorazione','In lavorazione'],['pronto','Pronto da ritirare'],['consegnato','Consegnato'],['annullato','Annullato']];
 const SN=Object.fromEntries(STATI);
 const TINTE={oro:['#b8892f','#ecc96f','#6b4c14','#f3d58a'],argento:['#a4a7ac','#e4e6ea','#5b5e64','#f2f3f5'],nero:['#26231f','#4d4842','#0d0c0b','#6a645c'],bianco:['#e9e6de','#ffffff','#b3aea3','#ffffff'],legno:['#a8723f','#d4a26c','#68411d','#deb787'],avorio:['#e6dbc0','#f7f0de','#b8ab8a','#fbf6ea'],'':['#7a5a3c','#a98460','#4a331f','#c09b74']};
@@ -516,7 +517,7 @@ let dsk=null,dskState='',BANCO_DOC='config/banco';
 let D={clienti:[],fornitori:[],articoli:[],commesse:[],ordini:[],carichi:[]},S={...DEF},db=null,mode='wait',loaded={},dl=null;
 let B=ls.get('f28banco',{cliente:'',listino:2,soggetto:'Stampa',titolo:'',base:50,altezza:70,q:1,pass:5,min:20,righe:[{c:0,a:'881GOLD'},{c:2,a:'V'},{c:12,a:'9011'},{c:7,a:'Dos2430'}]});
 const DEV=Math.random().toString(36).slice(2,8),URL_AR='https://claude.ai/artifact/KYgVC4fMMSsT1LQX9JHR15#prova';
-let AR=ls.get('f28ar',null)||{photo:null,w:0,h:0,a:null,b:null,ref:29.7,refSel:'a4l',pos:null,step:'misura'},bT=null;
+let AR=ls.get(B.tipo==='tavolo'?'f28art':'f28ar',null)||{photo:null,w:0,h:0,a:null,b:null,ref:29.7,refSel:'a4l',pos:null,step:'misura'},bT=null;
 let view='banco',filt={q:'',stato:'attivi',forn:'',low:false,sez:'tutti',anno:String(new Date().getFullYear())};
 
 /* ---------- archivio ---------- */
@@ -563,7 +564,8 @@ function calc(b=B){
   else if(um==='mq'){q=Math.max(Bo*Ho/10000,+S.areaMin||0)*(c.k==='area'?x:1)}
   else q=c.k==='pz'?x:1;
   q=r2(q);const pu=unitPrice(a,+b.listino);return{c,a,q,um,pu,tot:r2(q*pu)}});
- const mat=r2(lines.reduce((s,l)=>s+l.tot,0));const lav=r2((+b.min||0)/60*(+S.ora||0));
+ const PR=b.tipo==='tavolo'&&b.tmode==='pronta';if(PR){lines.length=0;const a=art(b.pronta);if(a){const pu=unitPrice(a,+b.listino);lines.push({c:{n:'Cornice da tavolo pronta'},a,q:1,um:a.um||'pz',pu,tot:r2(pu)})}}
+ const mat=r2(lines.reduce((s,l)=>s+l.tot,0));const lav=PR?0:r2((+b.min||0)/60*(+S.ora||0));
  const iva=+S.iva||22;let netto=mat+lav;let lordo=netto*(1+iva/100);const st=+S.arrot||0;
  if(st>0&&lordo>0){lordo=Math.round(lordo/st)*st;netto=lordo/(1+iva/100)}
  return{lines,mat,lav,netto:r2(netto),lordo:r2(lordo),iva,p,ps,Bo,Ho,q:Math.max(1,+b.q||1)};
@@ -574,11 +576,11 @@ function passSides(b,p){if(!p)return{t:0,b:0,l:0,r:0};const m=b.passMode||'sim',
  return{t:p,b:p,l:p,r:p}}
 const passExtraDef=p=>Math.max(.5,Math.round(p*.25*2)/2);
 function passTxt(k){const s=k.ps;if(!s||!k.p)return '';if(s.t===s.b&&s.l===s.r&&s.t===s.l)return ' · pass. '+nf(s.t,1)+' cm';return ' · pass. sopra '+nf(s.t,1)+', sotto '+nf(s.b,1)+(s.l===s.r?', lati '+nf(s.l,1):', sx '+nf(s.l,1)+', dx '+nf(s.r,1))+' cm'}
-function descr(b,k){const parts=b.righe.filter(r=>r.a).map(r=>{const c=CATS[r.c];return c.n+' '+r.a});return(b.soggetto||'')+(b.titolo?' «'+b.titolo+'»':'')+' '+nf(b.base,1)+'×'+nf(b.altezza,1)+' cm'+passTxt(k)+' — '+parts.join(', ')}
+function descr(b,k){if(b.tipo==='tavolo'&&b.tmode==='pronta'&&art(b.pronta)){const a=art(b.pronta);return(b.soggetto||'')+(b.titolo?' «'+b.titolo+'»':'')+' — cornice da tavolo pronta '+a.cod+' · '+(a.des||'')+' '+fmtDims(a).join('×')+' cm '+(b.orient==='o'?'orizzontale':'verticale')}const parts=b.righe.filter(r=>r.a).map(r=>{const c=CATS[r.c];return c.n+' '+r.a});return(b.soggetto||'')+(b.titolo?' «'+b.titolo+'»':'')+' '+nf(b.base,1)+'×'+nf(b.altezza,1)+' cm'+passTxt(k)+(b.tipo==='tavolo'?' · da tavolo '+(b.orient==='o'?'orizzontale':'verticale'):'')+' — '+parts.join(', ')}
 
-function frameParts(b,k,id){
+function frameParts(b,k,id,ov){
  const base=Math.max(+b.base||1,1),alt=Math.max(+b.altezza||1,1);const find=v=>{const r=b.righe.find(r=>CATS[r.c]&&CATS[r.c].vis===v&&art(r.a));return r?art(r.a):null};
- const cor=find('cornice'),pas=find('pass'),slip=find('slip'),fil=find('filetto'),glass=find('vetro'),mir=find('specchio');
+ const cor=ov&&ov.cor||find('cornice'),pas=ov?null:find('pass'),slip=ov?null:find('slip'),fil=ov?null:find('filetto'),glass=ov?ov.glass:find('vetro'),mir=ov?null:find('specchio');
  const w=cor?Math.max((+cor.larg||30)/10,1.2):0.4,p=pas?k.p:0,sw=slip?Math.max((+slip.larg||8)/10,0.5):0;const Q=pas&&k.ps?k.ps:{t:p,b:p,l:p,r:p};
  const iw=base,ih=alt,ow=iw+Q.l+Q.r+2*sw,oh=ih+Q.t+Q.b+2*sw,W=ow+2*w,H=oh+2*w;
  const T=TINTE[cor?cor.tinta||'':'nero']||TINTE[''];
@@ -600,11 +602,11 @@ function frameParts(b,k,id){
  if(glass||mir){s+=`<polygon points="${px},${py+oh*.55} ${px+ow*.42},${py} ${px+ow*.58},${py} ${px},${py+oh*.78}" fill="#fff" opacity="${glass&&/antiriflesso/i.test(glass.des)?.05:.16}"/>`}
  return{W,H,body:s};
 }
-function frameSVG(b,k){const f=frameParts(b,k,'p'),m=Math.max(f.W,f.H)*0.14;return `<svg viewBox="${-m} ${-m} ${f.W+2*m} ${f.H+2*m}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Anteprima cornice">${f.body}</svg>`}
+function frameSVG(b,k,ov,id){const f=frameParts(b,k,id||'p',ov),m=Math.max(f.W,f.H)*0.14;return `<svg viewBox="${-m} ${-m} ${f.W+2*m} ${f.H+2*m}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Anteprima cornice">${f.body}</svg>`}
 
 /* ---------- viste ---------- */
 const VIEWS=[['home','Home'],['banco','Banco di calcolo'],['catalogo','Catalogo aste'],['prova','Prova a parete'],['lavori','Lavori'],['clienti','Clienti'],['articoli','Articoli e aste'],['fornitori','Fornitori'],['ordini','Ordini fornitori'],['carico','Carico merce'],['fatture','Fatture'],['impostazioni','Impostazioni']];
-function nav(){const open=D.commesse.filter(c=>['lavorazione','pronto'].includes(c.stato)).length,low=D.articoli.filter(a=>+a.giac<+a.min).length;const n={lavori:open,ordini:low};const SH={banco:'Banco',catalogo:'Catalogo',articoli:'Articoli',ordini:'Ordini'};$('#nav').innerHTML=VIEWS.map(([k,l])=>(l=SH[k]||l,`<a href="#${k}" class="${view===k||(k==='lavori'&&view.startsWith('lavoro-'))?'on':''}">${l}${n[k]?'<em>'+n[k]+'</em>':''}</a>`)).join('')+(window.GUEST?'':'<button class="gbtn" data-a="guide">Guida</button>')+'<button class="gbtn" data-a="gOut">Esci</button>'}
+function nav(){const open=D.commesse.filter(c=>['lavorazione','pronto'].includes(c.stato)).length,low=D.articoli.filter(a=>+a.giac<+a.min).length;const n={lavori:open,ordini:low};const SH={banco:'Banco',catalogo:'Catalogo',articoli:'Articoli',ordini:'Ordini',prova:B.tipo==='tavolo'?'Prova da tavolo':'Prova a parete'};$('#nav').innerHTML=VIEWS.map(([k,l])=>(l=SH[k]||l,`<a href="#${k}" class="${view===k||(k==='lavori'&&view.startsWith('lavoro-'))?'on':''}">${l}${n[k]?'<em>'+n[k]+'</em>':''}</a>`)).join('')+(window.GUEST?'':'<button class="gbtn" data-a="guide">Guida</button>')+'<button class="gbtn" data-a="gOut">Esci</button>'}
 function vGalleria(){const L=D.articoli.filter(a=>sezOf(a)==='opere').sort((a,b)=>(a.des||'').localeCompare(b.des||''));return `<div class="head"><div><h1>Galleria</h1><p>Opere d'arte dello studio Il Diaframma.</p></div></div>`+gallery(L)}
 function render(){
  if(mode==='wait'){$('#main').innerHTML='<div class="skel" aria-label="Caricamento"><i style="width:38%;height:44px"></i><i style="width:22%"></i><div class="skg">'+'<b></b>'.repeat(6)+'</div></div>';return}
@@ -624,11 +626,11 @@ let BF={q:'',t:''};
 const FMT=[[13,18],[18,24],[20,30],[24,30],[30,40],[40,50],[50,70],[70,100]];
 const curM=v=>{const i=rowOf(v);return i>=0?B.righe[i].a:''};
 function bTile(v,a,on){
- const vis=a?(v==='cornice'?corner(a):v==='vetro'?`<svg viewBox="0 0 220 160" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="220" height="160" fill="#d6e7ee"/><polygon points="0,110 110,0 150,0 0,150" fill="#fff" opacity="${/antiriflesso/i.test(a.des)?.18:.65}"/><polygon points="120,160 220,60 220,85 145,160" fill="#fff" opacity=".35"/></svg>`:`<svg viewBox="0 0 220 160" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="220" height="160" fill="${PASSC[a.tinta||'']||PASSC['']}"/><rect x="60" y="40" width="100" height="80" fill="#cfcac0" stroke="#fff" stroke-width="3"/></svg>`):'<svg viewBox="0 0 220 160" aria-hidden="true"><rect width="220" height="160" style="fill:var(--soft)"/><circle cx="110" cy="80" r="26" fill="none" stroke="currentColor" stroke-opacity=".35" stroke-width="3"/><path d="M92 98 128 62" stroke="currentColor" stroke-opacity=".35" stroke-width="3"/></svg>';
- return `<button class="tile ${on?'on':''}" data-a="arMat" data-v="${v}" data-cod="${esc(a?a.cod:'')}" aria-pressed="${on}"><span class="tv">${vis}</span><span class="tt"><b>${a?esc(a.cod):'Nessuno'}</b>${a?`<small>${esc(a.des)}</small><span class="tp">${v==='cornice'&&+a.larg?nf(a.larg,0)+' mm':''}<span class="pz">${v==='cornice'&&+a.larg?' · ':''}${eur(unitPrice(a,+B.listino))}/${esc(a.um)}</span>${+a.giac<=0?' · <span class="low">esaurito</span>':''}</span>`:'<small>Senza '+(v==='vetro'?'vetro':'passepartout')+'</small>'}</span></button>`}
+ const vis=a?(v==='supporto'?supVis(a):v==='cornice'?corner(a):v==='vetro'?`<svg viewBox="0 0 220 160" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="220" height="160" fill="#d6e7ee"/><polygon points="0,110 110,0 150,0 0,150" fill="#fff" opacity="${/antiriflesso/i.test(a.des)?.18:.65}"/><polygon points="120,160 220,60 220,85 145,160" fill="#fff" opacity=".35"/></svg>`:`<svg viewBox="0 0 220 160" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="220" height="160" fill="${PASSC[a.tinta||'']||PASSC['']}"/><rect x="60" y="40" width="100" height="80" fill="#cfcac0" stroke="#fff" stroke-width="3"/></svg>`):'<svg viewBox="0 0 220 160" aria-hidden="true"><rect width="220" height="160" style="fill:var(--soft)"/><circle cx="110" cy="80" r="26" fill="none" stroke="currentColor" stroke-opacity=".35" stroke-width="3"/><path d="M92 98 128 62" stroke="currentColor" stroke-opacity=".35" stroke-width="3"/></svg>';
+ return `<button class="tile ${on?'on':''}" data-a="arMat" data-v="${v}" data-cod="${esc(a?a.cod:'')}" aria-pressed="${on}"><span class="tv">${vis}</span><span class="tt"><b>${a?esc(a.cod):'Nessuno'}</b>${a?`<small>${esc(a.des)}</small><span class="tp">${v==='cornice'&&+a.larg?nf(a.larg,0)+' mm':''}<span class="pz">${v==='cornice'&&+a.larg?' · ':''}${eur(unitPrice(a,+B.listino))}/${esc(a.um)}</span>${+a.giac<=0?' · <span class="low">esaurito</span>':''}</span>`:'<small>Senza '+(v==='vetro'?'vetro':v==='supporto'?'supporto':'passepartout')+'</small>'}</span></button>`}
 function artGroups(arts,sel){const G=[...SEZ,['altro','Altro']];return G.map(([k,l])=>{const A=arts.filter(a=>sezOf(a)===k);return A.length?`<optgroup label="${esc(l)}">${opts(A.map(a=>[a.cod,a.cod+' · '+a.des]),sel)}</optgroup>`:''}).join('')}
 function catFor(a){const d=(a.des||'').toLowerCase();if(a.um==='mq'||a.um==='fg')return /pannell/.test(d)?8:/carta/.test(d)?9:/specchi/.test(d)?5:/sughero|rivest/.test(d)?20:7;if(a.um==='mt')return /slip/.test(d)?17:/distanz/.test(d)?19:/telai|intelai/.test(d)?21:19;return /fregi|angol/.test(d)?24:29}
-function extraGroups(){const used=new Set(B.righe.map(r=>r.a));const G=[['chiusura','Chiusura','Schienali, graffe, punte, nastri e retri'],['attaccaglie','Attaccaglie','Ganci, occhielli, anelli e cordini'],['altro','Altro','Lavorazioni e materiali vari']];
+function extraGroups(){const used=new Set(B.righe.map(r=>r.a));const G=[['chiusura','Chiusura','Schienali, graffe, punte, nastri e retri'],['attaccaglie','Attaccaglie','Ganci, occhielli, anelli e cordini'],['altro','Altro','Lavorazioni e materiali vari']].filter(g=>!(isT()&&g[0]==='attaccaglie'));
  return G.map(([k,l,s])=>{const A=D.articoli.filter(a=>sezOf(a)===k).sort((a,b)=>a.cod.localeCompare(b.cod));return `<div class="xg"><h3 class="xh">${l} <span>${s}</span></h3>${A.length?`<div class="tiles sm xt">${A.map(a=>{const on=used.has(a.cod);return `<button class="tile ${on?'on':''}" data-a="bExtra" data-cod="${esc(a.cod)}" aria-pressed="${on}"><span class="tv">${a.foto?`<img src="${esc(a.foto)}" alt="" style="width:100%;height:100%;object-fit:cover">`:`<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="padding:14% 0;color:var(--am)">${SEZI[k]}</svg>`}</span><span class="tt"><b>${esc(a.cod)}</b><small>${esc(a.des)}</small><span class="tp"><span class="pz">${eur(unitPrice(a,+B.listino))}/${esc(a.um)}</span>${on?' · <span style="color:var(--ab)">aggiunto</span>':''}</span></span></button>`}).join('')}</div>`:`<p class="mute" style="font-size:13.5px;margin:0">Nessun articolo in questa categoria. Lo aggiungi da «Articoli e aste».</p>`}</div>`}).join('')}
 function passUI(){const m=B.passMode||'sim',p=+B.pass||0;
  const st=(k,l,v,id)=>`<div class="stepper"><span>${l}</span><button data-a="bStep" data-k="${k}" data-d="-0.5" aria-label="Meno">−</button><input id="${id}" type="number" min="0" step="0.5" inputmode="decimal" data-b="${k}" value="${esc(v)}"><em>cm</em><button data-a="bStep" data-k="${k}" data-d="0.5" aria-label="Più">+</button></div>`;
@@ -643,7 +645,7 @@ function mouldGrid(){
  let L=D.articoli.filter(isMould);if(BF.t)L=L.filter(a=>(a.tinta||'')===BF.t);if(q)L=L.filter(a=>(a.cod+' '+a.des+' '+(a.stile||'')).toLowerCase().includes(q));
  L.sort((a,b)=>(b.cod===cur)-(a.cod===cur)||(!!b.foto-!!a.foto)||(b.pref?1:0)-(a.pref?1:0)||a.cod.localeCompare(b.cod));
  return L.length?L.map(a=>bTile('cornice',a,a.cod===cur)).join(''):'<p class="mute">Nessuna cornice con questi filtri.</p>'}
-function bBar(k){const a=art(curM('cornice'));return `<div class="cbi"><b>${nf(B.base,1)} × ${nf(B.altezza,1)} cm</b><span>${a?esc(a.cod)+' · '+esc(cut(a.des,38)):'Nessuna cornice scelta'}</span></div><div class="cbp"><small>${k.q>1?k.q+' pezzi · ':''}IVA inclusa</small><b>${eur(k.lordo*k.q)}</b></div><div class="cbb"><a class="abtn ghost" href="#prova">Prova a parete</a><button class="abtn" data-a="bAdd">Aggiungi a un lavoro</button></div>`}
+function bBar(k){const a=isPronta()?art(B.pronta):art(curM('cornice'));return `<div class="cbi"><b>${nf(B.base,1)} × ${nf(B.altezza,1)} cm${isT()?' · da tavolo':''}</b><span>${a?esc(a.cod)+' · '+esc(cut(a.des,38)):'Nessuna cornice scelta'}</span></div><div class="cbp"><small>${k.q>1?k.q+' pezzi · ':''}IVA inclusa</small><b>${eur(k.lordo*k.q)}</b></div><div class="cbb"><a class="abtn ghost" href="#prova">${isT()?'Prova da tavolo':'Prova a parete'}</a><button class="abtn" data-a="bAdd">Aggiungi a un lavoro</button></div>`}
 function bSum(k){return `<table class="brk sumt">${k.lines.filter(l=>l.a).map(l=>`<tr><td>${esc(l.c.n)} <span class="mute">${esc(l.a.cod)} · ${nf(l.q)} ${esc(l.um)}</span></td><td class="num">${eur(l.tot)}</td></tr>`).join('')}<tr><td>Manodopera ${nf(B.min,0)} min</td><td class="num">${eur(k.lav)}</td></tr><tr><td>Imponibile a pezzo</td><td class="num">${eur(k.netto)}</td></tr><tr><td>IVA ${k.iva}%</td><td class="num">${eur(k.lordo-k.netto)}</td></tr><tr class="t"><td>Totale${k.q>1?' · '+k.q+' pezzi':''}</td><td class="num">${eur(k.lordo*k.q)}</td></tr></table>`}
 function vBanco(){
  const k=calc();const cl=D.clienti.slice().sort((a,b)=>a.nome.localeCompare(b.nome));
@@ -653,16 +655,21 @@ function vBanco(){
  const tn=[...new Set(D.articoli.filter(isMould).map(a=>a.tinta||''))].sort();
  const cp=curM('pass'),cv=curM('vetro');
  const isF=(w,h)=>(+B.base===w&&+B.altezza===h);
- const extra=B.righe.filter(r=>!['cornice','pass','vetro'].includes((CATS[r.c]||{}).vis)).length;
+ const extra=B.righe.filter(r=>!['cornice','pass','vetro','supporto'].includes((CATS[r.c]||{}).vis)).length;
  return `<div class="cfg">
  <div class="cfgH"><div><p class="eyebrow">Banco di calcolo</p><h1>Configura la cornice.</h1></div><button class="lnk" data-a="bReset">Ricomincia</button></div>
+ ${tipoSeg()}
  ${empty()}
  <div class="cfgG"><div class="cfgL"><div id="bOut">${bOut(k)}</div><div class="cfgLa"><button class="lnk" data-a="img">${B.img?'Cambia la foto dell\'opera':'Metti la foto dell\'opera nell\'anteprima'}</button>${B.img?'<button class="lnk mute2" data-a="imgX">Togli foto</button>':''}</div></div>
  <div class="cfgR">
-  <section class="st"><h2>Misure. <span>Quanto è grande l'opera?</span></h2>
+  ${isT()?`<section class="st"><h2>Cornice da tavolo. <span>Su misura o già pronta?</span></h2>
+   <div class="seg2" role="group" aria-label="Su misura o già pronta"><button data-a="bTmode" data-v="misura" class="${B.tmode==='pronta'?'':'on'}">Su misura</button><button data-a="bTmode" data-v="pronta" class="${B.tmode==='pronta'?'on':''}">Già pronta</button></div>
+   <h3 class="xh" style="margin-top:18px">Formato</h3>${B.tmode==='pronta'?'':fmtTButtons()}${oriSeg()}
+  </section>`:`<section class="st"><h2>Misure. <span>Quanto è grande l'opera?</span></h2>
    <div class="fmts">${FMT.map(([w,h])=>`<button class="pillb ${isF(w,h)?'on':''}" data-a="fmt" data-w="${w}" data-h="${h}">${w}×${h}</button>`).join('')}</div>
    <div class="big2"><label><span>Base</span><input id="bBase" type="number" min="1" step="0.5" inputmode="decimal" data-b="base" value="${esc(B.base)}"><em>cm</em></label><span class="xx">×</span><label><span>Altezza</span><input id="bAlt" type="number" min="1" step="0.5" inputmode="decimal" data-b="altezza" value="${esc(B.altezza)}"><em>cm</em></label></div>
-  </section>
+  </section>`}
+  ${isT()&&B.tmode==='pronta'?`<section class="st"><h2>Cornici pronte. <span>Quale porta a casa?</span></h2><div class="tiles">${readyList().map(a=>readyTile(a,B.pronta===a.cod)).join('')||'<p class="mute">Nessuna cornice da tavolo in archivio. Aggiungile in «Articoli e aste», sezione «Cornici da tavolo».</p>'}</div></section>`:`
   <section class="st"><h2>Cornice. <span>Quale preferisci?</span></h2>
    <div class="ftr"><div class="sws" role="group" aria-label="Colore">${['',...tn.filter(t=>t)].map(t=>`<button class="swb ${BF.t===t?'on':''}" data-a="bft" data-v="${esc(t)}" title="${t?esc(TNAME[t]||t):'Tutti i colori'}">${t?`<i style="background:linear-gradient(135deg,${(TINTE[t]||TINTE[''])[1]},${(TINTE[t]||TINTE[''])[0]} 55%,${(TINTE[t]||TINTE[''])[2]})"></i>`:'<i class="all"></i>'}<span>${t?esc(TNAME[t]||t):'Tutti'}</span></button>`).join('')}</div><input class="srch" id="bfq" data-bf="q" placeholder="Cerca codice o nome" value="${esc(BF.q)}"></div>
    <div class="tiles" id="bMoulds">${mouldGrid()}</div>
@@ -674,21 +681,24 @@ function vBanco(){
   <section class="st"><h2>Vetro. <span>Come la proteggiamo?</span></h2>
    <div class="tiles sm">${bTile('vetro',null,!cv)}${glass.map(a=>bTile('vetro',a,cv===a.cod)).join('')}</div>
   </section>
+  ${isT()?`<section class="st"><h2>Supporto. <span>Come sta in piedi?</span></h2>
+   <div class="tiles sm">${bTile('supporto',null,!curM('supporto'))}${supList().map(a=>bTile('supporto',a,curM('supporto')===a.cod)).join('')}</div>${supList().length?'':'<p class="mute">Aggiungi i cavalletti in «Articoli e aste», sezione «Supporti da tavolo», con prezzo e giacenza.</p>'}
+  </section>`:''}`}
   <section class="st"><h2>Cliente. <span>Per chi è il preventivo?</span></h2>
    <div class="card2">
     <label class="f"><span>Cliente</span><select id="bCli" data-b="cliente"><option value="">Cliente al banco (privato)</option>${opts(cl.map(c=>[c.id,c.nome]),B.cliente)}</select></label>
     <div class="seg2" role="group" aria-label="Listino"><button data-a="list1" class="${+B.listino===1?'on':''}">Rivenditori</button><button data-a="list2" class="${+B.listino===2?'on':''}">Privati</button></div>
     <div class="g2"><label class="f"><span>Soggetto</span><select id="bSog" data-b="soggetto">${opts(S.soggetti,B.soggetto)}</select></label><label class="f"><span>Titolo o nota</span><input id="bTit" data-b="titolo" value="${esc(B.titolo)}" placeholder="es. Veduta di Venezia"></label></div>
-    <div class="g2"><div class="stepper"><span>Quantità</span><button data-a="bStep" data-k="q" data-d="-1" aria-label="Meno">−</button><input id="bQ" type="number" min="1" step="1" data-b="q" value="${esc(B.q)}"><button data-a="bStep" data-k="q" data-d="1" aria-label="Più">+</button></div><div class="stepper"><span>Manodopera</span><button data-a="bStep" data-k="min" data-d="-5" aria-label="Meno">−</button><input id="bMin" type="number" min="0" step="5" data-b="min" value="${esc(B.min)}"><em>min</em><button data-a="bStep" data-k="min" data-d="5" aria-label="Più">+</button></div></div>
+    <div class="g2"><div class="stepper"><span>Quantità</span><button data-a="bStep" data-k="q" data-d="-1" aria-label="Meno">−</button><input id="bQ" type="number" min="1" step="1" data-b="q" value="${esc(B.q)}"><button data-a="bStep" data-k="q" data-d="1" aria-label="Più">+</button></div><div class="stepper" ${isT()&&B.tmode==='pronta'?'hidden':''}><span>Manodopera</span><button data-a="bStep" data-k="min" data-d="-5" aria-label="Meno">−</button><input id="bMin" type="number" min="0" step="5" data-b="min" value="${esc(B.min)}"><em>min</em><button data-a="bStep" data-k="min" data-d="5" aria-label="Più">+</button></div></div>
    </div>
   </section>
-  <details class="st more" ${extra?'open':''}><summary><h2>Altri materiali. <span>Chiusura, attaccaglie e altro${extra?' · '+extra+' in uso':''}</span></h2></summary>
+  ${isT()&&B.tmode==='pronta'?'':`<details class="st more" ${extra?'open':''}><summary><h2>Altri materiali. <span>${isT()?'Chiusura e altro':'Chiusura, attaccaglie e altro'}${extra?' · '+extra+' in uso':''}</span></h2></summary>
    ${extraGroups()}
    <h3 class="xh">Materiali in uso</h3>
    <div class="presets" style="margin:4px 0 12px">${[['Solo cornice',[0]],['Cornice e vetro',[0,2,7]],['Con passepartout',[0,2,12,7]],['Specchio',[0,5,7]],['Poster su pannello',[0,22,4]]].map((p,i)=>`<button class="pillb" data-a="preset" data-i="${i}">${p[0]}</button>`).join('')}</div>
    <div class="mat">${B.righe.map((r,i)=>`<div class="mrow"><select id="bc${i}" data-r="${i}" data-k="c" aria-label="Lavorazione">${opts(CATS.map((c,j)=>[j,c.n]),r.c)}</select><select id="ba${i}" data-r="${i}" data-k="a" aria-label="Articolo"><option value="">— articolo —</option>${artGroups(arts,r.a)}</select><button class="x" data-a="bDel" data-i="${i}" aria-label="Togli">×</button><div class="mq" id="mq${i}">${mq(k.lines[i])}</div></div>`).join('')||'<p class="mute">Nessun materiale.</p>'}</div>
    <button class="lnk" data-a="bRow" style="margin-top:8px">+ Aggiungi un materiale</button>
-  </details>
+  </details>`}
   <section class="st"><h2>Riepilogo.</h2><div id="bSum">${bSum(k)}</div></section>
  </div></div>
  <div class="cbar" id="bBar">${bBar(k)}</div>
@@ -696,7 +706,7 @@ function vBanco(){
 }
 function mq(l){if(!l||!l.a)return '&nbsp;';return `${nf(l.q)} ${esc(l.um)} × ${eur(l.pu)} = <b>${eur(l.tot)}</b>${+l.a.giac<l.q*(+B.q||1)?' · <span class="low">giacenza '+nf(l.a.giac)+'</span>':''}`}
 function bOut(k){
- return `<div class="stage">${frameSVG(B,k)}</div>
+ return `<div class="stage${isT()?' tstage':''}">${isT()?tableScene(framePartsT(B,k,'t'),'',1):frameSVG(B,k)}</div>
  <div class="meas"><span>Luce <b>${nf(B.base,1)} × ${nf(B.altezza,1)} cm</b></span>${k.Bo!==+B.base?`<span>Con passepartout <b>${nf(k.Bo,1)} × ${nf(k.Ho,1)} cm</b></span>`:''}</div>`}
 function updBanco(){saveB();const k=calc();const o=$('#bOut');if(o)o.innerHTML=bOut(k);const s=$('#bSum');if(s)s.innerHTML=bSum(k);const r=$('#bBar');if(r)r.innerHTML=bBar(k);k.lines.forEach((l,i)=>{const e=$('#mq'+i);if(e)e.innerHTML=mq(l)})}
 
@@ -954,16 +964,16 @@ function vImp(){
 /* ---------- prova a parete ---------- */
 const REFS=[['a4l','Foglio A4, lato lungo',29.7],['a4c','Foglio A4, lato corto',21],['porta','Porta interna, larghezza',80],['cart','Cartoncino 70×100, lato corto',70],['altro','Altra misura',0]];
 const coarse=()=>matchMedia('(pointer:coarse)').matches;
-function saveAR(){try{localStorage.setItem('f28ar',JSON.stringify(AR))}catch(e){try{localStorage.setItem('f28ar',JSON.stringify({...AR,photo:null}))}catch(x){}}}
+function saveAR(){const K=arKey();try{localStorage.setItem(K,JSON.stringify(AR))}catch(e){try{localStorage.setItem(K,JSON.stringify({...AR,photo:null}))}catch(x){}}}
 const ppc=()=>AR.a&&AR.b&&AR.ref>0?Math.hypot(AR.b.x-AR.a.x,AR.b.y-AR.a.y)/AR.ref:0;
 const rowOf=v=>B.righe.findIndex(r=>CATS[r.c]&&CATS[r.c].vis===v);
 function setMat(v,cod){const a=art(cod),i=rowOf(v);
- const cat=v==='cornice'?0:v==='vetro'?(a&&/crilex/i.test(a.des)?4:2):(a&&a.um==='pz'?25:12);
+ const cat=v==='supporto'?SUPCAT:v==='cornice'?0:v==='vetro'?(a&&/crilex/i.test(a.des)?4:2):(a&&a.um==='pz'?25:12);
  if(!a){if(i>=0)B.righe.splice(i,1);return}
  if(i>=0)B.righe[i]={c:v==='cornice'?B.righe[i].c:cat,a:cod};else B.righe.push({c:cat,a:cod})}
 const sw=(t,w)=>{const T=TINTE[t||'']||TINTE[''];const d=Math.max(7,Math.min(18,(+w||30)/4));return `<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" fill="${PASSC[t||'']||'#eee'}"/><polygon points="0,0 ${d},${d} ${d},40 0,40" fill="${T[0]}"/><polygon points="0,0 40,0 40,${d} ${d},${d}" fill="${T[1]}"/></svg>`};
 function arSum(k,f){return `<div><span class="mute">Cornice finita</span><b>${nf(f.W,1)} × ${nf(f.H,1)} cm</b></div><div style="text-align:right"><span class="mute">${k.q>1?k.q+' pezzi, ':''}IVA inclusa</span><b class="gold">${eur(k.lordo*k.q)}</b></div>`}
-function vProva(){
+function vProva(){if(isT())return vProvaT();
  const k=calc(),f=frameParts(B,k,'x');
  const corn=D.articoli.filter(a=>a.um==='mt'&&+a.larg>=8&&!/per pass|listello|telaio|distanz/i.test(a.des));
  const pass=D.articoli.filter(a=>/cartonc.*pass|smusso|pass tela/i.test(a.des));
@@ -982,16 +992,16 @@ function vProva(){
  </div></div>`;
 }
 function arStart(){return `<div class="arStart"><div class="arPrev" id="arPrev">${frameSVG(B,calc())}</div><div class="arSteps"><h2 style="margin-bottom:12px">Come si fa</h2><ol><li>Attacca alla parete un foglio A4, oppure usa una porta come riferimento.</li><li>Fotografa la parete stando di fronte, con il telefono dritto.</li><li>Porta i due punti gialli alle estremità del foglio: da lì l'app ricava la scala.</li></ol><div class="tools"><button class="btn pri" data-a="arCam">Scatta una foto</button><button class="btn" data-a="arGal">Scegli dalla galleria</button></div>${coarse()?'':`<div class="qrbox"><div id="qr" class="qr" aria-label="Codice QR per aprire questa pagina sul telefono"></div><p><b>Continua sul telefono</b><br>Inquadra il codice con la fotocamera: si apre questa pagina con misure e materiali scelti qui, aggiornati mentre li cambi.</p></div>`}</div></div>`}
-function arStage(){return `<div class="arBar">${AR.step==='misura'?`<label class="f" style="flex:1 1 220px"><span>I punti gialli segnano</span><select id="arRef" data-ar="refSel">${opts(REFS.map(x=>[x[0],x[1]+(x[2]?' · '+nf(x[2],1)+' cm':'')]),AR.refSel)}</select></label>${AR.refSel==='altro'?`<label class="f" style="width:120px"><span>Lunghezza cm</span><input id="arLen" type="number" step="0.1" min="1" inputmode="decimal" data-ar="ref" value="${esc(AR.ref)}"></label>`:''}<button class="btn pri" data-a="arOk">Fatto, mostra la cornice</button>`:`<span class="mute" style="flex:1 1 200px">Trascina la cornice, o tocca la parete, per spostarla.</span><button class="btn sm" data-a="arMeas">Rifai la misura</button><button class="btn sm" data-a="arNew">Nuova foto</button>${dl?'<button class="btn sm pri" data-a="arSave">Salva immagine</button>':''}`}</div>
+function arStage(){return `<div class="arBar">${AR.step==='misura'?`<label class="f" style="flex:1 1 220px"><span>I punti gialli segnano</span><select id="arRef" data-ar="refSel">${opts(REFS.map(x=>[x[0],x[1]+(x[2]?' · '+nf(x[2],1)+' cm':'')]),AR.refSel)}</select></label>${AR.refSel==='altro'?`<label class="f" style="width:120px"><span>Lunghezza cm</span><input id="arLen" type="number" step="0.1" min="1" inputmode="decimal" data-ar="ref" value="${esc(AR.ref)}"></label>`:''}<button class="btn pri" data-a="arOk">Fatto, mostra la cornice</button>`:`<span class="mute" style="flex:1 1 200px">${isT()?'Trascina la cornice e appoggiala sul piano del mobile.':'Trascina la cornice, o tocca la parete, per spostarla.'}</span><button class="btn sm" data-a="arMeas">Rifai la misura</button><button class="btn sm" data-a="arNew">Nuova foto</button>${dl?'<button class="btn sm pri" data-a="arSave">Salva immagine</button>':''}`}</div>
  <div class="arStage" style="aspect-ratio:${AR.w}/${AR.h}"><svg id="arsvg" viewBox="0 0 ${AR.w} ${AR.h}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Foto della parete con la cornice"><image href="${AR.photo}" width="${AR.w}" height="${AR.h}"/><g id="arO">${arOverlay()}</g></svg></div>
- <p class="mute" style="font-size:13px;margin:8px 0 0">${AR.step==='misura'?'Metti i due punti gialli alle estremità di un oggetto di misura nota, appoggiato alla stessa parete.':`Scala ricavata: 1 cm di parete = ${nf(ppc(),1)} pixel della foto. Più la foto è frontale, più le misure sono fedeli.`}</p>`}
+ <p class="mute" style="font-size:13px;margin:8px 0 0">${AR.step==='misura'?(isT()?'Metti i due punti gialli ai bordi del foglio appoggiato in piedi dove andrà la cornice.':'Metti i due punti gialli alle estremità di un oggetto di misura nota, appoggiato alla stessa parete.'):`Scala ricavata: 1 cm ${isT()?'sul mobile':'di parete'} = ${nf(ppc(),1)} pixel della foto. Più la foto è frontale, più le misure sono fedeli.`}</p>`}
 let arDim={W:0,H:0},drag=null;
 function arOverlay(){const s=ppc();
- if(AR.step==='posa'&&s){const f=frameParts(B,calc(),'r');arDim={W:f.W,H:f.H};return `<g id="arF" transform="translate(${AR.pos.x-f.W*s/2} ${AR.pos.y-f.H*s/2}) scale(${s})" style="cursor:grab">${f.body}</g>`}
+ if(AR.step==='posa'&&s){const f=framePartsT(B,calc(),'r');arDim={W:f.W,H:f.H};return `<g id="arF" transform="translate(${AR.pos.x-f.W*s/2} ${AR.pos.y-f.H*s/2}) scale(${s})" style="cursor:grab">${isT()?`<ellipse cx="${f.W/2}" cy="${f.H-.2}" rx="${f.W*.55}" ry="${Math.max(.6,f.W*.04)}" fill="#000" opacity=".3"/><ellipse cx="${f.W/2}" cy="${f.H-.2}" rx="${f.W*.42}" ry="${Math.max(.4,f.W*.025)}" fill="#000" opacity=".3"/>`:''}${f.body}</g>`}
  if(AR.step!=='misura'||!AR.a)return '';const r=Math.max(AR.w,AR.h)*0.016,a=AR.a,b=AR.b;
  const h=(p,n)=>`<circle data-h="${n}" cx="${p.x}" cy="${p.y}" r="${r*2.6}" fill="#000" fill-opacity="0"/><circle data-h="${n}" cx="${p.x}" cy="${p.y}" r="${r}" fill="#ffd23f" stroke="#1d1915" stroke-width="${r*.22}" style="cursor:grab"/>`;
  return `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#1d1915" stroke-width="${r*.6}"/><line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#ffd23f" stroke-width="${r*.3}"/>${h(a,1)}${h(b,2)}<text x="${(a.x+b.x)/2}" y="${Math.min(a.y,b.y)-r*1.6}" text-anchor="middle" font-family="Roboto,Arial,sans-serif" font-size="${r*1.6}" font-weight="600" fill="#1d1915" stroke="#ffd23f" stroke-width="${r*.5}" paint-order="stroke">${nf(AR.ref,1)} cm</text>`}
-function arRefresh(){const k=calc();const o=$('#arO');if(o)o.innerHTML=arOverlay();const p=$('#arPrev');if(p)p.innerHTML=frameSVG(B,k);const sm=$('#arSum');if(sm)sm.innerHTML=arSum(k,frameParts(B,k,'y'))}
+function arRefresh(){if(isT()&&!(B.tamb==='foto'&&AR.photo))return tRefresh();const k=calc();const o=$('#arO');if(o)o.innerHTML=arOverlay();const p=$('#arPrev');if(p)p.innerHTML=frameSVG(B,k);const sm=$('#arSum');if(sm)sm.innerHTML=arSum(k,framePartsT(B,k,'y'))}
 function arAfter(){const el=$('#qr');if(!el||el.firstChild)return;const go=()=>{try{const q=qrcode(0,'M');q.addData(URL_AR);q.make();el.innerHTML=q.createSvgTag({cellSize:4,margin:2,scalable:true})}catch(e){el.remove()}};if(window.qrcode)return go();const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js';s.onload=go;s.onerror=()=>el.remove();document.head.appendChild(s)}
 function svgPt(e){const sv=$('#arsvg');const p=sv.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(sv.getScreenCTM().inverse())}
 const clampP=p=>({x:Math.min(AR.w,Math.max(0,p.x)),y:Math.min(AR.h,Math.max(0,p.y))});
@@ -1006,11 +1016,11 @@ document.addEventListener('pointermove',e=>{if(!drag)return;const p=clampP(svgPt
 const endDrag=()=>{if(drag){drag=null;saveAR()}};
 document.addEventListener('pointerup',endDrag);document.addEventListener('pointercancel',endDrag);
 async function inlineImgs(svg){const U=[...new Set([...svg.matchAll(/href="(foto\/[^"]+)"/g)].map(m=>m[1]))];for(const u of U){try{const b=await (await fetch(u)).blob();const d=await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)});svg=svg.split('"'+u+'"').join('"'+d+'"')}catch(e){}}return svg}
-async function arSave(){if(!dl)return;const s=ppc();const f=frameParts(B,calc(),'z');
+async function arSave(){if(!dl)return;const s=ppc();const f=framePartsT(B,calc(),'z');
  const svg=`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${AR.w}" height="${AR.h}" viewBox="0 0 ${AR.w} ${AR.h}"><image href="${AR.photo}" xlink:href="${AR.photo}" width="${AR.w}" height="${AR.h}"/><g transform="translate(${AR.pos.x-f.W*s/2} ${AR.pos.y-f.H*s/2}) scale(${s})">${f.body}</g></svg>`;
  const svg2=await inlineImgs(svg);const im=new Image();im.onload=()=>{try{const c=document.createElement('canvas');c.width=AR.w;c.height=AR.h;c.getContext('2d').drawImage(im,0,0);c.toBlob(bl=>{if(!bl)return toast('Immagine non creata');dl.save({filename:'prova-cornice-'+today()+'.jpg',data:bl}).then(()=>toast('Immagine salvata')).catch(e=>toast(e&&e.code==='declined'?'Salvataggio annullato':'Salvataggio non riuscito'))},'image/jpeg',.9)}catch(x){toast('Salvataggio non riuscito su questo dispositivo')}};im.onerror=()=>toast('Immagine non creata');im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg2)}
 $('#fileArt').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f&&EF)efLoad(f)};
-['#fileWall','#fileWallG'].forEach(id=>{$(id).onchange=e=>{const f=e.target.files[0];if(!f)return;toast('Preparo la foto…');shrink(f,1800,.85,(d,w,h)=>{AR={...AR,photo:d,w,h,step:'misura',a:{x:w*.38,y:h*.55},b:{x:w*.62,y:h*.55},pos:{x:w/2,y:h*.42}};saveAR();render()});e.target.value=''}});
+['#fileWall','#fileWallG'].forEach(id=>{$(id).onchange=e=>{const f=e.target.files[0];if(!f)return;toast('Preparo la foto…');shrink(f,1800,.85,(d,w,h)=>{AR={...AR,photo:d,w,h,step:'misura',a:{x:w*.38,y:h*.55},b:{x:w*.62,y:h*.55},pos:{x:w/2,y:h*.42}};saveAR();if(isT()){B.tamb='foto';saveB()}render()});e.target.value=''}});
 
 /* ---------- codici a barre ---------- */
 const C128='11011001100,11001101100,11001100110,10010011000,10010001100,10001001100,10011001000,10011000100,10001100100,11001001000,11001000100,11000100100,10110011100,10011011100,10011001110,10111001100,10011101100,10011100110,11001110010,11001011100,11001001110,11011100100,11001110100,11101101110,11101001100,11100101100,11100100110,11101100100,11100110100,11100110010,11011011000,11011000110,11000110110,10100011000,10001011000,10001000110,10110001000,10001101000,10001100010,11010001000,11000101000,11000100010,10110111000,10110001110,10001101110,10111011000,10111000110,10001110110,11101110110,11010001110,11000101110,11011101000,11011100010,11011101110,11101011000,11101000110,11100010110,11101101000,11101100010,11100011010,11101111010,11001000010,11110001010,10100110000,10100001100,10010110000,10010000110,10000101100,10000100110,10110010000,10110000100,10011010000,10011000010,10000110100,10000110010,11000010010,11001010000,11110111010,11000010100,10001111010,10100111100,10010111100,10010011110,10111100100,10011110100,10011110010,11110100100,11110010100,11110010010,11011011110,11011110110,11110110110,10101111000,10100011110,10001011110,10111101000,10111100010,11110101000,11110100010,10111011110,10111101110,11101011110,11110101110,11010000100,11010010000,11010011100'.split(',');
@@ -1066,9 +1076,96 @@ function guide(n){gStep=Math.max(0,Math.min(GUIDE.length-1,n));const g=GUIDE[gSt
  $('#sheet').classList.add('guide')}
 function guideSeen(){ls.set('f28guide',1)}
 
+/* ---------- cornici da tavolo: formati, cornici pronte, scene sul mobile ---------- */
+const FMTT=[[10,15],[13,18],[15,20],[18,24],[20,25],[20,30],[24,30],[30,40]];
+const AMB=[['scrivania','Scrivania'],['comodino','Comodino'],['credenza','Credenza'],['mensola','Libreria']];
+const isT=(b=B)=>b.tipo==='tavolo';
+const isPronta=(b=B)=>isT(b)&&b.tmode==='pronta'&&!!art(b.pronta);
+const fmtDims=a=>{const m=String(a&&a.misure||'').match(/(\d+(?:[.,]\d+)?)\s*[x×X*]\s*(\d+(?:[.,]\d+)?)/);if(!m)return[13,18];const p=+m[1].replace(',','.'),q=+m[2].replace(',','.');return[Math.min(p,q),Math.max(p,q)]};
+function setFmtT(w,h){const lo=Math.min(w,h),hi=Math.max(w,h);if(B.orient==='o'){B.base=hi;B.altezza=lo}else{B.base=lo;B.altezza=hi}}
+const readyList=()=>D.articoli.filter(a=>sezOf(a)==='tavolo').sort((a,b)=>a.cod.localeCompare(b.cod));
+const supList=()=>D.articoli.filter(a=>sezOf(a)==='supporti').sort((a,b)=>a.cod.localeCompare(b.cod));
+/* la cornice già pronta, disegnata con il suo colore e il suo formato */
+function readyParts(a,b,id){const[w,h]=fmtDims(a);const o=b.orient==='o';return frameParts({base:o?h:w,altezza:o?w:h,righe:[],img:b.img},{p:0,ps:null},id,{cor:{larg:+a.larg||18,tinta:a.tinta||'nero'},glass:true})}
+function framePartsT(b,k,id){return isPronta(b)?readyParts(art(b.pronta),b,id):frameParts(b,k,id)}
+/* la cornice appoggiata su un mobile; fit = solo il piano, per l'anteprima del banco */
+function tableScene(f,env,fit){const W=f.W,H=f.H;const s=fit?Math.min(380/H,520/W):Math.min(4.2,330/H,380/W);
+ const cx=fit?500:440,TY=fit?600:470,fy=TY-14-H*s,fx=cx-W*s/2;const cm=v=>v*s;
+ const walls={scrivania:['#ece8e1','#dcd6cc'],comodino:['#dfe4e8','#c9d0d6'],credenza:['#e7e3d6','#d2cdbd'],mensola:['#f3f2ef','#e2e0db'],studio:['#f5f4f1','#e4e2dd']}[fit?'studio':env]||['#ece8e1','#dcd6cc'];
+ const top={scrivania:['#d6b688','#b8925f','#8f6a3c'],comodino:['#f4f2ee','#dcd8d0','#b9b4aa'],credenza:['#7a4f2e','#5e3a1f','#40260f'],mensola:['#e9e2d4','#d2c7b1','#ab9f86'],studio:['#ffffff','#e9e6e0','#cfcac1']}[fit?'studio':env];
+ const half=fit?520:{scrivania:cm(70),comodino:cm(25),credenza:cm(80),mensola:cm(50)}[env],L=cx-half+(fit?0:{scrivania:cm(18),comodino:cm(10),credenza:cm(22),mensola:cm(14)}[env]),R=L+2*half,D2=fit?70:cm(9);
+ let furn='',acc='';
+ if(!fit){const ap={scrivania:cm(3),comodino:cm(4),credenza:cm(4),mensola:cm(3)}[env];
+  furn=`<rect x="${L}" y="${TY}" width="${R-L}" height="${ap}" fill="${top[2]}"/>`;
+  if(env==='scrivania')furn+=`<rect x="${L+cm(4)}" y="${TY+ap}" width="${cm(3)}" height="700" fill="#2b2b2d"/><rect x="${R-cm(7)}" y="${TY+ap}" width="${cm(3)}" height="700" fill="#2b2b2d"/>`;
+  if(env==='comodino')furn+=`<rect x="${L}" y="${TY+ap}" width="${R-L}" height="700" fill="${top[1]}"/><rect x="${L+cm(3)}" y="${TY+ap+cm(4)}" width="${R-L-cm(6)}" height="${cm(16)}" rx="3" fill="none" stroke="#000" stroke-opacity=".12"/><circle cx="${(L+R)/2}" cy="${TY+ap+cm(12)}" r="${cm(1.2)}" fill="#b79a62"/>`;
+  if(env==='credenza')furn+=`<rect x="${L}" y="${TY+ap}" width="${R-L}" height="700" fill="${top[1]}"/>${[0,1,2].map(i=>`<rect x="${L+cm(3)+i*(R-L-cm(6))/3}" y="${TY+ap+cm(3)}" width="${(R-L-cm(6))/3-cm(2)}" height="700" fill="none" stroke="#000" stroke-opacity=".25"/>`).join('')}`;
+  if(env==='mensola')furn+=`<path d="M${L+cm(6)} ${TY+ap}v${cm(8)}h${cm(10)}" fill="none" stroke="#9a9a9e" stroke-width="${cm(1)}"/><path d="M${R-cm(6)} ${TY+ap}v${cm(8)}h-${cm(10)}" fill="none" stroke="#9a9a9e" stroke-width="${cm(1)}"/>`;
+  const ax=Math.min(R-cm(14),fx+W*s+cm(14));
+  if(env==='scrivania')acc=`<path d="M${ax} ${TY-12}h${cm(12)}l-${cm(1.5)} -${cm(13)}h-${cm(9)}z" fill="#c96f4a"/>${[-30,-10,10,30].map((r,i)=>`<ellipse cx="${ax+cm(6)}" cy="${TY-12-cm(13)-cm(7)}" rx="${cm(2.6)}" ry="${cm(8)}" fill="${i%2?'#4f7a4a':'#6a9a5c'}" transform="rotate(${r} ${ax+cm(6)} ${TY-12-cm(13)})"/>`).join('')}<rect x="${L+cm(6)}" y="${TY-12-cm(4)}" width="${cm(24)}" height="${cm(2)}" fill="#3e5a7a"/><rect x="${L+cm(7)}" y="${TY-12-cm(6.5)}" width="${cm(22)}" height="${cm(2.5)}" fill="#b5473a"/>`;
+  if(env==='comodino')acc=`<rect x="${ax+cm(4)}" y="${TY-12-cm(30)}" width="${cm(1.4)}" height="${cm(30)}" fill="#c9b48a"/><ellipse cx="${ax+cm(4.7)}" cy="${TY-12}" rx="${cm(6)}" ry="${cm(1.4)}" fill="#c9b48a"/><path d="M${ax-cm(4)} ${TY-12-cm(30)}l${cm(3)} -${cm(16)}h${cm(11.4)}l${cm(3)} ${cm(16)}z" fill="#f6efe0" stroke="#e2d6bd"/><ellipse cx="${ax+cm(4.7)}" cy="${TY-12-cm(30)}" rx="${cm(18)}" ry="${cm(12)}" fill="#fff3d0" opacity=".25"/>`;
+  if(env==='credenza')acc=`<path d="M${ax+cm(3)} ${TY-12}c-${cm(5)} -${cm(10)} -${cm(3)} -${cm(20)} ${cm(1)} -${cm(26)}h${cm(4)}c${cm(4)} ${cm(6)} ${cm(6)} ${cm(16)} ${cm(1)} ${cm(26)}z" fill="#3d6b78"/><path d="M${ax+cm(5)} ${TY-12-cm(26)}c-${cm(2)} -${cm(10)} ${cm(1)} -${cm(16)} -${cm(5)} -${cm(22)}M${ax+cm(6)} ${TY-12-cm(26)}c${cm(2)} -${cm(9)} ${cm(6)} -${cm(14)} ${cm(9)} -${cm(19)}" stroke="#8a7a5a" stroke-width="${cm(.5)}" fill="none"/>`;
+  if(env==='mensola'){const cols=['#3e5a7a','#b5473a','#d8c38f','#2f4a3a','#7a5a8a','#c9873a','#4a4a4c'];let bx=ax-cm(2);acc=cols.map((c,i)=>{const bw=cm(2.4+(i%3)*.8),bh=cm(20+(i*7)%9);const r=`<rect x="${bx}" y="${TY-12-bh}" width="${bw}" height="${bh}" fill="${c}"/><rect x="${bx}" y="${TY-12-bh+cm(3)}" width="${bw}" height="${cm(.6)}" fill="#fff" opacity=".35"/>`;bx+=bw+cm(.2);return r}).join('')}}
+ return `<svg viewBox="0 0 1000 700" preserveAspectRatio="xMidYMid ${fit?'meet':'slice'}" role="img" aria-label="Cornice da tavolo appoggiata${fit?'':' su: '+esc((AMB.find(x=>x[0]===env)||AMB[0])[1])}"><defs>
+ <linearGradient id="tw${fit?1:0}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${walls[0]}"/><stop offset="1" stop-color="${walls[1]}"/></linearGradient>
+ <linearGradient id="tt${fit?1:0}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${top[1]}"/><stop offset="1" stop-color="${top[0]}"/></linearGradient>
+ <filter id="tb${fit?1:0}" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="${fit?10:7}"/></filter>
+ <radialGradient id="tl${fit?1:0}" cx=".5" cy=".3" r=".7"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
+ <rect width="1000" height="700" fill="url(#tw${fit?1:0})"/><ellipse cx="${cx}" cy="${fy}" rx="420" ry="300" fill="url(#tl${fit?1:0})"/>
+ <polygon points="${L+D2*.6},${TY-D2} ${R-D2*.6},${TY-D2} ${R},${TY} ${L},${TY}" fill="url(#tt${fit?1:0})"/>${fit?`<rect x="${L}" y="${TY}" width="${R-L}" height="100" fill="${top[2]}" opacity=".35"/>`:''}${furn}
+ <rect x="${fx+cm(1.2)}" y="${fy-cm(.6)}" width="${W*s}" height="${H*s}" fill="#000" opacity=".16" filter="url(#tb${fit?1:0})"/>
+ <ellipse cx="${cx}" cy="${fy+H*s+2}" rx="${W*s*.56}" ry="${Math.max(5,cm(1.3))}" fill="#000" opacity=".38" filter="url(#tb${fit?1:0})"/>
+ ${acc}<g transform="translate(${fx} ${fy}) scale(${s})">${f.body}</g></svg>`}
+function supVis(a){return a.foto?`<img src="${esc(a.foto)}" alt="" style="width:100%;height:100%;object-fit:cover">`:`<svg viewBox="0 0 220 160" aria-hidden="true"><rect width="220" height="160" style="fill:var(--soft)"/><rect x="70" y="22" width="70" height="104" rx="3" fill="#cfc9bf" stroke="#8e8a82" stroke-width="2"/><path d="M118 40 160 132" stroke="#6b4a2c" stroke-width="9" stroke-linecap="round"/><path d="M40 134h140" stroke="#8e8a82" stroke-width="3"/></svg>`}
+function readyTile(a,on){return `<button class="tile ${on?'on':''}" data-a="bPronta" data-cod="${esc(a.cod)}" aria-pressed="${on}"><span class="tv">${a.foto?`<img src="${esc(a.foto)}" alt="" style="width:100%;height:100%;object-fit:cover">`:frameSVG({base:fmtDims(a)[0],altezza:fmtDims(a)[1],righe:[]},{p:0,ps:null},{cor:{larg:+a.larg||18,tinta:a.tinta||'nero'},glass:true},'r'+(RID++))}</span><span class="tt"><b>${esc(a.cod)}</b><small>${esc(a.des)}</small><span class="tp">${esc(fmtDims(a).join('×'))} cm<span class="pz"> · ${eur(unitPrice(a,+B.listino))}</span><span class="pz">${+a.giac<=0?' · <span class="low">esaurita</span>':''}</span></span></span></button>`}
+function tipoSeg(){const t=B.tipo||'parete';return `<div class="tiposeg" role="radiogroup" aria-label="Tipo di cornice"><button data-a="bTipo" data-v="parete" role="radio" aria-checked="${t==='parete'}" class="${t==='parete'?'on':''}"><svg viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 4v6M12 10l8-6 8 6"/><rect x="8" y="10" width="24" height="26" rx="1.5"/><rect x="13" y="15" width="14" height="16"/></svg><b>Da parete</b></button><button data-a="bTipo" data-v="tavolo" role="radio" aria-checked="${t==='tavolo'}" class="${t==='tavolo'?'on':''}"><svg viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="11" y="6" width="18" height="24" rx="1.5"/><rect x="15" y="10" width="10" height="16"/><path d="M24 22l6 12M4 35h32"/></svg><b>Da tavolo</b></button></div>`}
+function oriSeg(){const o=B.orient==='o';return `<div class="seg2" role="group" aria-label="Orientamento"><button data-a="bOri" data-v="v" class="${o?'':'on'}">▯ Verticale</button><button data-a="bOri" data-v="o" class="${o?'on':''}">▭ Orizzontale</button></div>`}
+function fmtTButtons(){const lo=Math.min(+B.base,+B.altezza),hi=Math.max(+B.base,+B.altezza);return `<div class="fmts">${FMTT.map(([w,h])=>`<button class="pillb ${lo===w&&hi===h?'on':''}" data-a="fmtT" data-w="${w}" data-h="${h}">${B.orient==='o'?h+'×'+w:w+'×'+h}</button>`).join('')}</div>`}
+function tavoloSwitch(v){const cur=B.tipo||'parete';if(cur===v)return;
+ const isAtt=r=>{const x=art(r.a);return !!x&&sezOf(x)==='attaccaglie'},isSup=r=>CATS[r.c]&&CATS[r.c].vis==='supporto';
+ if(v==='tavolo'){B.stashP={base:B.base,altezza:B.altezza,att:B.righe.filter(isAtt)};B.righe=B.righe.filter(r=>!isAtt(r));
+  const sup=(B.stashT&&B.stashT.sup)||[];sup.forEach(r=>{if(!B.righe.some(x=>x.a===r.a))B.righe.push(r)});
+  if(!B.righe.some(isSup)){const s=supList()[0];if(s)B.righe.push({c:SUPCAT,a:s.cod})}
+  B.orient=B.orient||'v';B.tmode=B.tmode||'misura';const f=(B.stashT&&B.stashT.fmt)||[13,18];setFmtT(f[0],f[1])}
+ else{B.stashT={sup:B.righe.filter(isSup),fmt:[Math.min(+B.base,+B.altezza),Math.max(+B.base,+B.altezza)]};B.righe=B.righe.filter(r=>!isSup(r));
+  if(B.stashP){(B.stashP.att||[]).forEach(r=>{if(!B.righe.some(x=>x.a===r.a))B.righe.push(r)});B.base=B.stashP.base;B.altezza=B.stashP.altezza}}
+ B.tipo=v;saveB();arLoad()}
+/* la prova: due foto separate, una per la parete e una per il tavolo */
+const arKey=()=>isT()?'f28art':'f28ar';
+function arLoad(){AR=ls.get(arKey(),null)||{photo:null,w:0,h:0,a:null,b:null,ref:29.7,refSel:'a4l',pos:null,step:'misura'}}
+function vProvaT(){const k=calc(),f=framePartsT(B,k,'x');const pr=isPronta(),env=B.tamb||'scrivania',foto=env==='foto'&&AR.photo;
+ const cur=v=>{const i=rowOf(v);return i>=0?B.righe[i].a:''};
+ const corn=D.articoli.filter(isMould),pass=D.articoli.filter(a=>/cartonc.*pass|smusso|pass tela/i.test(a.des)),glass=D.articoli.filter(a=>/vetro|crilex/i.test(a.des));
+ const card=(v,a,on,act)=>`<button class="mat-c ${on?'on':''}" data-a="${act||'arMat'}" data-v="${v}" data-cod="${esc(a?a.cod:'')}" aria-pressed="${on}">${a&&a.foto?`<img class="mthumb" src="${a.foto}" alt="">`:a?(v==='vetro'?`<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" fill="#cfe3ea"/><polygon points="0,26 26,0 34,0 0,34" fill="#fff" opacity=".7"/></svg>`:sw(a.tinta,v==='cornice'?a.larg:40)):'<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" fill="none" stroke="currentColor" stroke-opacity=".3"/><path d="M8 32 32 8" stroke="currentColor" stroke-width="2"/></svg>'}<span><b>${a?esc(a.cod):'Nessuno'}</b>${a?'<small>'+esc(a.des)+(v==='pronta'?' · '+esc(fmtDims(a).join('×'))+' cm':'')+'<span class="pz"> · '+eur(unitPrice(a,+B.listino))+(v==='pronta'?'':'/'+esc(a.um))+'</span></small>':''}</span></button>`;
+ const R=readyList();
+ return `<div class="head"><div><h1>Prova da tavolo</h1><p>Guarda la cornice appoggiata su un mobile, in proporzione reale. Scegli un ambiente oppure fotografa il tuo.</p></div><div class="tools"><a class="btn" href="#banco">Apri nel banco</a></div></div>
+ <div class="ar"><div class="arL">${foto?arStage():`<div class="tvs" id="tvs">${tableScene(f,env==='foto'?'scrivania':env)}</div>`}
+  <div class="tamb" role="group" aria-label="Ambiente">${AMB.map(([kk,l])=>`<button class="pillb ${env===kk?'on':''}" data-a="tAmb" data-v="${kk}">${l}</button>`).join('')}${AR.photo?`<button class="pillb ${env==='foto'?'on':''}" data-a="tAmb" data-v="foto">La tua foto</button>`:''}</div>
+  ${foto?'':`<div class="tfoto panel"><div><b>Prova sul tuo mobile</b><p class="mute">Appoggia in piedi un foglio A4 dove metterai la cornice, fotografa stando di fronte e porta i due punti gialli ai bordi del foglio.</p></div><div class="tools"><button class="btn pri" data-a="arCam">Scatta una foto</button><button class="btn" data-a="arGal">Scegli dalla galleria</button></div></div>`}</div>
+ <div class="arR panel">
+  <div class="arSum" id="arSum">${arSum(k,f)}</div>
+  <div class="seg2" role="group" aria-label="Su misura o già pronta"><button data-a="bTmode" data-v="misura" class="${pr?'':'on'}">Su misura</button><button data-a="bTmode" data-v="pronta" class="${pr?'on':''}">Già pronta</button></div>
+  ${oriSeg()}
+  ${pr||B.tmode==='pronta'?`<h3>Cornici pronte</h3><div class="mats">${R.map(a=>card('pronta',a,B.pronta===a.cod,'bPronta')).join('')||'<p class="mute">Nessuna cornice da tavolo in archivio. Aggiungile in «Articoli e aste», sezione «Cornici da tavolo».</p>'}</div>`:
+  `<h3>Formato</h3>${fmtTButtons()}
+  <h3>Cornice</h3><div class="mats">${corn.map(a=>card('cornice',a,cur('cornice')===a.cod)).join('')||'<p class="mute">Nessuna asta in archivio.</p>'}</div>
+  <h3>Passepartout</h3><div class="mats">${card('pass',null,!cur('pass'))}${pass.map(a=>card('pass',a,cur('pass')===a.cod)).join('')}</div>
+  <h3>Vetro</h3><div class="mats">${card('vetro',null,!cur('vetro'))}${glass.map(a=>card('vetro',a,cur('vetro')===a.cod)).join('')}</div>`}
+ </div></div>`}
+function tRefresh(){const k=calc(),f=framePartsT(B,k,'x');const t=$('#tvs');if(t)t.innerHTML=tableScene(f,B.tamb&&B.tamb!=='foto'?B.tamb:'scrivania');const sm=$('#arSum');if(sm)sm.innerHTML=arSum(k,f)}
+/* catalogo: cornici da tavolo pronte */
+function vCatalogoT(){const R=readyList();
+ return `<section class="hero"><div class="heroin"><p>Cornici da tavolo</p><h1>Pronte da portare a casa, o da provare sul mobile</h1></div></section>
+ <div class="head" style="margin-top:22px">${catSeg()}</div>
+ ${R.length?`<div class="cards">${R.map(a=>`<article class="card"><div class="cimg rdy">${a.foto?`<img src="${esc(a.foto)}" alt="${esc(a.des)}" loading="lazy">`:frameSVG({base:fmtDims(a)[0],altezza:fmtDims(a)[1],righe:[]},{p:0,ps:null},{cor:{larg:+a.larg||18,tinta:a.tinta||'nero'},glass:true},'r'+(RID++))}${a.nuovo?'<span class="badge">Novità</span>':''}</div><div class="cbody"><h3>${esc(a.cod)}</h3><p>${esc(a.des)}</p><div class="cmeta"><span>${esc(fmtDims(a).join('×'))} cm</span><span>${esc(TNAME[a.tinta||'']||'')}</span></div><div class="cprice"><b>${eur(a.pr2)}</b><span class="mute"> · privati</span>${+a.giac<=0?'<span class="low">esaurita</span>':'<span class="mute"> · '+nf(a.giac,0)+' in negozio</span>'}</div><div class="cact"><button class="btn sm pri" data-a="catTry" data-cod="${esc(a.cod)}">Prova sul tavolo</button><button class="btn sm" data-a="catSell" data-cod="${esc(a.cod)}">Vendi dal banco</button></div></div></article>`).join('')}</div>`:'<div class="empty">Nessuna cornice da tavolo pronta. In «Articoli e aste» creale nella sezione «Cornici da tavolo», con formato (es. 13×18), colore, foto e prezzo.</div>'}`}
+function catSeg(){return `<div class="seg2 catseg" role="group" aria-label="Cosa sfogliare"><button data-a="cfv" data-v="aste" class="${CF.v==='tavolo'?'':'on'}">Aste su misura</button><button data-a="cfv" data-v="tavolo" class="${CF.v==='tavolo'?'on':''}">Cornici da tavolo pronte</button></div>`}
+
+let RID=0;
 /* ---------- catalogo aste ---------- */
-const SEZ=[['cornici','Cornici'],['passepartout','Passepartout'],['vetro','Vetro'],['attaccaglie','Attaccaglie'],['chiusura','Chiusura'],['opere','Opere d\'arte / Galleria']];
+const SEZ=[['cornici','Cornici'],['passepartout','Passepartout'],['vetro','Vetro'],['attaccaglie','Attaccaglie'],['chiusura','Chiusura'],['opere','Opere d\'arte / Galleria'],['tavolo','Cornici da tavolo'],['supporti','Supporti da tavolo']];
 function sezOf(a){if(a.sez)return a.sez;const d=(' '+a.des+' '+a.cod+' ').toLowerCase();
+ if(/cavallett|piedin|supporto (da |per )?tavolo|reggicornic/.test(d))return 'supporti';
+ if(/portafoto|porta foto|da tavolo|cornice pronta/.test(d))return 'tavolo';
  if(a.autore||/opera d|dipint|quadro|olio su|acr[ie]lico su|acquerell|acquarell|litograf|serigraf|incision|stampa d.arte|gicl/.test(d))return 'opere';
  if(/vetr|crilex|plexi|specchi|antirifl|acrilic/.test(d))return 'vetro';
  if(/attacc|ganc|occhiell|anell|cordin|appendi|sospens|catenell|filo /.test(d))return 'attaccaglie';
@@ -1082,11 +1179,13 @@ const SEZI={tutti:'<rect x="7" y="7" width="11" height="11" rx="2"/><rect x="22"
  attaccaglie:'<circle cx="20" cy="9" r="4"/><path d="M20 13v4M8 33l12-16 12 16"/><path d="M6 33h28"/>',
  chiusura:'<rect x="6" y="6" width="28" height="28" rx="2"/><path d="M14 6v5M26 6v5M14 34v-5M26 34v-5M6 14h5M6 26h5M34 14h-5M34 26h-5"/>',
  opere:'<path d="M12 36l8-30 8 30M9 14h22v14H9z"/><path d="M12 25l5-5 4 4 3-3 4 4"/><circle cx="25" cy="18" r="1.6"/>',
+ tavolo:'<rect x="11" y="5" width="18" height="24" rx="1.5"/><rect x="15" y="9" width="10" height="16"/><path d="M24 21l6 13M4 35h32"/>',
+ supporti:'<path d="M14 6l-6 29M14 6l14 29M11 20h11"/><path d="M5 35h30"/>',
  altro:'<circle cx="11" cy="20" r="2.5"/><circle cx="20" cy="20" r="2.5"/><circle cx="29" cy="20" r="2.5"/>'};
 const STILI=['Moderna','Classica','Barocca','Foglia oro','Laccata','Legno naturale'];
 const ESS=['Tiglio','Rovere','Ayous','Abete','Pino','Polistirene','Alluminio'];
 const TNAME={oro:'Oro',argento:'Argento',nero:'Nero',bianco:'Bianco',legno:'Legno',avorio:'Avorio','':'Neutro'};
-let CF={f:'tutte',t:'',q:''};
+let CF={f:'tutte',t:'',q:'',v:'aste'};
 const isMould=a=>a.um==='mt'&&(+a.larg>=8||/cornic|asta/i.test(a.des))&&!/distanz|slip|listello|per pass/i.test(a.des);
 function corner(a){const T=TINTE[a.tinta||'']||TINTE[''],id='c'+String(a.id).replace(/\W/g,''),w=Math.max(12,Math.min(52,(+a.larg||30)*.55)),x=34,y=26;
  let s=`<svg viewBox="0 0 220 160" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="t${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${T[1]}"/><stop offset=".55" stop-color="${T[0]}"/><stop offset="1" stop-color="${T[2]}"/></linearGradient><linearGradient id="l${id}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${T[0]}"/><stop offset=".45" stop-color="${T[1]}"/><stop offset="1" stop-color="${T[2]}"/></linearGradient></defs><rect width="220" height="160" fill="light-dark(#f3f3f3,#222)" style="fill:var(--soft)"/><rect x="${x+w}" y="${y+w}" width="${220-x-w}" height="${160-y-w}" fill="#fff"/>`;
@@ -1130,7 +1229,7 @@ function sticks(all){const A=all.length?all:[];let y=-40,s='<svg viewBox="0 0 64
   if(a.stile==='Barocca')for(let i=x+h+6;i<x+900;i+=16)s+=`<ellipse cx="${i}" cy="${y+h/2}" rx="${h*.16}" ry="${h*.11}" fill="${T[3]}" stroke="${T[2]}" stroke-width=".8"/>`;
   y+=h+10}
  return s+'</g></svg>'}
-function vCatalogo(){
+function vCatalogo(){if(CF.v==='tavolo')return vCatalogoT();
  const all=D.articoli.filter(isMould);const q=CF.q.toLowerCase();
  let L=all.filter(a=>!q||(a.cod+' '+a.des+' '+(a.stile||'')+' '+(a.essenza||'')).toLowerCase().includes(q));
  if(CF.f==='pref')L=L.filter(a=>a.pref);else if(CF.f==='nuovo')L=L.filter(a=>a.nuovo);else if(CF.f!=='tutte')L=L.filter(a=>a.stile===CF.f||a.essenza===CF.f);
@@ -1139,9 +1238,9 @@ function vCatalogo(){
  const st=[...new Set(all.map(a=>a.stile).filter(Boolean))],es=[...new Set(all.map(a=>a.essenza).filter(Boolean))],tn=[...new Set(all.map(a=>a.tinta||''))];
  const chip=(k,l,n)=>`<button class="chip ${CF.f===k?'on':''}" data-a="cf" data-v="${esc(k)}">${esc(l)}${n!=null?' <span class="mute">'+n+'</span>':''}</button>`;
  return `<section class="hero"><div class="heroin"><p>Catalogo aste</p><h1>Le cornici del negozio, da sfogliare con il cliente</h1></div><div class="herofig">${sticks(all)}</div></section>
- <div class="head" style="margin-top:22px"><div class="chips">${chip('tutte','Tutte',all.length)}${chip('pref','Preferite',all.filter(a=>a.pref).length)}${chip('nuovo','Novità',all.filter(a=>a.nuovo).length)}${st.map(x=>chip(x,x)).join('')}${es.map(x=>chip(x,x)).join('')}</div><div class="tools"><input class="search" id="cq" data-cf="q" placeholder="Cerca un'asta" value="${esc(CF.q)}"></div></div>
+ <div class="head" style="margin-top:22px">${catSeg()}</div><div class="head" style="margin-top:10px"><div class="chips">${chip('tutte','Tutte',all.length)}${chip('pref','Preferite',all.filter(a=>a.pref).length)}${chip('nuovo','Novità',all.filter(a=>a.nuovo).length)}${st.map(x=>chip(x,x)).join('')}${es.map(x=>chip(x,x)).join('')}</div><div class="tools"><input class="search" id="cq" data-cf="q" placeholder="Cerca un'asta" value="${esc(CF.q)}"></div></div>
  <div class="dots" role="group" aria-label="Colore"><button class="dot2 ${CF.t===''?'on':''}" data-a="ct" data-v="" title="Tutti i colori">Tutti</button>${tn.filter(t=>t).map(t=>`<button class="dot2 ${CF.t===t?'on':''}" data-a="ct" data-v="${esc(t)}"><i style="background:${(TINTE[t]||TINTE[''])[0]}"></i>${TNAME[t]||esc(t)}</button>`).join('')}</div>
- ${L.length?`<div class="cards">${L.map(a=>{const f=forn(a.forn);return `<article class="card"><div class="cimg">${corner(a)}${a.nuovo?'<span class="badge">Novità</span>':''}<button class="heart ${a.pref?'on':''}" data-a="pref" data-id="${esc(a.id)}" aria-pressed="${!!a.pref}" aria-label="Preferita">${heart(a.pref)}</button></div><div class="cbody"><h3>${esc(a.cod)}</h3><p>${esc(a.des)}</p><div class="cmeta"><span>${nf(a.larg,0)} mm</span>${a.stile?'<span>'+esc(a.stile)+'</span>':''}${a.essenza?'<span>'+esc(a.essenza)+'</span>':''}<span>${esc(TNAME[a.tinta||'']||'')}</span></div><div class="cprice"><b>${eur(a.pr2)}</b><span class="mute">/mt · privati · ${f?esc(f.sigla||f.ditta):''}</span>${+a.giac<+a.min?'<span class="low">da riordinare</span>':''}</div><div class="cact"><button class="btn sm pri" data-a="catUse" data-cod="${esc(a.cod)}">Usa nel banco</button><button class="btn sm" data-a="catWall" data-cod="${esc(a.cod)}">Prova a parete</button></div></div></article>`}).join('')}</div>`:'<div class="empty">Nessuna asta con questi filtri. In «Articoli e aste» indica stile, essenza e colore delle tue aste.</div>'}`;
+ ${L.length?`<div class="cards">${L.map(a=>{const f=forn(a.forn);return `<article class="card"><div class="cimg">${corner(a)}${a.nuovo?'<span class="badge">Novità</span>':''}<button class="heart ${a.pref?'on':''}" data-a="pref" data-id="${esc(a.id)}" aria-pressed="${!!a.pref}" aria-label="Preferita">${heart(a.pref)}</button></div><div class="cbody"><h3>${esc(a.cod)}</h3><p>${esc(a.des)}</p><div class="cmeta"><span>${nf(a.larg,0)} mm</span>${a.stile?'<span>'+esc(a.stile)+'</span>':''}${a.essenza?'<span>'+esc(a.essenza)+'</span>':''}<span>${esc(TNAME[a.tinta||'']||'')}</span></div><div class="cprice"><b>${eur(a.pr2)}</b><span class="mute">/mt · privati · ${f?esc(f.sigla||f.ditta):''}</span>${+a.giac<+a.min?'<span class="low">da riordinare</span>':''}</div><div class="cact"><button class="btn sm pri" data-a="catUse" data-cod="${esc(a.cod)}">Usa nel banco</button><button class="btn sm" data-a="catWall" data-cod="${esc(a.cod)}">${isT()?'Prova da tavolo':'Prova a parete'}</button></div></div></article>`}).join('')}</div>`:'<div class="empty">Nessuna asta con questi filtri. In «Articoli e aste» indica stile, essenza e colore delle tue aste.</div>'}`;
 }
 function footer(){return `<footer class="foot2"><div><b>${esc(S.nome)}</b>${S.indirizzo?'<br>'+esc(S.indirizzo):''}${S.citta?'<br>'+esc(S.cap)+' '+esc(S.citta)+(S.prov?' ('+esc(S.prov)+')':''):''}</div><div>${S.tel?'Tel. '+esc(S.tel)+'<br>':''}${S.email?esc(S.email)+'<br>':''}${S.piva?'P.IVA '+esc(S.piva):''}</div><div class="fmute">Diaframe · gestione corniceria<br><a href="#impostazioni">Dati del negozio</a> · <button data-a="guide">Guida</button></div></footer>`}
 
@@ -1314,7 +1413,7 @@ function efLoad(f){const r=new FileReader();r.onload=()=>{const im=new Image();i
 const FORMS={
  clienti:{t:'cliente',f:[['nome','Nome o ragione sociale','text','full'],['indirizzo','Indirizzo','text','full'],['cap','CAP'],['citta','Città'],['prov','Provincia'],['nazione','Nazione'],['tel','Telefono'],['email','Email'],['piva','Partita IVA / C.F.'],['attivita','Attività'],['listino','Listino','sel',[[1,'1 · rivenditori'],[2,'2 · privati']]],['sconto','Sconto %','number'],['pagamento','Pagamento'],['banca','Banca'],['provenienza','Come ci ha conosciuto'],['note','Note','area','full']]},
  fornitori:{t:'fornitore',f:[['ditta','Ditta','text','full'],['sigla','Sigla breve'],['referente','Referente'],['indirizzo','Indirizzo','text','full'],['cap','CAP'],['citta','Città'],['prov','Provincia'],['nazione','Nazione'],['tel','Telefono'],['cell','Cellulare'],['email','Email'],['sito','Sito'],['piva','Partita IVA'],['pagamento','Pagamento'],['trasporto','Trasporto'],['consegnaGg','Giorni di consegna'],['ordineMin','Ordine minimo €','number'],['note','Prodotti e note','area','full']]},
- articoli:{t:'articolo',f:[['cod','Codice'],['des','Descrizione'],['sez','Sezione','sel',[['','Automatica, dalla descrizione'],...SEZ]],['autore','Autore · per le opere d\'arte'],['tecnica','Tecnica · per le opere d\'arte'],['misure','Misure dell\'opera, es. 50×70 cm'],['um','Unità di misura','sel',[['mt','mt · metri'],['mq','mq · metri quadri'],['pz','pz · pezzi'],['fg','fg · fogli'],['kg','kg']]],['larg','Larghezza asta mm','number'],['tinta','Colore per l\'anteprima','sel',[['','Neutro'],['oro','Oro'],['argento','Argento'],['nero','Nero'],['bianco','Bianco'],['legno','Legno naturale'],['avorio','Avorio']]],['stile','Stile','sel',[['','—'],...STILI.map(x=>[x,x])]],['essenza','Essenza o materiale','sel',[['','—'],...ESS.map(x=>[x,x])]],['nuovo','Novità in catalogo','sel',[['','No'],['1','Sì']]],['forn','Fornitore','forn'],['costo','Costo €','number'],['codForn','Codice del fornitore'],['pr1','Listino 1 · rivenditori €','number'],['pr2','Listino 2 · privati €','number'],['giac','Giacenza','number'],['iva','IVA %','number'],['min','Scorta minima','number'],['max','Scorta massima','number'],['note','Note','area','full']]}
+ articoli:{t:'articolo',f:[['cod','Codice'],['des','Descrizione'],['sez','Sezione','sel',[['','Automatica, dalla descrizione'],...SEZ]],['autore','Autore · per le opere d\'arte'],['tecnica','Tecnica · per le opere d\'arte'],['misure','Misure dell\'opera o formato della cornice pronta, es. 13×18 cm'],['um','Unità di misura','sel',[['mt','mt · metri'],['mq','mq · metri quadri'],['pz','pz · pezzi'],['fg','fg · fogli'],['kg','kg']]],['larg','Larghezza asta mm','number'],['tinta','Colore per l\'anteprima','sel',[['','Neutro'],['oro','Oro'],['argento','Argento'],['nero','Nero'],['bianco','Bianco'],['legno','Legno naturale'],['avorio','Avorio']]],['stile','Stile','sel',[['','—'],...STILI.map(x=>[x,x])]],['essenza','Essenza o materiale','sel',[['','—'],...ESS.map(x=>[x,x])]],['nuovo','Novità in catalogo','sel',[['','No'],['1','Sì']]],['forn','Fornitore','forn'],['costo','Costo €','number'],['codForn','Codice del fornitore'],['pr1','Listino 1 · rivenditori €','number'],['pr2','Listino 2 · privati €','number'],['giac','Giacenza','number'],['iva','IVA %','number'],['min','Scorta minima','number'],['max','Scorta massima','number'],['note','Note','area','full']]}
 };
 function edit(col,id){
  if(col==='articoli'&&(id?sezOf(D.articoli.find(x=>x.id===id)||{})==='opere':(view==='articoli'&&filt.sez==='opere')))return operaEdit(id);
@@ -1402,7 +1501,15 @@ document.addEventListener('click',async e=>{
  if(a==='cf'){CF.f=t.dataset.v;return render()}
  if(a==='ct'){CF.t=t.dataset.v;return render()}
  if(a==='pref'){const x=D.articoli.find(y=>y.id===id);await save('articoli',{...x,pref:!x.pref});return render()}
- if(a==='catUse'||a==='catWall'){setMat('cornice',t.dataset.cod);saveB();toast(t.dataset.cod+' scelta come cornice');location.hash=a==='catUse'?'banco':'prova';return}
+ if(a==='catTry'||a==='catSell'){tavoloSwitch('tavolo');B.tmode='pronta';B.pronta=t.dataset.cod;const x=art(B.pronta);if(x){const[w,hh]=fmtDims(x);setFmtT(w,hh)}saveB();location.hash=a==='catTry'?'prova':'banco';return}
+ if(a==='cfv'){CF.v=t.dataset.v;return render()}
+ if(a==='bTipo'){tavoloSwitch(t.dataset.v);return render()}
+ if(a==='bOri'){B.orient=t.dataset.v;const lo=Math.min(+B.base,+B.altezza),hi=Math.max(+B.base,+B.altezza);setFmtT(lo,hi);saveB();return render()}
+ if(a==='fmtT'){setFmtT(+t.dataset.w,+t.dataset.h);saveB();return render()}
+ if(a==='bTmode'){B.tmode=t.dataset.v;if(B.tmode==='pronta'){if(!art(B.pronta)){const r=readyList()[0];B.pronta=r?r.cod:''}const x=art(B.pronta);if(x){const[w,hh]=fmtDims(x);setFmtT(w,hh)}}else{const f=FMTT.find(([w,hh])=>w===Math.min(+B.base,+B.altezza)&&hh===Math.max(+B.base,+B.altezza))||[13,18];setFmtT(f[0],f[1])}saveB();return render()}
+ if(a==='bPronta'){B.pronta=t.dataset.cod;const x=art(B.pronta);if(x){const[w,hh]=fmtDims(x);setFmtT(w,hh)}saveB();return render()}
+ if(a==='tAmb'){B.tamb=t.dataset.v;saveB();return render()}
+ if(a==='catUse'||a==='catWall'){if(isT())B.tmode='misura';setMat('cornice',t.dataset.cod);saveB();toast(t.dataset.cod+' scelta come cornice');location.hash=a==='catUse'?'banco':'prova';return}
  if(a==='guide')return guide(0);
  if(a==='gGo')return guide(+t.dataset.i);
  if(a==='gEnd'){guideSeen();return close()}
@@ -1411,7 +1518,7 @@ document.addEventListener('click',async e=>{
  if(a==='arGal')return $('#fileWallG').click();
  if(a==='arOk'){if(!(ppc()>0))return toast('Indica la lunghezza del riferimento');AR.step='posa';if(!AR.pos)AR.pos={x:AR.w/2,y:AR.h*.42};saveAR();return render()}
  if(a==='arMeas'){AR.step='misura';saveAR();return render()}
- if(a==='arNew'){AR={...AR,photo:null,step:'misura'};saveAR();return render()}
+ if(a==='arNew'){AR={...AR,photo:null,step:'misura'};saveAR();if(isT()){B.tamb='scrivania';saveB()}return render()}
  if(a==='arMat'){setMat(t.dataset.v,t.dataset.cod);saveB();return render()}
  if(a==='bExtra'){const cod=t.dataset.cod,i=B.righe.findIndex(r=>r.a===cod);if(i>=0)B.righe.splice(i,1);else{const x=art(cod);if(x)B.righe.push({c:catFor(x),a:cod})}saveB();return render()}
  if(a==='pMode'){const v=t.dataset.v,p=+B.pass||0;if(v==='libero'&&B.passMode!=='libero'){const s=passSides({...B,passMode:B.passMode||'sim'},p);B.pt=s.t;B.pb=s.b;B.pl=s.l;B.pr=s.r}if(v==='basso'&&(B.pextra==null||B.pextra===''))B.pextra=passExtraDef(p);B.passMode=v;saveB();return render()}
@@ -1652,7 +1759,7 @@ render();setStore();connect();
 }
 </script>
 <style>
-.cfg{--ab:light-dark(#0071e3,#2997ff);--ag:light-dark(#f5f5f7,#1d1d1f);--at:light-dark(#1d1d1f,#f5f5f7);--am:light-dark(#6e6e73,#a1a1a6);--al:light-dark(#d2d2d7,#424245);color:var(--at);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Roboto,system-ui,sans-serif;margin:-4px 0 0}
+.cfg,.ar,.catseg{--ab:light-dark(#0071e3,#2997ff);--ag:light-dark(#f5f5f7,#1d1d1f);--at:light-dark(#1d1d1f,#f5f5f7);--am:light-dark(#6e6e73,#a1a1a6);--al:light-dark(#d2d2d7,#424245);color:var(--at);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Roboto,system-ui,sans-serif;margin:-4px 0 0}
 .cfg h1,.cfg h2{font-family:inherit;letter-spacing:-.02em}
 .cfgH{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;padding:6px 0 22px;border-bottom:1px solid var(--al);margin-bottom:28px}
 .eyebrow{margin:0 0 4px;color:#bf4800;font-size:14px;font-weight:500}
@@ -1993,6 +2100,19 @@ tr.click td{transition:background .25s}
 .opfr{display:flex;gap:8px}.opfr .opfoto{flex:1}.oprot{min-height:52px}.oprot[hidden]{display:none}
 .opmsg{margin:-4px 0 0;font-size:13px;color:var(--mute);min-height:1em}.opmsg:empty{display:none}.opmsg.err{color:var(--bad)}
 .opwalls,.opsale{display:flex;flex-wrap:wrap;gap:6px}
+.tiposeg{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:460px;margin:4px 0 22px}
+.tiposeg button{display:flex;align-items:center;gap:10px;padding:12px 16px;border:1px solid var(--line);border-radius:16px;background:var(--bg);color:var(--ink);font:inherit;font-size:15px;cursor:pointer;transition:transform .2s,box-shadow .2s}
+.tiposeg svg{width:34px;height:34px;flex:none;color:var(--mute)}
+.tiposeg button.on{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue);background:rgba(0,113,227,.06)}.tiposeg button.on svg{color:var(--blue)}
+.tiposeg button:active{transform:scale(.97)}
+.tstage svg{width:100%;height:100%;display:block;border-radius:18px}
+.tvs{border-radius:18px;overflow:hidden;aspect-ratio:10/7;background:#ece8e1}.tvs svg{display:block;width:100%;height:100%}
+.tamb{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.tfoto{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap}.tfoto p{margin:4px 0 0;font-size:13.5px}
+.catseg{max-width:520px}
+.cimg.rdy{display:grid;place-items:center;background:var(--soft)}.cimg.rdy img{width:100%;height:100%;object-fit:cover}.cimg.rdy svg{width:70%;height:80%}
+.arR .seg2{margin:10px 0}
+html.guest [data-a=catSell]{display:none!important}
 .opsale button{display:flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:980px;padding:5px 12px 5px 5px;font:inherit;font-size:13px;cursor:pointer;min-height:36px}
 .opsale i{width:26px;height:26px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)}
 .opsale button.on{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue)}
