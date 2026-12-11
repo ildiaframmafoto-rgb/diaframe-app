@@ -45,6 +45,13 @@ html.guest .store{display:none}
 .gle{color:#ff6961;min-height:20px;font-size:14px;margin:4px 0 10px}
 #glb{width:100%;border:0;border-radius:980px;background:#2997ff;color:#fff;font:600 16px var(--sf);padding:13px;cursor:pointer}
 #glb[disabled]{opacity:.6}
+/* Accessi: modulo che si adatta al telefono */
+.accf{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 14px;align-items:end}
+.accf .f{min-width:0}.accf .f span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.accf input,.accf select{width:100%;min-width:0}
+.accf .full{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px}
+@media(max-width:900px){.accf{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.accf{grid-template-columns:1fr}.accf .full .btn{flex:1;justify-content:center}}
 </style>
 '''
 i=h.rindex('</body>');h=h[:i]+css+h[i:]
