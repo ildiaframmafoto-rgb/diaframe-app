@@ -1,7 +1,7 @@
 // Diaframe · app per Windows e Mac
 // Apre la versione pubblicata di Diaframe: ogni miglioria pubblicata arriva subito,
 // senza reinstallare. Il guscio dell'app si aggiorna da solo dalle release di GitHub.
-const { app, BrowserWindow, shell, Menu, dialog } = require('electron');
+const { app, BrowserWindow, shell, Menu, dialog, ipcMain } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const SOLO_APP = fs.readFileSync(path.join(__dirname, 'solo-app.js'), 'utf8');
@@ -19,6 +19,60 @@ const INTERNI = [
 const interno = (u) => INTERNI.some((r) => r.test(u));
 
 let win = null;
+
+/* ---------- cartelle dei documenti (FATTURE, CATALOGHI, DIAFRAME-CATALOGHI, IMPORT) ---------- */
+const SOTTO = ['FATTURE', 'CATALOGHI', 'DIAFRAME-CATALOGHI', 'IMPORT'];
+const cfgFile = () => path.join(app.getPath('userData'), 'cartelle.json');
+function radice() {
+  try { const c = JSON.parse(fs.readFileSync(cfgFile(), 'utf8')); if (c.cartella && fs.existsSync(c.cartella)) return c.cartella; } catch (e) {}
+  return path.join(app.getPath('home'), 'Diaframe');
+}
+const dentro = (p) => { const r = path.resolve(radice()) + path.sep; const x = path.resolve(p); return x.startsWith(r); };
+const daDiaframe = (e) => /^https:\/\/ildiaframmafoto-rgb\.github\.io\/diaframe-app\//i.test((e.senderFrame && e.senderFrame.url) || '');
+function elenca() {
+  const root = radice(), files = [];
+  if (!fs.existsSync(root)) return { root, files, manca: true };
+  const nomi = fs.readdirSync(root, { withFileTypes: true }).filter((d) => d.isDirectory());
+  for (const d of nomi) {
+    const tipo = SOTTO.find((s) => s === d.name.toUpperCase().replace(/\s+/g, '-').replace('DIAFRAME-GATALOGHI', 'DIAFRAME-CATALOGHI'));
+    if (!tipo) continue;
+    const giro = (dir, prof) => {
+      for (const f of fs.readdirSync(dir, { withFileTypes: true })) {
+        if (f.name.startsWith('.')) continue;
+        const p = path.join(dir, f.name);
+        if (f.isDirectory() && prof < 3) giro(p, prof + 1);
+        else if (f.isFile()) { const st = fs.statSync(p); files.push({ cartella: tipo, nome: f.name, path: p, size: st.size, mtime: Math.round(st.mtimeMs) }); }
+      }
+    };
+    giro(path.join(root, d.name), 0);
+  }
+  return { root, files };
+}
+ipcMain.handle('cartelle:elenco', (e) => daDiaframe(e) ? elenca() : { root: '', files: [] });
+ipcMain.handle('cartelle:leggi', (e, p) => {
+  if (!daDiaframe(e) || !dentro(p)) throw new Error('fuori dalla cartella');
+  const b = fs.readFileSync(p); return new Uint8Array(b.buffer, b.byteOffset, b.byteLength);
+});
+// Mette il file in una sottocartella con il nome del fornitore (es. FATTURE/Cornici Incom). Non cancella nulla.
+ipcMain.handle('cartelle:archivia', (e, p, sotto) => {
+  if (!daDiaframe(e) || !dentro(p)) throw new Error('fuori dalla cartella');
+  const nome = String(sotto || '').replace(/[\\/:*?"<>|]+/g, ' ').trim().slice(0, 60);
+  if (!nome) return { path: p };
+  let dir = path.dirname(p);
+  if (path.basename(dir).toLowerCase() === nome.toLowerCase()) return { path: p, mtime: Math.round(fs.statSync(p).mtimeMs) };
+  dir = path.join(dir, nome); fs.mkdirSync(dir, { recursive: true });
+  let dest = path.join(dir, path.basename(p)), k = 2;
+  while (fs.existsSync(dest)) { const x = path.parse(p); dest = path.join(dir, x.name + ' (' + k++ + ')' + x.ext); }
+  fs.renameSync(p, dest);
+  return { path: dest, mtime: Math.round(fs.statSync(dest).mtimeMs) };
+});
+ipcMain.handle('cartelle:scegli', async (e) => {
+  if (!daDiaframe(e)) return null;
+  const r = await dialog.showOpenDialog(win, { title: 'Cartella dei documenti di Diaframe', message: 'Scegli la cartella che contiene FATTURE, CATALOGHI e DIAFRAME-CATALOGHI', properties: ['openDirectory', 'createDirectory'], defaultPath: radice() });
+  if (r.canceled || !r.filePaths[0]) return null;
+  fs.writeFileSync(cfgFile(), JSON.stringify({ cartella: r.filePaths[0] }));
+  return r.filePaths[0];
+});
 
 if (!app.requestSingleInstanceLock()) {
   app.quit();
@@ -48,7 +102,8 @@ function creaFinestra() {
       contextIsolation: true,
       sandbox: true,
       nodeIntegration: false,
-      spellcheck: true
+      spellcheck: true,
+      preload: path.join(__dirname, 'preload.js')
     }
   });
   win.once('ready-to-show', () => win.show());
@@ -79,6 +134,7 @@ function creaMenu() {
     ...(mac ? [{ label: 'Diaframe', submenu: [{ role: 'about', label: 'Informazioni su Diaframe' }, { type: 'separator' }, { role: 'hide', label: 'Nascondi Diaframe' }, { role: 'hideOthers', label: 'Nascondi altre' }, { type: 'separator' }, { role: 'quit', label: 'Esci da Diaframe' }] }] : []),
     { label: 'Modifica', submenu: [{ role: 'undo', label: 'Annulla' }, { role: 'redo', label: 'Ripeti' }, { type: 'separator' }, { role: 'cut', label: 'Taglia' }, { role: 'copy', label: 'Copia' }, { role: 'paste', label: 'Incolla' }, { role: 'selectAll', label: 'Seleziona tutto' }] },
     { label: 'Vista', submenu: [
+      { label: 'Cartella dei documenti…', click: async () => { const r = await dialog.showOpenDialog(win, { title: 'Cartella dei documenti di Diaframe', properties: ['openDirectory', 'createDirectory'], defaultPath: radice() }); if (!r.canceled && r.filePaths[0]) fs.writeFileSync(cfgFile(), JSON.stringify({ cartella: r.filePaths[0] })); } },
       { label: 'Home di Diaframe', accelerator: 'CmdOrCtrl+H', click: () => win && win.loadURL(APP_URL) },
       { role: 'reload', label: 'Ricarica' },
       { type: 'separator' },

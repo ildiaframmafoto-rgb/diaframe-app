@@ -210,3 +210,21 @@ document.addEventListener('click', async e => {
     }, 'Crea');
   }
 }, true);
+
+/* ---------- file su Firebase Storage (foto delle aste, fatture e cataloghi originali) ----------
+   Funziona solo se nel progetto Firebase è attivo Storage (piano Blaze). Restituisce l'indirizzo del file, o '' se non riesce. */
+let FBST = null;
+async function fbStorage() {
+  if (FBST) return FBST;
+  await fbLoad();
+  const S = await import(FBV + 'firebase-storage.js');
+  FBST = { S, st: S.getStorage(FBX.app) };
+  return FBST;
+}
+async function fbUpload(path, blob) {
+  if (!FB_USER || !['admin', 'completo'].includes(FB_ROLE)) return '';
+  const { S, st } = await fbStorage();
+  const ref = S.ref(st, path);
+  await S.uploadBytes(ref, blob, { contentType: blob.type || (/\.pdf$/i.test(path) ? 'application/pdf' : /\.jpe?g$/i.test(path) ? 'image/jpeg' : /\.html?$/i.test(path) ? 'text/html' : 'application/octet-stream') });
+  return await S.getDownloadURL(ref);
+}

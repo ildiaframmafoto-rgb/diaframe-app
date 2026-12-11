@@ -1,7 +1,7 @@
 {
   "name": "diaframe",
   "productName": "Diaframe",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Diaframe · gestionale della corniceria Il Diaframma",
   "author": "Il Diaframma <info@ildiaframma.net>",
   "license": "UNLICENSED",
@@ -30,6 +30,7 @@
     "copyright": "Il Diaframma",
     "files": [
       "main.js",
+      "preload.js",
       "offline.html",
       "solo-app.js",
       "build/icon.png"

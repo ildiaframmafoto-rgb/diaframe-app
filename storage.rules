@@ -1,0 +1,15 @@
+rules_version = '2';
+// Regole di sicurezza dei file di Diaframe (foto delle aste, fatture e cataloghi originali).
+// Da incollare in Firebase → Storage → Regole → Pubblica.
+service firebase.storage {
+  match /b/{bucket}/o {
+    function ruolo() { return firestore.get(/databases/(default)/documents/ruoli/$(request.auth.uid)).data.ruolo; }
+    function completo() { return request.auth != null && ruolo() in ['admin', 'completo']; }
+    function catalogo() { return request.auth != null && ruolo() in ['admin', 'completo', 'catalogo']; }
+    // Foto delle aste: le vedono anche i collaboratori con il solo catalogo.
+    match /aste/{rest=**} { allow read: if catalogo(); allow write: if completo() && request.resource.size < 2 * 1024 * 1024; }
+    // Fatture e cataloghi originali: solo chi ha l'accesso completo.
+    match /fatture/{rest=**} { allow read, write: if completo(); }
+    match /cataloghi/{rest=**} { allow read, write: if completo() && (request.resource == null || request.resource.size < 300 * 1024 * 1024); }
+  }
+}

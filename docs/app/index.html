@@ -483,6 +483,24 @@ document.addEventListener('click', async e => {
   }
 }, true);
 
+/* ---------- file su Firebase Storage (foto delle aste, fatture e cataloghi originali) ----------
+   Funziona solo se nel progetto Firebase è attivo Storage (piano Blaze). Restituisce l'indirizzo del file, o '' se non riesce. */
+let FBST = null;
+async function fbStorage() {
+  if (FBST) return FBST;
+  await fbLoad();
+  const S = await import(FBV + 'firebase-storage.js');
+  FBST = { S, st: S.getStorage(FBX.app) };
+  return FBST;
+}
+async function fbUpload(path, blob) {
+  if (!FB_USER || !['admin', 'completo'].includes(FB_ROLE)) return '';
+  const { S, st } = await fbStorage();
+  const ref = S.ref(st, path);
+  await S.uploadBytes(ref, blob, { contentType: blob.type || (/\.pdf$/i.test(path) ? 'application/pdf' : /\.jpe?g$/i.test(path) ? 'image/jpeg' : /\.html?$/i.test(path) ? 'text/html' : 'application/octet-stream') });
+  return await S.getDownloadURL(ref);
+}
+
 /* ---- fine fb.js ---- */
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -751,9 +769,9 @@ function vClienti(){
  ${L.length?`<div class="tbl"><table class="stack"><thead><tr><th>Nome</th><th>Città</th><th>Telefono</th><th>Attività o email</th><th>Listino</th><th class="num">Lavori</th><th class="num">Totale lavori</th></tr></thead><tbody>${L.map(c=>{const J=D.commesse.filter(j=>j.cliente===c.id&&j.stato!=='annullato');return `<tr class="click" data-a="edit" data-c="clienti" data-id="${esc(c.id)}"><td data-l="Nome"><b>${esc(c.nome)}</b></td><td data-l="Città">${esc(c.citta)}${c.prov?' ('+esc(c.prov)+')':''}</td><td data-l="Telefono" class="num" style="text-align:left">${esc(c.tel)}</td><td data-l="Attività" class="mute">${esc(c.attivita||c.email)}</td><td data-l="Listino">${esc(c.listino)}${+c.sconto?' · −'+esc(c.sconto)+'%':''}</td><td data-l="Lavori" class="num">${J.length}</td><td data-l="Totale lavori" class="num">${eur(J.reduce((s,j)=>s+tot(j).tot,0))}</td></tr>`}).join('')}</tbody></table></div>`:'<div class="empty">Nessun cliente trovato.</div>'}`;
 }
 function vArticoli(){
- const q=filt.q.toLowerCase();const sz=filt.sez||'tutti';let L=D.articoli.filter(a=>!q||(a.cod+' '+a.des+' '+a.codForn).toLowerCase().includes(q));if(sz!=='tutti')L=L.filter(a=>sezOf(a)===sz);if(filt.forn)L=L.filter(a=>a.forn===filt.forn);if(filt.low)L=L.filter(a=>+a.giac<+a.min);L.sort((a,b)=>a.cod.localeCompare(b.cod));
+ const q=filt.q.toLowerCase();const sz=filt.sez||'tutti';let L=D.articoli.filter(a=>!q||(a.cod+' '+a.des+' '+a.codForn).toLowerCase().includes(q));if(sz!=='tutti')L=L.filter(a=>sezOf(a)===sz);if(filt.forn)L=L.filter(a=>a.forn===filt.forn);if(filt.low)L=L.filter(a=>+a.giac<+a.min);if(filt.prez)L=L.filter(a=>a.daPrezzare);L.sort((a,b)=>a.cod.localeCompare(b.cod));
  const val=D.articoli.reduce((s,a)=>s+Math.max(0,+a.giac||0)*(+a.costo||0),0);
- return `<div class="head"><div><h1>Articoli e aste</h1><p>${D.articoli.length} articoli · valore del magazzino al costo ${eur(val)}</p></div><div class="tools"><input class="search" id="q" data-f="q" placeholder="Cerca o leggi un codice a barre" value="${esc(filt.q)}"><select id="ff" data-f="forn" style="width:auto"><option value="">Tutti i fornitori</option>${opts(D.fornitori.map(f=>[f.id,f.sigla||f.ditta]),filt.forn)}</select><button class="chip ${filt.low?'on':''}" data-a="fLow">Sotto scorta</button><button class="btn" data-a="lbOpen">Etichette e codici a barre</button><button class="btn pri" data-a="edit" data-c="articoli">Nuovo articolo</button></div></div>
+ return `<div class="head"><div><h1>Articoli e aste</h1><p>${D.articoli.length} articoli · valore del magazzino al costo ${eur(val)}</p></div>${CATIMP?`<div class="catimp" id="catimp">${catImpHTML()}</div>`:''}<div class="tools"><input class="search" id="q" data-f="q" placeholder="Cerca o leggi un codice a barre" value="${esc(filt.q)}"><select id="ff" data-f="forn" style="width:auto"><option value="">Tutti i fornitori</option>${opts(D.fornitori.map(f=>[f.id,f.sigla||f.ditta]),filt.forn)}</select><button class="chip ${filt.low?'on':''}" data-a="fLow">Sotto scorta</button>${D.articoli.some(a=>a.daPrezzare)?`<button class="chip ${filt.prez?'on':''}" data-a="fPrez">Da prezzare · ${D.articoli.filter(a=>a.daPrezzare).length}</button>`:''}<button class="btn" data-a="catImp">Importa catalogo</button><input type="file" id="catFile" accept=".json,application/json" hidden><button class="btn" data-a="lbOpen">Etichette e codici a barre</button><button class="btn pri" data-a="edit" data-c="articoli">Nuovo articolo</button></div></div>
  ${(()=>{const cnt={tutti:D.articoli.length};D.articoli.forEach(a=>{const s=sezOf(a);cnt[s]=(cnt[s]||0)+1});const T=[['tutti','Tutti'],...SEZ,...(cnt.altro?[['altro','Altro']]:[])];return `<nav class="shelf" aria-label="Sezioni">${T.map(([k,l])=>`<button class="shf ${sz===k?'on':''}" data-a="fSez" data-v="${k}" aria-pressed="${sz===k}"><svg viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${SEZI[k]}</svg><span>${l}</span><small>${cnt[k]||0}</small></button>`).join('')}</nav>`})()}
  ${empty()}${sz==='opere'?gallery(L):L.length?`<div class="tbl"><table class="stack"><thead><tr><th>Codice</th><th>Descrizione</th><th>UM</th><th class="num">Larg. mm</th><th class="num">Costo</th><th class="num">Listino 1</th><th class="num">Listino 2</th><th class="num">Giacenza</th><th>Fornitore</th></tr></thead><tbody>${L.map(a=>{const f=forn(a.forn);const lo=+a.giac<+a.min;return `<tr class="click" data-a="edit" data-c="articoli" data-id="${esc(a.id)}"><td data-l="Codice">${a.foto?thumb(a):`<span class="sw" style="background:${(TINTE[a.tinta]||TINTE[''])[0]}"></span>`}<b>${esc(a.cod)}</b></td><td data-l="Descrizione">${esc(a.des)}</td><td data-l="UM">${esc(a.um)}</td><td data-l="Larg. mm" class="num">${a.larg?nf(a.larg,0):''}</td><td data-l="Costo" class="num">${eur(a.costo)}</td><td data-l="Listino 1" class="num">${eur(a.pr1)}</td><td data-l="Listino 2" class="num">${eur(a.pr2)}</td><td data-l="Giacenza" class="num ${lo?'low':''}">${nf(a.giac,1)} <span class="mute">/ min ${nf(a.min,0)}</span></td><td data-l="Fornitore" class="mute">${esc(f?f.sigla||f.ditta:'')}</td></tr>`}).join('')}</tbody></table></div>`:`<div class="empty">Nessun articolo ${sz!=='tutti'?'in questa sezione':'trovato'}.${sz!=='tutti'?' Puoi assegnare la sezione dalla scheda di ogni articolo.':''}</div>`}`;
 }
@@ -1076,6 +1094,92 @@ function guide(n){gStep=Math.max(0,Math.min(GUIDE.length-1,n));const g=GUIDE[gSt
  $('#sheet').classList.add('guide')}
 function guideSeen(){ls.set('f28guide',1)}
 
+/* ---------- archivio documenti: fatture lette in locale, coda di documenti, importazione cataloghi, cartelle del Mac ---------- */
+let CKQ=[],CKF=null,FOLD=null,CATIMP=null;
+const ckNorm=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+/* trova il nostro articolo dal codice del fornitore: uguale, oppure senza la «I» iniziale delle fatture Incom */
+function ckFind(cod){const n=ckNorm(cod);if(!n)return null;const n2=n.replace(/^I(?=\d)/,'');
+ return D.articoli.find(x=>{const a=ckNorm(x.codForn),b=ckNorm(x.cod);return a===n||b===n||(n2!==n&&(a===n2||a.replace(/^I(?=\d)/,'')===n2))||(a&&a.replace(/^I(?=\d)/,'')===n)})||null}
+const itNum=s=>{s=String(s||'').trim();if(!s)return 0;return +(s.includes(',')?s.replace(/\./g,'').replace(',','.'):s)||0};
+const itDate=s=>{const m=String(s||'').match(/(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2,4})/);if(!m)return'';const y=m[3].length===2?'20'+m[3]:m[3];return y+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0')};
+const ckUm=u=>{u=String(u||'').toUpperCase().replace(/[^A-Z0-9]/g,'');return /^(MT|ML|M|METRI|MTL)$/.test(u)?'mt':/^(MQ|M2)$/.test(u)?'mq':/^(FG|FOGLI)$/.test(u)?'fg':/^(KG)$/.test(u)?'kg':/^(NR|N|PZ|PEZZI|NUM)$/.test(u)?'pz':''};
+/* se il codice non c'è, cerca la serie (es. «I427STAB673» → serie 427STA): la nuova asta ne prende le misure */
+function ckSerie(cod){const n=ckNorm(cod).replace(/^I(?=\d)/,'');let best=null;for(const a of D.articoli){const s=ckNorm(a.serie);if(s.length>=2&&n.startsWith(s)&&n.length>s.length&&(!best||s.length>ckNorm(best.serie).length))best=a}return best}
+/* dalle righe lette prepara la scheda di controllo del carico */
+function ckBuild(f,m){const piva=String(m.piva||'').replace(/^IT/i,'');
+ const fid=(D.fornitori.find(x=>x.piva&&piva&&x.piva.replace(/\D/g,'')===piva.replace(/\D/g,''))||D.fornitori.find(x=>m.ditta&&x.ditta&&ckNorm(x.ditta).slice(0,6)===ckNorm(m.ditta).slice(0,6))||{}).id||'';
+ const righe=m.righe.filter(r=>r.q>0).map(r=>{const a=ckFind(r.cod);const um=ckUm(r.um)||(a?a.um:(/\d+\s*[xX]\s*\d+/.test(r.des)?'pz':'pz'));const t=a?null:ckSerie(r.cod);return{on:true,cod:a?a.cod:'',tpl:t?t.cod:'',codForn:r.cod,des:t?(t.des.replace(/\s*(finitura|·).*$/,'')+' finitura '+ckNorm(r.cod).replace(/^I(?=\d)/,'').slice(ckNorm(t.serie).length)):r.des,q:r2(r.q),um:t?t.um:um,costo:r2(r.q>0&&r.tot?r.tot/r.q:r.pu),agg:true}}).filter(x=>x.costo>=0);
+ if(!righe.length)throw new Error('Non ho trovato righe di merce in «'+f.name+'»');
+ CK={file:f.name,blob:f,tipo:'fattura',numero:String(m.numero||''),dataDoc:m.data||'',forn:fid,fornNuovo:fid?'':String(m.ditta||''),fornPiva:piva,righe}}
+/* anteprima HTML della fattura elettronica (Fatture in Cloud, AssoSoftware, Agenzia delle Entrate) */
+function ckHtmlParse(raw){const d=new DOMParser().parseFromString(raw,'text/html');d.querySelectorAll('script,style').forEach(x=>x.remove());
+ const sp=t=>String(t||'').replace(/\s+/g,' ').trim();let ditta='',piva='';
+ const ced=[...d.querySelectorAll('td,div')].find(x=>/Cedente\s*\/\s*prestatore/i.test(x.textContent)&&!/Cessionario/i.test(x.textContent));
+ if(ced){const t=sp(ced.textContent);piva=(t.match(/Identificativo fiscale ai fini IVA:\s*([A-Z]{2}\s*\w+)/i)||[])[1]||'';ditta=((t.match(/Denominazione:\s*(.+?)\s+(?:Regime|Indirizzo|Comune|Cap|Telefono|$)/i)||[])[1]||'').trim()}
+ let numero='',data='';const th=[...d.querySelectorAll('th')].find(x=>/Numero documento/i.test(x.textContent));
+ if(th){const tr=th.closest('table').querySelector('tbody tr');const ths=[...th.parentNode.children].map(x=>sp(x.textContent));const tds=tr?[...tr.children].map(x=>sp(x.textContent)):[];
+  numero=tds[ths.findIndex(x=>/Numero documento/i.test(x))]||'';data=itDate(tds[ths.findIndex(x=>/Data documento/i.test(x))]||'')}
+ const lt=[...d.querySelectorAll('th')].find(x=>/Cod\.?\s*articolo/i.test(x.textContent));if(!lt)throw new Error('Non trovo le righe della fattura');
+ const hd=[...lt.parentNode.children].map(x=>sp(x.textContent).toLowerCase());const ix=k=>hd.findIndex(x=>x.includes(k));
+ const iC=ix('cod'),iD=ix('descr'),iQ=ix('quantit'),iP=ix('prezzo unit'),iU=hd.findIndex(x=>x==='um'||x.includes('u.m')),iT=ix('prezzo tot');
+ const righe=[...lt.closest('table').querySelectorAll('tbody tr')].map(tr=>{const c=[...tr.children].map(x=>sp(x.textContent));return{cod:(c[iC]||'').replace(/\(.*?\)/g,'').trim(),des:c[iD]||'',q:itNum(c[iQ]),pu:itNum(c[iP]),um:c[iU]||'',tot:itNum(c[iT])}}).filter(r=>r.q>0&&(r.cod||r.des));
+ return{ditta,piva,numero,data,righe}}
+/* PDF di un fornitore: righe del tipo «codice descrizione quantità prezzo [sconto%] importo» */
+function ckPdfParse(text){const own=String(S.piva||'').replace(/\D/g,'');const L=text.split('\n').map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean);
+ const re=/^((?:[A-Z0-9][A-Z0-9.\-\/]*\s){1,2}?)([A-Za-zÀ-ÿ].*?)\s+(\d+(?:,\d+)?)\s+(\d{1,3}(?:\.\d{3})*,\d{2,4})(?:\s+(\d+(?:[,.+]\d+)*))?\s+(\d{1,3}(?:\.\d{3})*,\d{2})$/;
+ const righe=[];for(const l of L){const m=l.match(re);if(!m)continue;const q=itNum(m[3]),pu=itNum(m[4]),tot=itNum(m[6]);if(!q||!tot||tot>q*pu*1.05+.05)continue;righe.push({cod:m[1].trim(),des:m[2].trim(),q,pu,um:'',tot})}
+ const pivas=[...text.matchAll(/\b(\d{11})\b/g)].map(x=>x[1]).filter(x=>x!==own&&x!=='01050090768');
+ const dl=((L.map(l=>l.match(/^([A-ZÀ-Ü0-9&'., ]{3,60}?\s(?:S\.?R\.?L\.?S?|S\.?P\.?A\.?|S\.?N\.?C\.?|S\.?A\.?S\.?))(?=\s|$)/)).find(m=>m&&!/diaframma|mezzo|vettore|BRT|BANCA/i.test(m[1]))||[])[1]||'');
+ const nd=text.match(/N\.?\s*Doc\.?[\s\S]{0,40}?(\d{1,7})\s+(\d{1,2}\/\d{1,2}\/\d{2,4})/i)||text.match(/(?:fattura|documento)\s*(?:n\.?|nr\.?|numero)\s*([\w\/-]+)\s*(?:del|data)\s*(\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4})/i)||[];
+ return{ditta:dl.split(/\s+-\s+/)[0].trim(),piva:pivas[0]||'',numero:nd[1]||'',data:itDate(nd[2]||''),righe}}
+async function ckLocal(f){ckBusy=true;CK=null;render();ckMsg('Leggo «'+f.name+'»…');
+ try{const buf=await f.arrayBuffer(),name=f.name.toLowerCase();let m;
+  if(/\.pdf$/.test(name)||f.type==='application/pdf'){const r=await pdfRead(buf);m=ckPdfParse(r.text);if(!m.righe.length)throw new Error('In «'+f.name+'» non riconosco le righe: aprilo e fai il carico a mano')}
+  else m=ckHtmlParse(new TextDecoder().decode(buf));
+  ckBuild(f,m);ckBusy=false;render()}
+ catch(e){ckBusy=false;render();ckMsg((e&&e.message)||'Non riesco a leggere questo documento',true);ckNext(true)}}
+/* coda: più documenti alla volta, uno dopo l'altro */
+function ckQueue(files){const L=[...files].filter(Boolean);if(!L.length)return;CKQ.push(...L);if(!CK&&!ckBusy)ckNext()}
+function ckNext(afterErr){if(CK||ckBusy)return;const f=CKQ.shift();if(!f){CKF=null;return}if(afterErr)setTimeout(()=>ckFile(f),1200);else ckFile(f)}
+function ckQueueInfo(){return CKQ.length?`<p class="mute" style="margin:8px 0 0">Ancora ${CKQ.length} document${CKQ.length===1?'o':'i'} in coda: ${CKQ.slice(0,4).map(f=>'«'+esc(f.name)+'»').join(', ')}${CKQ.length>4?'…':''} <button class="lnk" data-a="ckQX">Svuota la coda</button></p>`:''}
+/* originali su Firebase Storage (se attivo) */
+async function docUp(path,blob){if(typeof fbUpload!=='function'||!blob)return '';try{return await fbUpload(path,blob)}catch(e){console.warn('Storage',e);return ''}}
+const safeName=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9._-]+/g,'-').replace(/-+/g,'-').slice(0,90);
+/* ---------- importazione di un catalogo estratto (aste, misure, foto) ---------- */
+async function catImport(pkg){if(!pkg||!Array.isArray(pkg.aste))return toast('Questo file non è un catalogo di Diaframe');
+ const A=pkg.aste,fn=String(pkg.fornitore||'');let f=D.fornitori.find(x=>fn&&ckNorm(x.ditta).includes(ckNorm(fn).slice(0,6)));
+ if(!f&&fn){f={id:uid('f'),ditta:pkg.ditta||fn,sigla:fn.toUpperCase().slice(0,10),piva:pkg.piva||'',indirizzo:'',cap:'',citta:'',prov:'',nazione:'',tel:'',cell:'',email:'',sito:'',pagamento:'',trasporto:'',consegnaGg:'',referente:'',ordineMin:0,note:'Creato dall\'importazione del catalogo «'+(pkg.catalogo||'')+'»'};await save('fornitori',f)}
+ const up=typeof fbUpload==='function';let nuovi=0,agg=0,foto=0,i=0;CATIMP={tot:A.length,i:0,nome:pkg.catalogo||fn};render();
+ for(const x of A){i++;CATIMP.i=i;if(i%10===0)catImpUI();
+  const old=ckFind(x.codForn)||art(x.cod);let url='';
+  if(x.foto&&(!old||!old.foto||old.fotoCat)){if(up){const b=await (await fetch(x.foto)).blob();url=await docUp('aste/'+safeName(fn)+'/'+safeName(x.cod)+'.jpg',b)}if(!url)url=await shrinkData(x.foto,180,.78);if(url)foto++}
+  const base=old||{id:uid('a'),cod:x.cod,um:'mt',sez:'cornici',giac:0,min:0,max:0,costo:0,pr1:0,pr2:0,iva:+S.iva||22,stile:'',essenza:'',nuovo:'',note:'',daPrezzare:true};
+  const o={...base,des:base.des||x.des,codForn:base.codForn||x.codForn,forn:base.forn||(f?f.id:''),larg:+base.larg||+x.larg||0,alt:+x.alt||base.alt||0,batt:+x.batt||base.batt||0,tinta:base.tinta||x.tinta||'',serie:base.serie||x.serie||'',finitura:base.finitura||x.finitura||'',catalogo:pkg.catalogo||'',pagCat:x.pagina||'',...(url?{foto:url,fotoCat:true}:{})};
+  if(!old)nuovi++;else agg++;await save('articoli',o)}
+ CATIMP=null;render();toast(`Catalogo «${pkg.catalogo||fn}»: ${nuovi} aste nuove, ${agg} aggiornate, ${foto} foto`);
+ if(nuovi)setTimeout(()=>toast('Le aste nuove sono «da prezzare»: il prezzo arriva con la prima fattura caricata, o lo scrivi tu'),3500)}
+function shrinkData(src,max,q){return new Promise(ok=>{const im=new Image();im.onload=()=>{const s=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',q))};im.onerror=()=>ok('');im.src=src})}
+function catImpUI(){const e=$('#catimp');if(e&&CATIMP)e.innerHTML=catImpHTML()}
+function catImpHTML(){return CATIMP?`<b>Importo «${esc(CATIMP.nome)}»</b><span>${CATIMP.i} di ${CATIMP.tot} aste</span><i style="width:${Math.round(CATIMP.i/Math.max(1,CATIMP.tot)*100)}%"></i>`:''}
+async function catFile(f){if(!f)return;try{const pkg=JSON.parse(await f.text());ask(`Importare il catalogo «${esc(pkg.catalogo||f.name)}»? ${pkg.aste?pkg.aste.length:0} aste: quelle nuove si aggiungono, quelle che hai già ricevono misure e foto. Prezzi e giacenze non cambiano.`,()=>catImport(pkg),'Importa')}catch(e){toast('Questo file non è un catalogo di Diaframe')}}
+/* ---------- cartelle del Mac (solo nell'app Diaframe per Mac) ---------- */
+const MAC=()=>typeof window.diaframeMac==='object'&&window.diaframeMac;
+async function foldScan(quiet){const M=MAC();if(!M||mode!=='db'||window.GUEST)return;let r;try{r=await M.list()}catch(e){return}const L=(r&&r.files)||[];
+ const seen=ls.get('f28cartelle',{});const nuovi=L.filter(x=>seen[x.path]!==x.mtime);
+ FOLD={root:(r&&r.root)||'',manca:!!(r&&r.manca),fatture:nuovi.filter(x=>x.cartella==='FATTURE'&&/\.(pdf|xml|html?|p7m)$/i.test(x.nome)),cataloghi:nuovi.filter(x=>/CATALOGHI/.test(x.cartella)&&/\.pdf$/i.test(x.nome)),import:nuovi.filter(x=>x.cartella==='IMPORT'&&/\.json$/i.test(x.nome))};
+ if(!quiet&&(FOLD.fatture.length||FOLD.import.length))toast('Nelle cartelle del Mac ci sono documenti nuovi: li trovi in «Carico merce»');if(view==='carico')render()}
+function foldSeen(x){const s=ls.get('f28cartelle',{});s[x.path]=x.mtime;ls.set('f28cartelle',s)}
+async function foldFile(x){const b=await MAC().read(x.path);return new File([b],x.nome,{type:/\.pdf$/i.test(x.nome)?'application/pdf':/\.json$/i.test(x.nome)?'application/json':'text/html',lastModified:x.mtime})}
+async function foldFatture(){if(!FOLD)return;const L=FOLD.fatture.slice();FOLD.fatture=[];const F=[];for(const x of L){try{const f=await foldFile(x);f._fold=x;F.push(f)}catch(e){}}render();ckQueue(F)}
+async function foldCataloghi(){if(!FOLD)return;const L=FOLD.cataloghi.slice();FOLD.cataloghi=[];let n=0;toast('Copio i cataloghi nel cloud…');
+ for(const x of L){try{const f=await foldFile(x);const u=await docUp('cataloghi/'+safeName(x.cartella)+'/'+safeName(x.nome),f);if(u){n++;const k=ls.get('f28catorig',{});k[x.nome]=u;ls.set('f28catorig',k)}foldSeen(x)}catch(e){}}
+ render();toast(n?n+' cataloghi copiati nel cloud. Per ricavarne le aste chiedi a Claude di leggerli.':'Non riesco a copiarli nel cloud: attiva prima Firebase Storage.')}
+async function foldImport(){if(!FOLD)return;const L=FOLD.import.slice();FOLD.import=[];for(const x of L){try{const f=await foldFile(x);foldSeen(x);await catImport(JSON.parse(await f.text()))}catch(e){toast('Non riesco a importare «'+x.nome+'»')}}render()}
+function foldBox(){if(!MAC())return '';if(!FOLD)return `<div class="fold panel"><div><b>Cartelle sul Mac</b><p class="mute">Controllo la cartella Diaframe…</p></div></div>`;
+ if(FOLD.manca)return `<div class="fold panel"><div><b>Cartelle sul Mac</b><p class="mute">Non trovo la cartella «${esc(FOLD.root)}». Creala nella tua cartella personale con dentro FATTURE, CATALOGHI e DIAFRAME-CATALOGHI, oppure scegline un'altra.</p></div><div class="tools"><button class="btn pri" data-a="foldPick">Scegli la cartella</button></div></div>`;
+ const n=FOLD.fatture.length+FOLD.cataloghi.length+FOLD.import.length;
+ return `<div class="fold panel"><div><b>Cartelle sul Mac</b><p class="mute">${esc(FOLD.root||'Diaframe')} · ${n?n+' document'+(n===1?'o nuovo':'i nuovi'):'nessun documento nuovo'}</p></div><div class="tools">${FOLD.fatture.length?`<button class="btn pri" data-a="foldF">Carica ${FOLD.fatture.length} fattur${FOLD.fatture.length===1?'a':'e'}</button>`:''}${FOLD.import.length?`<button class="btn pri" data-a="foldI">Importa ${FOLD.import.length} catalog${FOLD.import.length===1?'o':'hi'} estratt${FOLD.import.length===1?'o':'i'}</button>`:''}${FOLD.cataloghi.length?`<button class="btn" data-a="foldC">Copia ${FOLD.cataloghi.length} PDF di cataloghi nel cloud</button>`:''}<button class="btn" data-a="foldScan">Controlla di nuovo</button><button class="lnk" data-a="foldPick">Cambia cartella</button></div></div>`}
+setInterval(()=>{if(MAC())foldScan(true)},10*60*1000);
 /* ---------- cornici da tavolo: formati, cornici pronte, scene sul mobile ---------- */
 const PASS_T=2.5;
 const FMTT=[[10,15],[13,18],[15,20],[18,24],[20,25],[20,30],[24,30],[30,40]];
@@ -1164,7 +1268,7 @@ function catSeg(){return `<div class="seg2 catseg" role="group" aria-label="Cosa
 let RID=0;
 /* ---------- catalogo aste ---------- */
 const SEZ=[['cornici','Cornici'],['passepartout','Passepartout'],['vetro','Vetro'],['attaccaglie','Attaccaglie'],['chiusura','Chiusura'],['opere','Opere d\'arte / Galleria'],['tavolo','Cornici da tavolo'],['supporti','Supporti da tavolo']];
-function sezOf(a){if(a.sez)return a.sez;const d=(' '+a.des+' '+a.cod+' ').toLowerCase();
+function sezOf(a){if(a.sez)return a.sez;const d=(' '+a.des+' '+a.cod+' ').toLowerCase();if(a.um==='pz'&&/cornice\s+\d{1,3}\s*x\s*\d{1,3}/.test(d))return 'tavolo';
  if(/cavallett|piedin|supporto (da |per )?tavolo|reggicornic/.test(d))return 'supporti';
  if(/portafoto|porta foto|da tavolo|cornice pronta/.test(d))return 'tavolo';
  if(a.autore||/opera d|dipint|quadro|olio su|acr[ie]lico su|acquerell|acquarell|litograf|serigraf|incision|stampa d.arte|gicl/.test(d))return 'opere';
@@ -1309,8 +1413,8 @@ async function pdfRead(buf){await loadJS(PDFJS+'pdf.worker.min.js');await loadJS
 async function xlsRead(buf){await loadJS('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js');const wb=XLSX.read(buf,{type:'array'});return wb.SheetNames.slice(0,3).map(n=>'Foglio '+n+':\n'+XLSX.utils.sheet_to_csv(wb.Sheets[n])).join('\n\n')}
 function ckMsg(t,err){const e=$('#ckMsg');if(e){e.textContent=t;e.className=err?'low':'mute'}}
 async function ckFile(f){
- if(ckBusy||!f)return;if(!smp){try{smp=await window.claude?.use?.('sample')}catch(e){smp=null}}
- if(!smp){if(/\.xml$/i.test(f.name)||/xml/.test(f.type))return ckXmlLocal(f);ckMsg('Qui si legge la fattura elettronica XML (la trovi nel cassetto fiscale o te la manda il fornitore). PDF, foto ed Excel si leggono solo con Claude: per questi fai il carico a mano.',true);return}
+ if(ckBusy||!f)return;CKF=f;if(/\.html?$/i.test(f.name)||/html/.test(f.type))return ckLocal(f);if(!smp){try{smp=await window.claude?.use?.('sample')}catch(e){smp=null}}
+ if(!smp){if(/\.xml$/i.test(f.name)||/xml/.test(f.type))return ckXmlLocal(f);if(/\.pdf$/i.test(f.name)||f.type==='application/pdf')return ckLocal(f);ckMsg('Qui si leggono la fattura elettronica (XML o HTML) e i PDF dei fornitori. Foto ed Excel si leggono solo con Claude: per questi fai il carico a mano.',true);return ckNext(true)}
  try{smpLim=smpLim||await smp.limits()}catch(e){smpLim={}}
  ckBusy=true;CK=null;render();ckMsg('Apro «'+f.name+'»…');
  try{
@@ -1343,8 +1447,8 @@ ${text?'Testo del documento:\n'+text.slice(0,120000):'Il documento è nelle imma
   CK={file:f.name,tipo:['fattura','ddt','ordine'].includes(r.tipo)?r.tipo:'fattura',numero:String(r.numero||''),dataDoc:/^\d{4}-\d{2}-\d{2}$/.test(r.data||'')?r.data:'',forn:fid,fornNuovo:fid?'':String(r.fornitore&&r.fornitore.ditta||''),fornPiva:String(r.fornitore&&r.fornitore.piva||''),
    righe:r.righe.filter(x=>x&&(+x.quantita>0)).map(x=>{const a=x.articolo&&art(String(x.articolo));return{on:true,cod:a?a.cod:'',codForn:String(x.codiceFornitore||''),des:String(x.descrizione||''),q:r2(+x.quantita||0),um:['mt','mq','pz','fg','kg'].includes(x.um)?x.um:(a?a.um:'pz'),costo:r2(+x.prezzoUnitario||0),agg:true}})};
   if(!CK.righe.length)throw new Error('Non ho trovato righe di merce nel documento');
-  ckBusy=false;render();
- }catch(e){ckBusy=false;render();const c=e&&e.code;const M={not_granted:'Hai negato il permesso di usare Claude per leggere i documenti: senza, il carico va fatto a mano.',rate_limited:'Troppe richieste in poco tempo: riprova fra qualche minuto.',session_expired:'Accedi di nuovo a Claude e riprova.',image_rejected:'L\'immagine non è leggibile: prova con una foto più nitida o con il PDF.',prompt_too_large:'Il documento è troppo lungo: caricane una parte (per esempio le prime pagine).',invalid_json:'Non sono riuscito a leggere le righe: riprova, o carica un PDF più nitido.',refused:'Il documento non può essere letto.',sampling_disabled:'La lettura automatica non è disponibile per il tuo account.'};ckMsg(M[c]||((e&&e.message)||'Lettura non riuscita')+'.',true)}
+  CK.blob=f;ckBusy=false;render();
+ }catch(e){ckBusy=false;render();const c=e&&e.code;const M={not_granted:'Hai negato il permesso di usare Claude per leggere i documenti: senza, il carico va fatto a mano.',rate_limited:'Troppe richieste in poco tempo: riprova fra qualche minuto.',session_expired:'Accedi di nuovo a Claude e riprova.',image_rejected:'L\'immagine non è leggibile: prova con una foto più nitida o con il PDF.',prompt_too_large:'Il documento è troppo lungo: caricane una parte (per esempio le prime pagine).',invalid_json:'Non sono riuscito a leggere le righe: riprova, o carica un PDF più nitido.',refused:'Il documento non può essere letto.',sampling_disabled:'La lettura automatica non è disponibile per il tuo account.'};ckMsg(M[c]||((e&&e.message)||'Lettura non riuscita')+'.',true);ckNext(true)}
 }
 async function ckXmlLocal(f){ckBusy=true;CK=null;render();ckMsg('Leggo la fattura elettronica…');
  try{const raw=new TextDecoder().decode(await f.arrayBuffer());const d=new DOMParser().parseFromString(raw,'application/xml');const g=(el,t)=>{const x=el&&el.getElementsByTagName(t)[0];return x?x.textContent.trim():''};
@@ -1352,23 +1456,24 @@ async function ckXmlLocal(f){ckBusy=true;CK=null;render();ckMsg('Leggo la fattur
   const fid=(D.fornitori.find(x=>x.piva&&piva&&x.piva.replace(/\D/g,'')===piva.replace(/\D/g,''))||{}).id||'';
   const umOf=u=>{u=String(u||'').toUpperCase().replace(/[^A-Z0-9]/g,'');return /^(MT|ML|M|METRI|MTL)$/.test(u)?'mt':/^(MQ|M2)$/.test(u)?'mq':/^(FG|FOGLI)$/.test(u)?'fg':/^(KG)$/.test(u)?'kg':/^(NR|N|PZ|PEZZI|NUM)$/.test(u)?'pz':''};
   const righe=[...d.getElementsByTagName('DettaglioLinee')].map(l=>{const cod=g(l,'CodiceValore'),q=+String(g(l,'Quantita')||'0').replace(',','.'),pu=+String(g(l,'PrezzoUnitario')||'0').replace(',','.'),tot=+String(g(l,'PrezzoTotale')||'0').replace(',','.');
-   const a=D.articoli.find(x=>cod&&(x.codForn===cod||x.cod===cod))||null;return{on:true,cod:a?a.cod:'',codForn:cod,des:g(l,'Descrizione'),q:r2(q),um:umOf(g(l,'UnitaMisura'))||(a?a.um:'pz'),costo:r2(q>0&&tot?tot/q:pu),agg:true}}).filter(x=>x.q>0&&x.costo>=0);
+   const a=ckFind(cod),t=a?null:ckSerie(cod);return{on:true,cod:a?a.cod:'',tpl:t?t.cod:'',codForn:cod,des:g(l,'Descrizione'),q:r2(q),um:umOf(g(l,'UnitaMisura'))||(a?a.um:'pz'),costo:r2(q>0&&tot?tot/q:pu),agg:true}}).filter(x=>x.q>0&&x.costo>=0);
   if(!righe.length)throw new Error('Non ho trovato righe di merce nella fattura');
-  const td=g(dg,'TipoDocumento');CK={file:f.name,tipo:td==='TD24'||td==='TD25'||td==='TD01'?'fattura':'fattura',numero:g(dg,'Numero'),dataDoc:/^\d{4}-\d{2}-\d{2}$/.test(g(dg,'Data'))?g(dg,'Data'):'',forn:fid,fornNuovo:fid?'':ditta,fornPiva:piva,righe};ckBusy=false;render()}
- catch(e){ckBusy=false;render();ckMsg(e.message||'Non riesco a leggere questa fattura elettronica',true)}}
-function vCarico(){
+  const td=g(dg,'TipoDocumento');CK={file:f.name,blob:f,tipo:td==='TD24'||td==='TD25'||td==='TD01'?'fattura':'fattura',numero:g(dg,'Numero'),dataDoc:/^\d{4}-\d{2}-\d{2}$/.test(g(dg,'Data'))?g(dg,'Data'):'',forn:fid,fornNuovo:fid?'':ditta,fornPiva:piva,righe};ckBusy=false;render()}
+ catch(e){ckBusy=false;render();ckMsg(e.message||'Non riesco a leggere questa fattura elettronica',true);ckNext(true)}}
+function vCarico(){if(MAC()&&!FOLD)setTimeout(()=>foldScan(true),50);
  const A=D.articoli.slice().sort((a,b)=>a.cod.localeCompare(b.cod));const H=(D.carichi||[]).slice().sort((a,b)=>(b.ts||0)-(a.ts||0));
  const ord=CK&&CK.forn?D.ordini.filter(o=>o.forn===CK.forn&&o.stato==='inviato'):[];
  return `<div class="head"><div><h1>Carico merce</h1><p>Carica la fattura, il DDT o la conferma d'ordine di un fornitore: leggo le righe, le abbini ai tuoi articoli e il magazzino si aggiorna.</p></div></div>
- <label class="drop" id="drop"><input type="file" id="ckFile" accept=".pdf,.xml,.html,.htm,.csv,.txt,.xlsx,.xls,.ods,image/*" hidden><svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><path d="M12 6h17l9 9v27H12z" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M29 6v9h9M24 34V21m-6 6 6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.5"/></svg><b>${ckBusy?'Lettura in corso…':'Trascina qui il documento o tocca per sceglierlo'}</b><span class="mute">PDF, fattura elettronica XML o HTML, foto, Excel o CSV</span></label>
+ ${foldBox()}${CATIMP?`<div class="catimp" id="catimp">${catImpHTML()}</div>`:''}
+ <label class="drop" id="drop"><input type="file" id="ckFile" multiple accept=".pdf,.xml,.html,.htm,.csv,.txt,.xlsx,.xls,.ods,image/*" hidden><svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><path d="M12 6h17l9 9v27H12z" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M29 6v9h9M24 34V21m-6 6 6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.5"/></svg><b>${ckBusy?'Lettura in corso…':'Trascina qui i documenti o tocca per sceglierli'}</b><span class="mute">Anche più di uno insieme · fattura elettronica XML o HTML, PDF, foto, Excel o CSV</span></label>${ckQueueInfo()}
  <p id="ckMsg" class="mute" aria-live="polite"></p>
  ${CK?`<section class="panel" style="margin-top:6px"><div class="head" style="margin-bottom:12px"><div><h2>${esc(CK.file)}</h2><p>Controlla le righe prima di confermare. Le quantità e i costi si possono correggere.</p></div></div>${ckDup()?`<p class="low" style="margin:0 0 12px">Attenzione: il documento ${esc(CK.numero)} risulta già caricato il ${fd(ckDup().data)} («${esc(ckDup().file)}»).</p>`:''}
  <div class="form" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))"><label class="f"><span>Tipo di documento</span><select id="ckTipo" data-ck="tipo">${opts([['fattura','Fattura: merce arrivata'],['ddt','DDT: merce arrivata'],['ordine','Conferma d\'ordine: merce in arrivo']],CK.tipo)}</select></label><label class="f"><span>Numero</span><input id="ckNum" data-ck="numero" value="${esc(CK.numero)}"></label><label class="f"><span>Data</span><input id="ckData" type="date" data-ck="dataDoc" value="${esc(CK.dataDoc)}"></label><label class="f"><span>Fornitore</span><select id="ckForn" data-ck="forn"><option value="">${CK.fornNuovo?'Nuovo: '+esc(CK.fornNuovo):'— scegli —'}</option>${opts(D.fornitori.map(x=>[x.id,x.ditta]),CK.forn)}</select></label></div>
- <div class="tbl" style="margin-top:14px"><table class="stack ck"><thead><tr><th></th><th>Riga del documento</th><th>Nostro articolo</th><th class="num">Quantità</th><th class="num">Costo unit.</th><th>Aggiorna costo</th></tr></thead><tbody>${CK.righe.map((r,i)=>`<tr class="ri ${r.on?'':'off'}"><td data-l="Includi"><input type="checkbox" id="ckOn${i}" data-cr="${i}" data-k="on" ${r.on?'checked':''} aria-label="Includi la riga"></td><td data-l="Documento"><b>${esc(r.codForn)}</b> ${esc(r.des)}</td><td data-l="Articolo"><select id="ckA${i}" data-cr="${i}" data-k="cod"><option value="">+ Nuovo articolo</option>${opts(A.map(a=>[a.cod,a.cod+' · '+cut(a.des,30)]),r.cod)}</select></td><td data-l="Quantità" style="width:130px"><span class="qum"><input id="ckQ${i}" type="number" step="any" data-cr="${i}" data-k="q" value="${esc(r.q)}"><em>${esc(r.cod&&art(r.cod)?art(r.cod).um:r.um)}</em></span></td><td data-l="Costo" style="width:110px"><input id="ckC${i}" type="number" step="0.01" data-cr="${i}" data-k="costo" value="${esc(r.costo)}"></td><td data-l="Aggiorna costo">${r.cod?`<input type="checkbox" id="ckG${i}" data-cr="${i}" data-k="agg" ${r.agg?'checked':''} aria-label="Aggiorna il costo">${art(r.cod)&&+art(r.cod).costo!==+r.costo?' <span class="mute">era '+eur(art(r.cod).costo)+'</span>':''}`:'<span class="mute">nuovo</span>'}</td></tr>`).join('')}</tbody></table></div>
+ <div class="tbl" style="margin-top:14px"><table class="stack ck"><thead><tr><th></th><th>Riga del documento</th><th>Nostro articolo</th><th class="num">Quantità</th><th class="num">Costo unit.</th><th>Aggiorna costo</th></tr></thead><tbody>${CK.righe.map((r,i)=>`<tr class="ri ${r.on?'':'off'}"><td data-l="Includi"><input type="checkbox" id="ckOn${i}" data-cr="${i}" data-k="on" ${r.on?'checked':''} aria-label="Includi la riga"></td><td data-l="Documento"><b>${esc(r.codForn)}</b> ${esc(r.des)}${r.tpl&&!r.cod?`<div class="mute" style="font-size:12px">Asta nuova: misure dalla serie di ${esc(r.tpl)}</div>`:''}</td><td data-l="Articolo"><select id="ckA${i}" data-cr="${i}" data-k="cod"><option value="">+ Nuovo articolo</option>${opts(A.map(a=>[a.cod,a.cod+' · '+cut(a.des,30)]),r.cod)}</select></td><td data-l="Quantità" style="width:130px"><span class="qum"><input id="ckQ${i}" type="number" step="any" data-cr="${i}" data-k="q" value="${esc(r.q)}"><em>${esc(r.cod&&art(r.cod)?art(r.cod).um:r.um)}</em></span></td><td data-l="Costo" style="width:110px"><input id="ckC${i}" type="number" step="0.01" data-cr="${i}" data-k="costo" value="${esc(r.costo)}"></td><td data-l="Aggiorna costo">${r.cod?`<input type="checkbox" id="ckG${i}" data-cr="${i}" data-k="agg" ${r.agg?'checked':''} aria-label="Aggiorna il costo">${art(r.cod)&&+art(r.cod).costo!==+r.costo?' <span class="mute">era '+eur(art(r.cod).costo)+'</span>':''}`:'<span class="mute">nuovo</span>'}</td></tr>`).join('')}</tbody></table></div>
  ${ord.length&&CK.tipo!=='ordine'?`<label class="f" style="flex-direction:row;gap:8px;align-items:center;margin-top:12px;color:var(--ink)"><input type="checkbox" id="ckOrd" style="width:18px;min-height:18px" checked> Segna come ricevuto l'ordine n. ${ord.map(o=>esc(o.num)).join(', ')} di questo fornitore</label>`:''}
  <div class="foot"><button class="btn l" data-a="ckX">Annulla</button><span class="mute" style="align-self:center">${CK.righe.filter(r=>r.on).length} righe · ${eur(CK.righe.filter(r=>r.on).reduce((s,r)=>s+r.q*r.costo,0))}</span><button class="btn pri" data-a="ckOk">${CK.tipo==='ordine'?'Registra l\'ordine in arrivo':'Carica a magazzino'}</button></div></section>`:''}
  <h2 style="margin:28px 0 12px">Documenti caricati</h2>
- ${H.length?`<div class="tbl"><table class="stack"><thead><tr><th>Caricato il</th><th>Documento</th><th>Fornitore</th><th class="num">Righe</th><th class="num">Valore</th><th></th></tr></thead><tbody>${H.map(h=>`<tr><td data-l="Caricato il">${fd(h.data)}</td><td data-l="Documento">${esc({fattura:'Fattura',ddt:'DDT',ordine:'Ordine'}[h.tipo]||h.tipo)} ${esc(h.numero)}${h.dataDoc?' del '+fd(h.dataDoc):''}<div class="mute" style="font-size:13px">${esc(h.file)}</div></td><td data-l="Fornitore">${esc((forn(h.forn)||{}).ditta||'')}</td><td data-l="Righe" class="num">${h.righe.length}</td><td data-l="Valore" class="num">${eur(h.righe.reduce((s,r)=>s+r.q*r.costo,0))}</td><td>${h.annullato?'<span class="pill s-annullato"><i></i>Annullato</span>':h.tipo==='ordine'?'':`<button class="btn sm" data-a="ckUndo" data-id="${esc(h.id)}">Annulla carico</button>`}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Nessun documento caricato finora.</div>'}`;
+ ${H.length?`<div class="tbl"><table class="stack"><thead><tr><th>Caricato il</th><th>Documento</th><th>Fornitore</th><th class="num">Righe</th><th class="num">Valore</th><th></th></tr></thead><tbody>${H.map(h=>`<tr><td data-l="Caricato il">${fd(h.data)}</td><td data-l="Documento">${esc({fattura:'Fattura',ddt:'DDT',ordine:'Ordine'}[h.tipo]||h.tipo)} ${esc(h.numero)}${h.dataDoc?' del '+fd(h.dataDoc):''}<div class="mute" style="font-size:13px">${h.orig?`<a href="${esc(h.orig)}" target="_blank" rel="noopener">${esc(h.file)} ↗</a>`:esc(h.file)}</div></td><td data-l="Fornitore">${esc((forn(h.forn)||{}).ditta||'')}</td><td data-l="Righe" class="num">${h.righe.length}</td><td data-l="Valore" class="num">${eur(h.righe.reduce((s,r)=>s+r.q*r.costo,0))}</td><td>${h.annullato?'<span class="pill s-annullato"><i></i>Annullato</span>':h.tipo==='ordine'?'':`<button class="btn sm" data-a="ckUndo" data-id="${esc(h.id)}">Annulla carico</button>`}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Nessun documento caricato finora.</div>'}`;
 }
 async function ckConfirm(){
  const R=CK.righe.filter(r=>r.on&&r.q>0);if(!R.length)return toast('Nessuna riga da caricare');
@@ -1377,14 +1482,19 @@ async function ckConfirm(){
  const used=new Set(D.articoli.map(a=>a.cod));const righe=[];
  for(const r of R){let a=r.cod&&art(r.cod);
   if(!a){let cod=(r.codForn||r.des.split(/\s+/)[0]||'ART').replace(/\s+/g,'').slice(0,16)||'ART',k=2;while(used.has(cod))cod=cod.slice(0,13)+'-'+k++;used.add(cod);const rc=(+S.ricarico||100)/100;
-   a={id:uid('a'),cod,des:r.des,um:r.um,larg:0,tinta:'',stile:'',essenza:'',nuovo:'',forn:fid,costo:r.costo,codForn:r.codForn,pr1:r2(r.costo*(1+rc/2)),pr2:r2(r.costo*(1+rc)),giac:0,iva:+S.iva||22,min:0,max:0,note:'Creato dal carico di «'+CK.file+'»'};}
+   const fm=r.des.match(/(\d{1,3})\s*[xX×]\s*(\d{1,3})/),tc=(r.des.match(/COL(?:ORE)?\.?\s*([A-Za-zÀ-ÿ]+)/i)||[])[1]||'',tm={nero:'nero',bianco:'bianco',argento:'argento',oro:'oro',avorio:'avorio',panna:'avorio',moro:'legno',noce:'legno',tortora:'',grigio:'argento',legno:'legno'};
+   const T=r.tpl&&art(r.tpl);
+   a={id:uid('a'),cod,des:r.des,um:r.um,larg:T?+T.larg||0:0,...(T?{alt:T.alt||0,batt:T.batt||0,serie:T.serie||'',sez:T.sez||'cornici',catalogo:T.catalogo||''}:{}),tinta:tm[tc.toLowerCase()]||'',...(fm&&r.um==='pz'&&/cornic|portafoto/i.test(r.des)?{misure:fm[1]+'×'+fm[2],sez:'tavolo'}:{}),stile:'',essenza:'',nuovo:'',forn:fid,costo:r.costo,codForn:r.codForn,pr1:r2(r.costo*(1+rc/2)),pr2:r2(r.costo*(1+rc)),giac:0,iva:+S.iva||22,min:0,max:0,note:'Creato dal carico di «'+CK.file+'»'};}
   righe.push({cod:a.cod,des:a.des,q:r.q,costo:r.costo,nuovo:!r.cod});
-  if(CK.tipo!=='ordine')await save('articoli',{...a,giac:r2((+a.giac||0)+r.q),costo:r.cod&&!r.agg?a.costo:r.costo,forn:a.forn||fid,codForn:a.codForn||r.codForn});
+  const rc2=(+S.ricarico||100)/100,prz=a.daPrezzare&&r.costo>0?{pr1:r2(r.costo*(1+rc2/2)),pr2:r2(r.costo*(1+rc2)),daPrezzare:false}:{};
+  if(CK.tipo!=='ordine')await save('articoli',{...a,...prz,giac:r2((+a.giac||0)+r.q),costo:r.cod&&!r.agg?a.costo:r.costo,forn:a.forn||fid,codForn:a.codForn||r.codForn});
   else if(!r.cod)await save('articoli',a)}
  if(CK.tipo==='ordine'){const n=Math.max(0,...D.ordini.map(o=>+o.num||0))+1;await save('ordini',{id:uid('o'),num:n,forn:fid,data:CK.dataDoc||today(),stato:'inviato',righe:righe.map(r=>{const a=art(r.cod)||{};return{cod:r.cod,des:r.des,um:a.um||'pz',codForn:a.codForn||'',q:r.q,costo:r.costo}}),note:'Conferma '+CK.numero})}
  else{const box=$('#ckOrd');if(box&&box.checked)for(const o of D.ordini.filter(o=>o.forn===fid&&o.stato==='inviato'))await save('ordini',{...o,stato:'ricevuto'})}
- await save('carichi',{id:uid('k'),ts:Date.now(),data:today(),tipo:CK.tipo,numero:CK.numero,dataDoc:CK.dataDoc,forn:fid,file:CK.file,righe});
- const n=R.length,t=CK.tipo;CK=null;render();toast(t==='ordine'?'Ordine in arrivo registrato in «Ordini fornitori»':n+' righe caricate a magazzino');
+ const fo=forn(fid)||{},orig=await docUp('fatture/'+safeName(fo.ditta||CK.fornNuovo||'fornitore')+'/'+safeName((CK.dataDoc||today())+'_'+(CK.numero||'')+'_'+CK.file),CK.blob);
+ await save('carichi',{id:uid('k'),ts:Date.now(),data:today(),tipo:CK.tipo,numero:CK.numero,dataDoc:CK.dataDoc,forn:fid,file:CK.file,righe,...(orig?{orig}:{})});
+ if(CK.blob&&CK.blob._fold){const x=CK.blob._fold;foldSeen(x);const M=MAC();if(M&&M.archivia)try{const nx=await M.archivia(x.path,fo.ditta||CK.fornNuovo||'');if(nx&&nx.path)foldSeen({path:nx.path,mtime:nx.mtime})}catch(e){}}
+ const n=R.length,t=CK.tipo;CK=null;render();toast(t==='ordine'?'Ordine in arrivo registrato in «Ordini fornitori»':n+' righe caricate a magazzino'+(orig?' · originale salvato nel cloud':''));ckNext();
 }
 function ckDup(){if(!CK||!CK.numero)return null;const n=String(CK.numero).replace(/\s/g,'').toUpperCase();return (D.carichi||[]).find(h=>!h.annullato&&h.tipo!=='ordine'&&String(h.numero||'').replace(/\s/g,'').toUpperCase()===n&&(!CK.forn||!h.forn||h.forn===CK.forn))}
 async function ckUndo(id){const h=D.carichi.find(x=>x.id===id);if(!h||h.annullato)return;ask('Annullare il carico '+(h.numero?'del documento '+h.numero:'')+'? Le quantità vengono tolte dal magazzino.',async()=>{for(const r of h.righe){const a=art(r.cod);if(a)await save('articoli',{...a,giac:r2((+a.giac||0)-r.q)})}await save('carichi',{...h,annullato:true});render();toast('Carico annullato')},'Annulla carico')}
@@ -1489,7 +1599,15 @@ document.addEventListener('click',async e=>{
  const t=e.target.closest('[data-a]');if(e.target.closest('.fabm')){$('#fabm').hidden=true}if(!t)return;const a=t.dataset.a,id=t.dataset.id;
  if(t.tagName==='A')return;
  if(a==='close'){if(fsBusy)return;return close()}
- if(a==='ckX'){CK=null;return render()}
+ if(a==='ckX'){if(CK&&CK.blob&&CK.blob._fold)foldSeen(CK.blob._fold);CK=null;render();return ckNext()}
+ if(a==='ckQX'){CKQ=[];return render()}
+ if(a==='foldF')return foldFatture();
+ if(a==='foldI')return foldImport();
+ if(a==='foldC')return foldCataloghi();
+ if(a==='foldScan')return foldScan();
+ if(a==='foldPick'){const M=MAC();if(M&&M.pick)M.pick().then(()=>foldScan());return}
+ if(a==='catImp'){const i=$('#catFile');if(i)i.click();return}
+ if(a==='fPrez'){filt.prez=!filt.prez;return render()}
  if(a==='efPick')return $('#fileArt').click();
  if(a==='efDel'){EF={foto:'',ar:0,img:null};return efShow()}
  if(a==='efRot'){EF.rot=(EF.rot+90)%360;return efDraw()}
@@ -1612,7 +1730,8 @@ document.addEventListener('change',async e=>{
  if(t.dataset.ef){EF[t.dataset.ef]=+t.value;clearTimeout(EF.t);EF.t=setTimeout(efDraw,60);const l=t.previousElementSibling;if(l)l.textContent=l.textContent.replace(/\d+%/,t.value+'%');return}
  if(t.dataset.ck){CK[t.dataset.ck]=t.value;if(t.dataset.ck==='forn'&&t.value)CK.fornNuovo='';return render()}
  if(t.dataset.cr!=null){const r=CK.righe[+t.dataset.cr],k=t.dataset.k;if(k==='on'||k==='agg')r[k]=t.checked;else if(k==='cod'){r.cod=t.value;const a=art(t.value);if(a)r.um=a.um}else r[k]=+t.value||0;return render()}
- if(t.id==='ckFile'){const f=t.files[0];t.value='';return ckFile(f)}
+ if(t.id==='ckFile'){const F=[...t.files];t.value='';return ckQueue(F)}
+ if(t.id==='catFile'){const f=t.files[0];t.value='';return catFile(f)}
  if(t.dataset.ar==='refSel'){AR.refSel=t.value;const r=REFS.find(x=>x[0]===t.value);if(r&&r[2])AR.ref=r[2];saveAR();return render()}
  if(t.dataset.r!=null){const r=B.righe[+t.dataset.r];if(t.dataset.k==='c'){r.c=+t.value;if(art(CATDEF[r.c]))r.a=CATDEF[r.c]}else r.a=t.value;saveB();return render()}
  if(t.dataset.j!=null){const c=job();const R=c.righe.map(x=>({...x}));const k=t.dataset.k;R[+t.dataset.j][k]=k==='descr'?t.value:+t.value||0;await save('commesse',{...c,righe:R});return render()}
@@ -1632,7 +1751,7 @@ function route(){view=(location.hash||'#home').slice(1)||'home';if(!VIEWS.some(v
 window.addEventListener('hashchange',route);
 ['dragover','dragenter'].forEach(ev=>document.addEventListener(ev,e=>{const d=e.target.closest&&e.target.closest('#drop');if(d){e.preventDefault();d.classList.add('over')}}));
 document.addEventListener('dragleave',e=>{const d=e.target.closest&&e.target.closest('#drop');if(d)d.classList.remove('over')});
-document.addEventListener('drop',e=>{const d=e.target.closest&&e.target.closest('#drop');if(d){e.preventDefault();d.classList.remove('over');ckFile(e.dataTransfer.files[0])}});
+document.addEventListener('drop',e=>{const d=e.target.closest&&e.target.closest('#drop');if(d){e.preventDefault();d.classList.remove('over');ckQueue(e.dataTransfer.files)}});
 window.addEventListener('scroll',()=>{const b=$('#totop');if(b)b.hidden=window.scrollY<500},{passive:true});
 /* barra in alto che si nasconde scendendo e ricompare risalendo */
 (()=>{let y0=scrollY,tk=false;addEventListener('scroll',()=>{if(tk)return;tk=true;requestAnimationFrame(()=>{const y=scrollY,d=y-y0;if(Math.abs(d)>6){document.body.classList.toggle('hdr-hide',d>0&&y>140);y0=y}tk=false})},{passive:true})})();
@@ -2101,6 +2220,9 @@ tr.click td{transition:background .25s}
 .opfr{display:flex;gap:8px}.opfr .opfoto{flex:1}.oprot{min-height:52px}.oprot[hidden]{display:none}
 .opmsg{margin:-4px 0 0;font-size:13px;color:var(--mute);min-height:1em}.opmsg:empty{display:none}.opmsg.err{color:var(--bad)}
 .opwalls,.opsale{display:flex;flex-wrap:wrap;gap:6px}
+.fold{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:0 0 18px}.fold p{margin:4px 0 0}
+.catimp{position:relative;display:flex;gap:12px;align-items:center;padding:12px 16px;border-radius:14px;background:var(--soft);margin:0 0 16px;overflow:hidden}.catimp span{color:var(--mute);font-size:14px}
+.catimp i{position:absolute;left:0;bottom:0;height:3px;background:#0071e3;transition:width .3s}
 .tiposeg{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:460px;margin:4px 0 22px}
 .tiposeg button{display:flex;align-items:center;gap:10px;padding:12px 16px;border:1px solid var(--line);border-radius:16px;background:var(--bg);color:var(--ink);font:inherit;font-size:15px;cursor:pointer;transition:transform .2s,box-shadow .2s}
 .tiposeg svg{width:34px;height:34px;flex:none;color:var(--mute)}

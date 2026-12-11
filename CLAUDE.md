@@ -14,6 +14,9 @@ Il titolare è Antonio, che scrive in italiano: rispondi sempre in italiano, in 
 | `docs/fb.js` | Archivio su Firebase (Firestore), accesso con nome utente, ruoli, vista «Accessi», catalogo senza prezzi |
 | `docs/firebase-config.js` | Configurazione pubblica del progetto Firebase |
 | `firestore.rules` | Regole di sicurezza da incollare in Firebase → Firestore → Regole |
+| `storage.rules` | Regole dei file (foto aste, fatture e cataloghi originali) da incollare in Firebase → Storage → Regole |
+| `preload.js` | Ponte dell'app Mac/PC verso la cartella dei documenti (di solito `~/Diaframe` con FATTURE, CATALOGHI, DIAFRAME-CATALOGHI, IMPORT) |
+| `strumenti/estrai_catalogo.py` | Ricava aste, misure e foto da un catalogo PDF (Incom, Salvadori) e prepara il file `.json` da importare in Diaframe |
 | `main.js`, `offline.html`, `package.json` | App Windows e Mac (Electron) |
 | `capacitor.config.json`, `android-src/` | App Android (Capacitor) |
 | `.github/workflows/` | `release.yml` costruisce le tre app; `mac.yml` solo il Mac |
@@ -26,6 +29,12 @@ Il titolare è Antonio, che scrive in italiano: rispondi sempre in italiano, in 
    - Poi esegui `python3 strumenti/costruisci_sito.py` e committa `docs/app/`: il sito e le app si aggiornano da soli.
 2. **Nuova versione delle app** (solo se cambiano icona, nome, menu, indirizzo): aumenta `version` in `package.json`, committa, e avvia il workflow «Nuova versione di Diaframe» (Actions → Run workflow). Gli installer finiscono nella release `v<versione>` con nomi fissi (`Diaframe-Setup.exe`, `Diaframe-mac.dmg`, `Diaframe-android.apk`), quindi i link `releases/latest/download/…` del sito restano validi.
 3. Se il Mac resta in coda, avvia «Solo app per Mac» indicando la versione.
+
+## Fatture e cataloghi
+
+- **Fatture dei fornitori**: «Carico merce» le legge da sola (XML, anteprima HTML della fattura elettronica, PDF con righe «codice descrizione quantità prezzo [sconto] importo»), anche più di una insieme. Il carico aumenta le giacenze, aggiorna i costi e dà il prezzo alle aste «da prezzare». L'originale va su Firebase Storage (`fatture/<fornitore>/…`) se Storage è attivo.
+- **Cataloghi**: `python3 strumenti/estrai_catalogo.py <pdf> incom|salvadori <uscita>` poi si impacchetta in `{formato:'diaframe-catalogo-1', fornitore, ditta, piva, catalogo, aste:[…foto in data URL]}` e si importa da «Articoli e aste» → «Importa catalogo», oppure si mette in `~/Diaframe/IMPORT` e l'app Mac lo propone da sola.
+- Le aste importate senza prezzo hanno `daPrezzare:true`; il codice del fornitore è in `codForn` (Incom: «I» + serie + finitura senza «/»). `ckFind` e `ckSerie` abbinano le righe delle fatture.
 
 ## Archivio e permessi
 
