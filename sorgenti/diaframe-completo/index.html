@@ -527,72 +527,168 @@ function vArticoli(){
  ${(()=>{const cnt={tutti:D.articoli.length};D.articoli.forEach(a=>{const s=sezOf(a);cnt[s]=(cnt[s]||0)+1});const T=[['tutti','Tutti'],...SEZ,...(cnt.altro?[['altro','Altro']]:[])];return `<nav class="shelf" aria-label="Sezioni">${T.map(([k,l])=>`<button class="shf ${sz===k?'on':''}" data-a="fSez" data-v="${k}" aria-pressed="${sz===k}"><svg viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${SEZI[k]}</svg><span>${l}</span><small>${cnt[k]||0}</small></button>`).join('')}</nav>`})()}
  ${empty()}${sz==='opere'?gallery(L):L.length?`<div class="tbl"><table class="stack"><thead><tr><th>Codice</th><th>Descrizione</th><th>UM</th><th class="num">Larg. mm</th><th class="num">Costo</th><th class="num">Listino 1</th><th class="num">Listino 2</th><th class="num">Giacenza</th><th>Fornitore</th></tr></thead><tbody>${L.map(a=>{const f=forn(a.forn);const lo=+a.giac<+a.min;return `<tr class="click" data-a="edit" data-c="articoli" data-id="${esc(a.id)}"><td data-l="Codice">${a.foto?thumb(a):`<span class="sw" style="background:${(TINTE[a.tinta]||TINTE[''])[0]}"></span>`}<b>${esc(a.cod)}</b></td><td data-l="Descrizione">${esc(a.des)}</td><td data-l="UM">${esc(a.um)}</td><td data-l="Larg. mm" class="num">${a.larg?nf(a.larg,0):''}</td><td data-l="Costo" class="num">${eur(a.costo)}</td><td data-l="Listino 1" class="num">${eur(a.pr1)}</td><td data-l="Listino 2" class="num">${eur(a.pr2)}</td><td data-l="Giacenza" class="num ${lo?'low':''}">${nf(a.giac,1)} <span class="mute">/ min ${nf(a.min,0)}</span></td><td data-l="Fornitore" class="mute">${esc(f?f.sigla||f.ditta:'')}</td></tr>`}).join('')}</tbody></table></div>`:`<div class="empty">Nessun articolo ${sz!=='tutti'?'in questa sezione':'trovato'}.${sz!=='tutti'?' Puoi assegnare la sezione dalla scheda di ogni articolo.':''}</div>`}`;
 }
-/* ---------- opere d'arte: scheda dedicata con anteprima nel museo ---------- */
-let OP=null;
+/* ---------- opere d'arte: scheda dedicata con ritaglio sulle misure e anteprima nel museo ---------- */
+let OP=null,VSALA=null,opBakeT=0;
 const PARETI=[['bianco','Bianco museo',['#e3ded5','#f1ede6','#e1dbd1'],0],['grigio','Grigio caldo',['#bdb7ad','#cfcac1','#b3ada2'],0],['salvia','Verde salvia',['#9eaa96','#b2bca9','#96a28d'],0],['bordeaux','Bordeaux',['#5e232b','#76313a','#561f27'],1],['notte','Blu notte',['#25324a','#33425c','#202b40'],1]];
+/* sale del museo: [chiave, nome, parete (alto, centro, basso), scura, pavimento (chiaro, scuro)] */
+const SALE=[
+ ['moderna','Galleria moderna',['#e7e5e0','#f4f3ef','#e0ded8'],0,['#d8bf98','#b0916a']],
+ ['classica','Museo classico',['#5c222a','#73303a','#511d25'],1,['#5a3a22','#36220f']],
+ ['buia','Sala buia',['#18181b','#222226','#141416'],1,['#262628','#0f0f10']],
+ ['salvia','Sala salvia',['#96a38e','#acb7a3','#8e9a86'],0,['#d4d1ca','#b0aca4']],
+ ['loft','Loft industriale',['#a6a39e','#bab7b1','#9e9b96'],0,['#5e5c58','#3c3b38']]];
+const PAR2SALA={bianco:'moderna',grigio:'loft',salvia:'salvia',bordeaux:'classica',notte:'buia'};
+function salaOf(a){return (a&&(a.operaSala||PAR2SALA[a.operaParete]))||'moderna'}
 const TECNICHE=['Olio su tela','Acrilico su tela','Tecnica mista','Acquerello','Pastello','Carboncino','Stampa fine art','Fotografia','Litografia','Serigrafia','Incisione','Scultura'];
 function opDims(a){const m=String(a.misure||'').match(/(\d+(?:[.,]\d+)?)\s*[x×X*]\s*(\d+(?:[.,]\d+)?)/);return{w:+a.operaW||(m?+m[1].replace(',','.'):0),h:+a.operaH||(m?+m[2].replace(',','.'):0)}}
 function opNextCod(){let n=0;D.articoli.forEach(a=>{const m=String(a.cod||'').match(/^OP-?(\d+)$/i);if(m)n=Math.max(n,+m[1])});return 'OP-'+String(n+1).padStart(3,'0')}
-function museo(o,big){const fw=+o.w||50,fh=+o.h||(o.ar?Math.round(fw/o.ar):70);const s=Math.min(4,560/fw,380/fh),bw=Math.min(420,150*s);const W=fw*s,H=fh*s,cx=440,cy=300;const fr=o.cornice==='none'?0:Math.max(8,Math.min(26,5*s));
- const x=cx-W/2,y=cy-H/2,X=x-fr,Y=y-fr,FW=W+2*fr,FH=H+2*fr;const fg={oro:['#f3d58a','#b8892f','#ecc96f','#7a5414'],nero:['#4a4a4c','#121214','#2c2c2e','#000'],legno:['#c99a6b','#7a4b26','#a8754a','#4a2b14'],bianco:['#ffffff','#d9d6d0','#f4f2ee','#b9b5ad'],argento:['#f2f3f5','#9ea2a8','#e1e3e6','#5b5e64']}[o.cornice]||['#f3d58a','#b8892f','#ecc96f','#7a5414'];
- const PW=(PARETI.find(p=>p[0]===o.parete)||PARETI[0]),pw=PW[2],dk=PW[3];
- const lx=Math.min(X+FW+34,800),ly=Math.max(y+H*.55,cy);const t=s=>esc(s||'');
- const lab=`<g transform="translate(${lx} ${ly})"><rect width="160" height="${o.prezzoLab?92:78}" rx="2" fill="#fbfaf7" stroke="#cfc9bf"/><text x="12" y="22" font-size="12.5" font-weight="700" fill="#1d1d1f">${t(cut(o.des||'Senza titolo',24))}</text><text x="12" y="40" font-size="11" fill="#3a3a3c">${t(cut(o.autore||'Autore',26))}${o.anno?', '+t(o.anno):''}</text><text x="12" y="56" font-size="10" fill="#6e6e73">${t(cut(o.tecnica||'',28))}</text><text x="12" y="70" font-size="10" fill="#6e6e73">${fw&&fh?nf(fw,0)+' × '+nf(fh,0)+' cm':''}</text>${o.prezzoLab?`<text x="12" y="86" font-size="10" font-weight="600" fill="#1d1d1f">${t(o.prezzoLab)}</text>`:''}</g>`;
- const img=o.foto?`<image href="${o.foto}" x="${x}" y="${y}" width="${W}" height="${H}" preserveAspectRatio="xMidYMid slice"/>`:`<rect x="${x}" y="${y}" width="${W}" height="${H}" fill="#efe9df"/><text x="${cx}" y="${cy}" text-anchor="middle" font-size="15" fill="#8e8a82">${big?'':'Scegli la foto dell’opera'}</text>`;
- return `<svg viewBox="0 0 1000 700" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Anteprima dell'opera esposta"><defs><linearGradient id="mw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${pw[0]}"/><stop offset=".55" stop-color="${pw[1]}"/><stop offset="1" stop-color="${pw[2]}"/></linearGradient><radialGradient id="ms" cx=".5" cy=".15" r=".75"><stop offset="0" stop-color="#fffaf0" stop-opacity="${dk?.45:.95}"/><stop offset=".55" stop-color="#fff6e6" stop-opacity="${dk?.14:.35}"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><linearGradient id="mf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a5a3c"/><stop offset="1" stop-color="#4b3422"/></linearGradient><linearGradient id="mfr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${fg[0]}"/><stop offset=".45" stop-color="${fg[1]}"/><stop offset=".7" stop-color="${fg[2]}"/><stop offset="1" stop-color="${fg[3]}"/></linearGradient><filter id="msh" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="9"/></filter><linearGradient id="mbeam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff8e8" stop-opacity="${dk?.3:.55}"/><stop offset="1" stop-color="#fff8e8" stop-opacity="0"/></linearGradient></defs>
- <rect width="1000" height="700" fill="url(#mw)"/><rect y="0" width="1000" height="26" fill="#2c2c2e"/><rect x="${cx-70}" y="26" width="140" height="6" rx="3" fill="#1c1c1e"/><path d="M${cx-8} 32h16l8 22h-32z" fill="#3a3a3c"/>
- <polygon points="${cx-16},54 ${cx+16},54 ${cx+W/2+120},${Math.min(600,y+H+160)} ${cx-W/2-120},${Math.min(600,y+H+160)}" fill="url(#mbeam)"/>
- <ellipse cx="${cx}" cy="${y+H*.35}" rx="${W/2+170}" ry="${H/2+170}" fill="url(#ms)"/>
- <rect x="0" y="600" width="1000" height="100" fill="url(#mf)"/><rect x="0" y="592" width="1000" height="10" fill="#f6f2ea"/>${[0,1,2,3,4,5,6,7].map(i=>`<line x1="${i*140-60}" y1="602" x2="${i*170-200}" y2="700" stroke="#3b2818" stroke-opacity=".35"/>`).join('')}
- <g opacity=".85"><rect x="${cx-bw/2}" y="${600-45*s/4-12}" width="${bw}" height="14" rx="3" fill="#1d1d1f"/><rect x="${cx-bw/2+12}" y="${600-45*s/4+2}" width="9" height="${45*s/4-2}" fill="#1d1d1f"/><rect x="${cx+bw/2-21}" y="${600-45*s/4+2}" width="9" height="${45*s/4-2}" fill="#1d1d1f"/></g>
- <rect x="${X+10}" y="${Y+16}" width="${FW}" height="${FH}" fill="#000" opacity="${dk?.55:.35}" filter="url(#msh)"/>
- ${fr?`<rect x="${X}" y="${Y}" width="${FW}" height="${FH}" fill="url(#mfr)"/><rect x="${x-2}" y="${y-2}" width="${W+4}" height="${H+4}" fill="#000" opacity=".25"/>`:''}
- ${img}${fr?`<rect x="${X+1}" y="${Y+1}" width="${FW-2}" height="${FH-2}" fill="none" stroke="#fff" stroke-opacity=".25"/>`:''}
- ${lab}</svg>`}
+const opNum=v=>+String(v==null?'':v).replace(',','.')||0;
+
+/* l'opera appesa nella sala scelta, in proporzione reale con la panca (45 cm) e il centro a 150 cm da terra */
+function museo(o,big){const fw=opNum(o.w)||50,fh=opNum(o.h)||(o.ar?Math.round(fw/o.ar):70);
+ const SA=SALE.find(x=>x[0]===o.sala)||SALE[0],k=SA[0],wc=SA[2],dk=SA[3],fl=SA[4];
+ const FL=600,s=Math.min(3,640/fw,520/(150+fh/2)),cx=430,W=fw*s,H=fh*s,cy=FL-150*s,x=cx-W/2,y=cy-H/2;
+ const fr=o.cornice==='none'?0:Math.max(6,Math.min(30,5*s)),X=x-fr,Y=y-fr,FW=W+2*fr,FH=H+2*fr;
+ const fg={oro:['#f3d58a','#b8892f','#ecc96f','#7a5414'],nero:['#4a4a4c','#121214','#2c2c2e','#000'],legno:['#c99a6b','#7a4b26','#a8754a','#4a2b14'],bianco:['#ffffff','#d9d6d0','#f4f2ee','#b9b5ad'],argento:['#f2f3f5','#9ea2a8','#e1e3e6','#5b5e64']}[o.cornice]||['#f3d58a','#b8892f','#ecc96f','#7a5414'];
+ const t=v=>esc(v||'');
+ /* cartellino */
+ const lx=Math.min(X+FW+Math.max(26,12*s),830),ly=Math.min(cy-10,FL-120);
+ const lab=`<g transform="translate(${lx} ${ly})"><rect width="150" height="${o.prezzoLab?92:78}" rx="2" fill="#fbfaf7" stroke="#cfc9bf"/><text x="11" y="22" font-size="12.5" font-weight="700" fill="#1d1d1f">${t(cut(o.des||'Senza titolo',22))}</text><text x="11" y="40" font-size="11" fill="#3a3a3c">${t(cut(o.autore||'Autore',20))}${o.anno?', '+t(o.anno):''}</text><text x="11" y="56" font-size="10" fill="#6e6e73">${t(cut(o.tecnica||'',26))}</text><text x="11" y="70" font-size="10" fill="#6e6e73">${fw&&fh?nf(fw,0)+' × '+nf(fh,0)+' cm':''}</text>${o.prezzoLab?`<text x="11" y="86" font-size="10" font-weight="600" fill="#1d1d1f">${t(o.prezzoLab)}</text>`:''}</g>`;
+ const img=o.foto?`<image href="${o.foto}" x="${x}" y="${y}" width="${W}" height="${H}" preserveAspectRatio="xMidYMid slice"/>`:`<rect x="${x}" y="${y}" width="${W}" height="${H}" fill="#efe9df"/><text x="${cx}" y="${cy+5}" text-anchor="middle" font-size="14" fill="#8e8a82">${big?'':'Scegli la foto'}</text>`;
+ /* panca: 120 × 45 cm */
+ const bw=120*s,bh=45*s,bx=cx-bw/2,by=FL+10-bh;
+ const bench={
+  moderna:`<rect x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="2" fill="#f7f6f3"/><rect x="${bx}" y="${by}" width="${bw}" height="${Math.max(3,bh*.12)}" fill="#fff"/><rect x="${bx}" y="${by+bh*.6}" width="${bw}" height="${bh*.4}" fill="#000" opacity=".06"/>`,
+  classica:`<rect x="${bx+6}" y="${by+bh*.42}" width="${6}" height="${bh*.58}" fill="#2a1a0e"/><rect x="${bx+bw-12}" y="${by+bh*.42}" width="6" height="${bh*.58}" fill="#2a1a0e"/><rect x="${bx}" y="${by+bh*.3}" width="${bw}" height="${bh*.16}" rx="3" fill="#3b2614"/><rect x="${bx-4}" y="${by}" width="${bw+8}" height="${bh*.34}" rx="${bh*.17}" fill="url(#m_vel)"/>`,
+  buia:`<rect x="${bx}" y="${by+bh*.2}" width="${bw}" height="${bh*.8}" fill="#0b0b0c"/><rect x="${bx}" y="${by+bh*.2}" width="${bw}" height="2" fill="#3a3a3e"/>`,
+  salvia:`<rect x="${bx+8}" y="${by+bh*.25}" width="5" height="${bh*.75}" fill="#6b4a2c"/><rect x="${bx+bw-13}" y="${by+bh*.25}" width="5" height="${bh*.75}" fill="#6b4a2c"/><rect x="${bx}" y="${by}" width="${bw}" height="${bh*.26}" rx="2" fill="#b98a5c"/><rect x="${bx}" y="${by}" width="${bw}" height="2" fill="#d8ad7e"/>`,
+  loft:`<path d="M${bx+10} ${by+bh*.22}V${FL+10}M${bx+bw-10} ${by+bh*.22}V${FL+10}" stroke="#151515" stroke-width="4"/><rect x="${bx}" y="${by}" width="${bw}" height="${bh*.24}" fill="#8a5e36"/><rect x="${bx}" y="${by}" width="${bw}" height="2" fill="#a97a4c"/>`}[k];
+ /* elementi della sala */
+ const lines=n=>Array.from({length:n},(_,i)=>i);
+ let room='';
+ if(k==='moderna')room=`<rect width="1000" height="22" fill="#fbfbf9"/><rect y="40" width="1000" height="3" fill="#2b2b2d"/>${[cx-300,cx,cx+300].map(px=>`<g transform="translate(${px} 43)"><rect x="-3" width="6" height="12" fill="#2b2b2d"/><rect x="-10" y="12" width="20" height="26" rx="4" fill="#1f1f21" transform="rotate(${px<cx?-18:px>cx?18:0} 0 12)"/></g>`).join('')}<rect y="${FL-8}" width="1000" height="10" fill="#fbfaf7"/>`;
+ if(k==='classica'){const wh=90*s,wy=FL-wh;room=`<rect width="1000" height="34" fill="#e9dfc9"/><rect y="34" width="1000" height="8" fill="#c9b58e"/><rect y="42" width="1000" height="3" fill="#000" opacity=".2"/><rect y="${wy}" width="1000" height="${wh}" fill="#3f1820"/><rect y="${wy}" width="1000" height="7" fill="#c9b58e"/>${lines(7).map(i=>`<rect x="${i*150-40+14}" y="${wy+18}" width="122" height="${Math.max(10,wh-40)}" fill="none" stroke="#000" stroke-opacity=".28" stroke-width="2"/><rect x="${i*150-40+16}" y="${wy+20}" width="118" height="${Math.max(8,wh-44)}" fill="none" stroke="#fff" stroke-opacity=".08"/>`).join('')}<rect y="${FL-14}" width="1000" height="16" fill="#2a160c"/>`}
+ if(k==='buia')room=`<rect width="1000" height="18" fill="#0c0c0d"/><g transform="translate(${cx} 18)"><rect x="-4" width="8" height="18" fill="#333"/><rect x="-13" y="16" width="26" height="30" rx="5" fill="#2a2a2d"/><ellipse cx="0" cy="46" rx="10" ry="3" fill="#fff8e1"/></g><rect y="${FL-6}" width="1000" height="8" fill="#0a0a0b"/>`;
+ if(k==='salvia')room=`<rect width="1000" height="26" fill="#f3f1ec"/><rect y="26" width="1000" height="5" fill="#dedad2"/>${[cx-260,cx+260].map(px=>`<g transform="translate(${px} 31)"><rect x="-2" width="4" height="10" fill="#555"/><rect x="-9" y="10" width="18" height="22" rx="4" fill="#f4f4f2" stroke="#bbb" transform="rotate(${px<cx?-20:20} 0 10)"/></g>`).join('')}<rect y="${FL-10}" width="1000" height="12" fill="#f3f1ec"/>`;
+ if(k==='loft')room=`${lines(7).map(i=>`<line x1="${i*160+60}" y1="0" x2="${i*160+60}" y2="${FL}" stroke="#000" stroke-opacity=".07"/>`).join('')}${lines(5).map(i=>`<line x1="0" y1="${i*125+90}" x2="1000" y2="${i*125+90}" stroke="#000" stroke-opacity=".06"/>`).join('')}${lines(7).flatMap(i=>lines(5).map(j=>`<circle cx="${i*160+140}" cy="${j*125+150}" r="3" fill="#000" opacity=".12"/>`)).join('')}<rect y="26" width="1000" height="5" fill="#1b1b1c"/>${[cx-220,cx+40,cx+300].map(px=>`<g transform="translate(${px} 31)"><rect x="-2" width="4" height="8" fill="#1b1b1c"/><path d="M-9 8h18l5 26h-28z" fill="#1b1b1c"/></g>`).join('')}`;
+ /* pavimento */
+ const floor=k==='moderna'||k==='classica'?lines(12).map(i=>`<line x1="${cx+(i-6)*90}" y1="${FL+2}" x2="${cx+(i-6)*230}" y2="700" stroke="#000" stroke-opacity="${k==='classica'?.3:.12}"/>`).join(''):k==='salvia'?lines(10).map(i=>`<line x1="${cx+(i-5)*120}" y1="${FL+2}" x2="${cx+(i-5)*300}" y2="700" stroke="#000" stroke-opacity=".1"/>`).join('')+`<line x1="0" y1="640" x2="1000" y2="640" stroke="#000" stroke-opacity=".08"/>`:'';
+ /* luce sull'opera */
+ const gl={moderna:[.85,.3],classica:[.55,.2],buia:[.75,.25],salvia:[.75,.28],loft:[.6,.22]}[k];
+ const beam=k==='buia'?`<polygon points="${cx-10},64 ${cx+10},64 ${cx+W/2+150},${FL+60} ${cx-W/2-150},${FL+60}" fill="url(#m_beam)"/><ellipse cx="${cx}" cy="${FL+40}" rx="${W/2+150}" ry="34" fill="#fff6dc" opacity=".12"/>`:k==='moderna'?`<polygon points="${cx-10},80 ${cx+10},80 ${cx+W/2+70},${FL} ${cx-W/2-70},${FL}" fill="url(#m_beam)" opacity=".5"/>`:'';
+ const lamp=k==='classica'&&fr?`<rect x="${cx-Math.min(FW*.35,80)}" y="${Y-30}" width="${Math.min(FW*.7,160)}" height="9" rx="4.5" fill="url(#m_br)"/><path d="M${cx} ${Y-21}v16" stroke="#8a6a2a" stroke-width="3"/><ellipse cx="${cx}" cy="${Y+FH*.25}" rx="${FW*.6}" ry="${FH*.45}" fill="#ffe7b0" opacity=".18"/>`:'';
+ return `<svg viewBox="0 0 1000 700" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Anteprima dell'opera esposta: ${esc(SA[1])}"><defs>
+ <linearGradient id="m_w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${wc[0]}"/><stop offset=".55" stop-color="${wc[1]}"/><stop offset="1" stop-color="${wc[2]}"/></linearGradient>
+ <linearGradient id="m_f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${fl[0]}"/><stop offset="1" stop-color="${fl[1]}"/></linearGradient>
+ <radialGradient id="m_s" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fffaf0" stop-opacity="${gl[0]}"/><stop offset=".6" stop-color="#fff6e6" stop-opacity="${gl[1]}"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+ <radialGradient id="m_v" cx=".45" cy=".45" r=".75"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="${dk?.55:.22}"/></radialGradient>
+ <linearGradient id="m_fr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${fg[0]}"/><stop offset=".45" stop-color="${fg[1]}"/><stop offset=".7" stop-color="${fg[2]}"/><stop offset="1" stop-color="${fg[3]}"/></linearGradient>
+ <linearGradient id="m_beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff8e8" stop-opacity="${k==='buia'?.32:.35}"/><stop offset="1" stop-color="#fff8e8" stop-opacity="0"/></linearGradient>
+ <linearGradient id="m_vel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f4a3a"/><stop offset="1" stop-color="#1b2c22"/></linearGradient>
+ <linearGradient id="m_br" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f1d690"/><stop offset="1" stop-color="#8a6a2a"/></linearGradient>
+ <filter id="m_sh" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="${dk?11:9}"/></filter></defs>
+ <rect width="1000" height="${FL}" fill="url(#m_w)"/>${room}
+ <rect y="${FL}" width="1000" height="${700-FL}" fill="url(#m_f)"/>${floor}
+ ${beam}<ellipse cx="${cx}" cy="${cy}" rx="${FW/2+(k==='buia'?90:170)}" ry="${FH/2+(k==='buia'?90:170)}" fill="url(#m_s)"/>
+ <ellipse cx="${cx}" cy="${FL+12}" rx="${bw*.62}" ry="10" fill="#000" opacity=".22" filter="url(#m_sh)"/>${bench}
+ <rect x="${X+8}" y="${Y+14}" width="${FW}" height="${FH}" fill="#000" opacity="${dk?.6:.35}" filter="url(#m_sh)"/>
+ ${fr?`<rect x="${X}" y="${Y}" width="${FW}" height="${FH}" fill="url(#m_fr)"/><rect x="${x-2}" y="${y-2}" width="${W+4}" height="${H+4}" fill="#000" opacity=".25"/>`:''}
+ ${img}${fr?`<rect x="${X+1}" y="${Y+1}" width="${FW-2}" height="${FH-2}" fill="none" stroke="#fff" stroke-opacity=".25"/>`:''}${lamp}
+ ${lab}<rect width="1000" height="700" fill="url(#m_v)" pointer-events="none"/></svg>`}
+
+function salaChips(sel,act,id){return `<div class="opsale" role="group" aria-label="Sala del museo">${SALE.map(([k,l,w,d,f])=>`<button type="button" data-a="${act}" data-v="${k}"${id?` data-id="${esc(id)}"`:''} class="${sel===k?'on':''}" title="${l}"><i style="background:linear-gradient(180deg,${w[1]} 0 62%,${f[0]} 62%)"></i><span>${l}</span></button>`).join('')}</div>`}
+
 function operaEdit(id){const a=id?D.articoli.find(x=>x.id===id):null;const d=a?opDims(a):{w:'',h:''};
- OP=a?{id:a.id,cod:a.cod,des:a.des||'',autore:a.autore||'',tecnica:a.tecnica||'',anno:a.anno||'',w:d.w||'',h:d.h||'',pr2:a.pr2||'',disp:+a.giac>0,foto:a.foto||'',cornice:a.operaCornice||'oro',parete:a.operaParete||'bianco',note:a.note||''}:{des:'',autore:'',tecnica:'',anno:'',w:'',h:'',pr2:'',disp:true,foto:'',cornice:'oro',parete:'bianco',note:''};
- if(OP.foto){const im=new Image();im.onload=()=>{if(OP&&im.width)OP.ar=im.width/im.height};im.src=OP.foto}
+ OP=a?{id:a.id,cod:a.cod,des:a.des||'',autore:a.autore||'',tecnica:a.tecnica||'',anno:a.anno||'',w:d.w||'',h:d.h||'',pr2:a.pr2||'',disp:+a.giac>0,foto:a.foto||'',cornice:a.operaCornice||'oro',sala:salaOf(a),cliente:a.operaCliente||'',note:a.note||''}:{des:'',autore:'',tecnica:'',anno:'',w:'',h:'',pr2:'',disp:true,foto:'',cornice:'oro',sala:'moderna',cliente:'',note:''};
+ OP.crop={z:1,cx:.5,cy:.5};OP._img=null;OP.cropping=false;OP.auto=false;
+ if(OP.foto){const im=new Image();im.onload=()=>{if(OP&&im.width&&!OP._img){OP._img=im;OP.ar=im.width/im.height;opFotoUI()}};im.src=OP.foto}
  const C=[['oro','Oro'],['nero','Nero'],['legno','Legno'],['bianco','Bianca'],['argento','Argento'],['none','Senza']];
+ const cl=D.clienti.slice().sort((p,q)=>(p.nome||'').localeCompare(q.nome||''));
  modal(`<div class="opm"><div class="opv" id="opv">${museo(OP)}</div><form id="opf" class="opform" autocomplete="off">
   <h2>${a?'Modifica opera':'Nuova opera'}</h2>
-  <div class="opfr"><button type="button" class="btn ${OP.foto?'':'pri'} opfoto" data-a="opFoto">${OP.foto?'Cambia la foto':'Scegli la foto dell’opera'}</button><button type="button" class="btn oprot" data-a="opRot" ${OP.foto?'':'hidden'} title="Ruota la foto di 90°" aria-label="Ruota la foto di 90°">↻ Ruota</button></div>
-  <p class="opmsg" id="opMsg" aria-live="polite">${OP.foto?'':'Puoi anche trascinare la foto sull’anteprima.'}</p>
+  <div class="opstep"><b>1</b><span>Foto</span></div>
+  <div class="opfr"><button type="button" class="btn ${OP.foto?'':'pri'} opfoto" data-a="opFoto">${OP.foto?'Cambia la foto':'Scegli la foto dell’opera'}</button><button type="button" class="btn opcropb" data-a="opCrop" ${OP.foto?'':'hidden'} title="Ritaglia e raddrizza la foto sulle misure">✂︎ Regola</button></div>
+  <p class="opmsg" id="opMsg" aria-live="polite">${OP.foto?'':'Puoi anche trascinare la foto sull’anteprima. Viene ridotta e adattata da sola.'}</p>
+  <div class="opstep"><b>2</b><span>Titolo e misure reali</span></div>
   <label class="f full"><span>Titolo</span><input id="opDes" value="${esc(OP.des)}" placeholder="es. Veduta di Matera" required></label>
+  <div class="g2"><label class="f"><span>Larghezza cm</span><input id="opW" type="number" min="1" step="0.5" inputmode="decimal" value="${esc(OP.w)}"></label><label class="f"><span>Altezza cm</span><input id="opH" type="number" min="1" step="0.5" inputmode="decimal" value="${esc(OP.h)}"></label></div>
+  <div class="opstep"><b>3</b><span>Come appare nel museo</span></div>
+  <div class="f full"><span>Sala</span>${salaChips(OP.sala,'opSala')}</div>
+  <div class="f full"><span>Cornice nell'anteprima</span><div class="seg2" role="group">${C.map(([k,l])=>`<button type="button" data-a="opCor" data-v="${k}" class="${OP.cornice===k?'on':''}">${l}</button>`).join('')}</div></div>
+  <div class="opstep"><b>4</b><span>Scheda dell’opera</span></div>
   <div class="g2"><label class="f"><span>Autore</span><input id="opAut" value="${esc(OP.autore)}" placeholder="es. G. Rossi"></label><label class="f"><span>Anno</span><input id="opAnno" value="${esc(OP.anno)}" inputmode="numeric" placeholder="es. 2024"></label></div>
   <label class="f full"><span>Tecnica</span><input id="opTec" value="${esc(OP.tecnica)}" list="opTecL" placeholder="es. Olio su tela"><datalist id="opTecL">${TECNICHE.map(x=>`<option value="${x}">`).join('')}</datalist></label>
-  <div class="g2"><label class="f"><span>Larghezza cm</span><input id="opW" type="number" min="1" step="0.5" inputmode="decimal" value="${esc(OP.w)}"></label><label class="f"><span>Altezza cm</span><input id="opH" type="number" min="1" step="0.5" inputmode="decimal" value="${esc(OP.h)}"></label></div>
-  <div class="f full"><span>Cornice nell'anteprima</span><div class="seg2" role="group">${C.map(([k,l])=>`<button type="button" data-a="opCor" data-v="${k}" class="${OP.cornice===k?'on':''}">${l}</button>`).join('')}</div></div>
-  <div class="f full"><span>Parete della sala</span><div class="opwalls" role="group" aria-label="Colore della parete">${PARETI.map(([k,l,c])=>`<button type="button" data-a="opPar" data-v="${k}" class="${OP.parete===k?'on':''}" title="${l}"><i style="background:linear-gradient(160deg,${c[1]},${c[2]})"></i><span>${l}</span></button>`).join('')}</div></div>
   <div class="g2"><label class="f"><span>Prezzo €</span><input id="opPr" type="number" min="0" step="1" inputmode="decimal" value="${esc(OP.pr2)}"></label><div class="f"><span>Stato</span><div class="seg2" role="group"><button type="button" data-a="opDisp" data-v="1" class="${OP.disp?'on':''}">Disponibile</button><button type="button" data-a="opDisp" data-v="0" class="${OP.disp?'':'on'}">Venduta</button></div></div></div>
+  <label class="f full"><span>Cliente · se l’opera è di un cliente</span><select id="opCli"><option value="">Nessuno · opera della galleria</option>${opts(cl.map(x=>[x.id,x.nome]),OP.cliente)}</select></label>
   <label class="f full"><span>Note</span><textarea id="opNote" rows="2">${esc(OP.note)}</textarea></label>
-  <div class="tools opbtn">${a?'<button type="button" class="btn del" data-a="opDel">Elimina</button>':''}<span style="flex:1"></span><button type="button" class="btn" data-a="close">Annulla</button><button class="btn pri">Salva l’opera</button></div>
+  <div class="tools opbtn">${a?'<button type="button" class="btn del" data-a="opDel">Elimina</button>':''}<span style="flex:1"></span><button type="button" class="btn" data-a="close">Annulla</button><button class="btn pri opsave">Salva l’opera</button></div>
  </form></div>`,true);document.getElementById('sheet').classList.add('opsheet')}
-function operaView(id){const a=D.articoli.find(x=>x.id===id);if(!a)return;const d=opDims(a);
- modal(`<div class="opshow">${museo({des:a.des,autore:a.autore,tecnica:a.tecnica,anno:a.anno,w:d.w,h:d.h,foto:a.foto,cornice:a.operaCornice||'oro',parete:a.operaParete||'bianco'},true)}</div><div class="tools" style="justify-content:space-between;margin-top:14px"><div><b>${esc(a.des||'')}</b><div class="mute">${esc([a.autore,a.tecnica,d.w&&d.h?nf(d.w,0)+' × '+nf(d.h,0)+' cm':''].filter(Boolean).join(' · '))}</div></div><button class="btn" data-a="close">Chiudi</button></div>`,true);document.getElementById('sheet').classList.add('opsheet')}
+
+function operaView(id){const a=D.articoli.find(x=>x.id===id);if(!a)return;const d=opDims(a);const sala=VSALA||salaOf(a);
+ modal(`<div class="opshow" id="opshow">${museo({des:a.des,autore:a.autore,tecnica:a.tecnica,anno:a.anno,w:d.w,h:d.h,foto:a.foto,cornice:a.operaCornice||'oro',sala},true)}</div>${salaChips(sala,'opViewSala',a.id)}<div class="tools" style="justify-content:space-between;margin-top:14px"><div><b>${esc(a.des||'')}</b><div class="mute">${esc([a.autore,a.tecnica,d.w&&d.h?nf(d.w,0)+' × '+nf(d.h,0)+' cm':''].filter(Boolean).join(' · '))}</div></div><button class="btn" data-a="close">Chiudi</button></div>`,true);document.getElementById('sheet').classList.add('opsheet')}
+
 document.addEventListener('submit',e=>{if(e.target.id==='opf'){e.preventDefault();e.stopImmediatePropagation();opSave()}},true);
-document.addEventListener('input',e=>{if(e.target.closest&&e.target.closest('#opf')){opRead();opRefresh()}});
+document.addEventListener('input',e=>{if(e.target.id==='opZ'&&OP){OP.crop.z=+e.target.value;return opCropDraw()}
+ if(e.target.closest&&e.target.closest('#opf')){if(e.target.id==='opW'||e.target.id==='opH'){OP.auto=false}opRead();
+  if(OP.cropping)return opCropDraw();
+  opRefresh();if(OP._img&&(e.target.id==='opW'||e.target.id==='opH')){clearTimeout(opBakeT);opBakeT=setTimeout(()=>{if(OP&&OP._img&&!OP.cropping){opBake();opRefresh()}},350)}}});
 ['dragover','dragenter'].forEach(ev=>document.addEventListener(ev,e=>{const d=e.target.closest&&e.target.closest('#opv');if(d){e.preventDefault();d.classList.add('over')}}));
 document.addEventListener('dragleave',e=>{const d=e.target.closest&&e.target.closest('#opv');if(d)d.classList.remove('over')});
 document.addEventListener('drop',e=>{const d=e.target.closest&&e.target.closest('#opv');if(d){e.preventDefault();d.classList.remove('over');opFile(e.dataTransfer.files[0])}});
-function opRefresh(){const v=$('#opv');if(v)v.innerHTML=museo(OP)}
-function opRead(){const g=i=>{const e=document.getElementById(i);return e?e.value:''};Object.assign(OP,{des:g('opDes'),autore:g('opAut'),anno:g('opAnno'),tecnica:g('opTec'),w:g('opW'),h:g('opH'),pr2:g('opPr'),note:g('opNote')})}
+addEventListener('resize',()=>{if(OP&&OP.cropping)opCropDraw()});
+function opRefresh(){const v=$('#opv');if(v&&!OP.cropping)v.innerHTML=museo(OP)}
+function opRead(){const g=i=>{const e=document.getElementById(i);return e?e.value:''};Object.assign(OP,{des:g('opDes'),autore:g('opAut'),anno:g('opAnno'),tecnica:g('opTec'),w:g('opW'),h:g('opH'),pr2:g('opPr'),cliente:g('opCli'),note:g('opNote')})}
 function opMsg(t,err){const e=$('#opMsg');if(e){e.textContent=t;e.classList.toggle('err',!!err)}if(err)toast(t)}
+
+/* carica la foto: la riduce subito (max 2400 px) e apre il ritaglio sulle misure */
 async function opFile(f){if(!f||!OP)return;const heic=/hei[cf]/i.test((f.type||'')+' '+(f.name||''));
  if(!/^image\//.test(f.type||'')&&!/\.(jpe?g|png|webp|gif|heic|heif|bmp|tiff?)$/i.test(f.name||''))return opMsg('Questo file non è una foto: scegli un’immagine JPG o PNG.',1);
- opMsg('Preparo la foto…');let im=null;try{im=await createImageBitmap(f)}catch(e){im=null}
- if(!im)im=await new Promise(ok=>{const u=URL.createObjectURL(f),x=new Image();x.onload=()=>ok(x);x.onerror=()=>ok(null);x.src=u});
+ opMsg('Preparo la foto…');let im=null;try{im=await createImageBitmap(f,{imageOrientation:'from-image'})}catch(e){try{im=await createImageBitmap(f)}catch(e2){im=null}}
+ if(!im){const u=URL.createObjectURL(f);im=await new Promise(ok=>{const x=new Image();x.onload=()=>ok(x);x.onerror=()=>ok(null);x.src=u})}
  if(!im||!im.width)return opMsg(heic?'Le foto HEIC dell’iPhone non si aprono qui. Sull’iPhone vai in Impostazioni › Fotocamera › Formati e scegli «Più compatibile», oppure manda la foto come JPG.':'Questa immagine non si apre: prova con una foto JPG o PNG.',1);
- let M=1600,q=.85,data='';for(let k=0;k<12;k++){const sc=Math.min(1,M/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);data=c.toDataURL('image/jpeg',q);if(data.length<600000)break;if(q>.6)q-=.08;else M=Math.round(M*.82)}
- opRead();OP.foto=data;OP.ar=im.width/im.height;if(!+OP.w&&!+OP.h){OP.w=50;OP.h=Math.round(50/OP.ar)}else if(+OP.w&&!+OP.h)OP.h=Math.round(+OP.w/OP.ar);else if(!+OP.w&&+OP.h)OP.w=Math.round(+OP.h*OP.ar);
- opFotoUI();opRefresh();opMsg('Foto pronta. Se è girata, premi «Ruota».')}
-function opFotoUI(){const W=document.getElementById('opW'),H=document.getElementById('opH');if(W)W.value=OP.w;if(H)H.value=OP.h;const b=document.querySelector('.opfoto');if(b){b.textContent=OP.foto?'Cambia la foto':'Scegli la foto dell’opera';b.classList.toggle('pri',!OP.foto)}const r=document.querySelector('.oprot');if(r)r.hidden=!OP.foto}
-function opRot(){if(!OP||!OP.foto)return;opRead();const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=im.height;c.height=im.width;const g=c.getContext('2d');g.translate(c.width/2,c.height/2);g.rotate(Math.PI/2);g.drawImage(im,-im.width/2,-im.height/2);OP.foto=c.toDataURL('image/jpeg',.86);OP.ar=c.width/c.height;if(+OP.w&&+OP.h){const t=OP.w;OP.w=OP.h;OP.h=t}opFotoUI();opRefresh()};im.src=OP.foto}
-async function opSave(){opRead();if(!OP.des.trim())return toast('Scrivi il titolo dell’opera');const a=OP.id?D.articoli.find(x=>x.id===OP.id):null;const w=+String(OP.w).replace(',','.')||0,h=+String(OP.h).replace(',','.')||0,pr=+String(OP.pr2).replace(',','.')||0;
- const o={...(a||{}),id:OP.id||uid('a'),cod:OP.cod||opNextCod(),des:OP.des.trim(),autore:OP.autore.trim(),tecnica:OP.tecnica.trim(),anno:OP.anno.trim(),misure:w&&h?nf(w,0)+'×'+nf(h,0)+' cm':'',operaW:w,operaH:h,operaCornice:OP.cornice,operaParete:OP.parete||'bianco',um:'pz',sez:'opere',giac:OP.disp?1:0,pr2:pr,pr1:a&&+a.pr1?a.pr1:pr,costo:a?+a.costo||0:0,iva:a?a.iva:S.iva,foto:OP.foto||'',note:OP.note,larg:0};
- delete o.fotoAR;const b=document.querySelector('#opf .btn.pri:not(.opfoto)'),bt=b?b.textContent:'';if(b){b.disabled=true;b.textContent='Salvataggio…'}
+ const sc=Math.min(1,2400/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*sc));c.height=Math.max(1,Math.round(im.height*sc));const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.imageSmoothingQuality='high';g.drawImage(im,0,0,c.width,c.height);if(im.close)try{im.close()}catch(e){}
+ opRead();OP._img=c;OP.ar=c.width/c.height;OP.crop={z:1,cx:.5,cy:.5};
+ if(!opNum(OP.w)&&!opNum(OP.h)){OP.w=50;OP.h=Math.round(50/OP.ar*2)/2;OP.auto=true}else if(opNum(OP.w)&&!opNum(OP.h))OP.h=Math.round(opNum(OP.w)/OP.ar*2)/2;else if(!opNum(OP.w)&&opNum(OP.h))OP.w=Math.round(opNum(OP.h)*OP.ar*2)/2;
+ opBake();opFotoUI();opCropOpen()}
+
+/* il riquadro di ritaglio ha sempre le proporzioni delle misure scritte */
+function opRatio(){const w=opNum(OP.w),h=opNum(OP.h);return w>0&&h>0?w/h:(OP._img?OP._img.width/OP._img.height:1)}
+function opRect(){const im=OP._img,iw=im.width,ih=im.height,r=opRatio(),C=OP.crop;C.z=Math.max(1,Math.min(6,C.z||1));let cw,ch;if(iw/ih>r){ch=ih;cw=ih*r}else{cw=iw;ch=iw/r}cw/=C.z;ch/=C.z;
+ let sx=Math.max(0,Math.min(iw-cw,C.cx*iw-cw/2)),sy=Math.max(0,Math.min(ih-ch,C.cy*ih-ch/2));C.cx=(sx+cw/2)/iw;C.cy=(sy+ch/2)/ih;return{sx,sy,cw,ch,iw,ih}}
+function opBake(){if(!OP||!OP._img)return;const R=opRect();let M=1400,q=.86,data='';
+ for(let k=0;k<12;k++){const sc=Math.min(1,M/Math.max(R.cw,R.ch)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(R.cw*sc));c.height=Math.max(1,Math.round(R.ch*sc));const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.imageSmoothingQuality='high';g.drawImage(OP._img,R.sx,R.sy,R.cw,R.ch,0,0,c.width,c.height);data=c.toDataURL('image/jpeg',q);if(data.length<450000)break;if(q>.62)q-=.08;else M=Math.round(M*.82)}
+ OP.foto=data;OP.ar=R.cw/R.ch}
+function opCropOpen(){if(!OP||!OP._img)return;opRead();OP.cropping=true;const v=$('#opv');if(!v)return;v.classList.add('crop');
+ v.innerHTML=`<canvas id="opc" aria-label="Ritaglio della foto: trascina per spostarla"></canvas><div class="opchint">Trascina per centrare · il riquadro segue le misure</div>
+ <div class="opcbar"><label class="opz"><span>Zoom</span><input id="opZ" type="range" min="1" max="6" step="0.01" value="${OP.crop.z}"></label><button type="button" data-a="opCropRot" title="Ruota di 90°">↻ Ruota</button><button type="button" data-a="opCropFit" title="Misure uguali alle proporzioni della foto, senza tagliare">Foto intera</button><button type="button" class="ok" data-a="opCropOk">Fatto</button></div>`;
+ opMsg('Regola la foto: il riquadro chiaro è quello che resta. Premi «Fatto» per vederla nel museo.');opCropDraw()}
+function opCropDraw(){const c=$('#opc');if(!c||!OP||!OP._img)return;const dpr=Math.min(2,devicePixelRatio||1),Wd=c.clientWidth,Hd=c.clientHeight;if(!Wd||!Hd)return;
+ c.width=Math.round(Wd*dpr);c.height=Math.round(Hd*dpr);const g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);
+ const r=opRatio(),R=opRect();let fw=Wd*.84,fh=fw/r;if(fh>Hd*.8){fh=Hd*.8;fw=fh*r}const fx=(Wd-fw)/2,fy=(Hd-fh)/2,k=fw/R.cw;OP._k=k;
+ g.fillStyle='#1c1c1e';g.fillRect(0,0,Wd,Hd);g.imageSmoothingQuality='high';g.drawImage(OP._img,fx-R.sx*k,fy-R.sy*k,R.iw*k,R.ih*k);
+ g.fillStyle='rgba(18,18,20,.72)';g.beginPath();g.rect(0,0,Wd,Hd);g.rect(fx,fy,fw,fh);g.fill('evenodd');
+ g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=1;g.beginPath();for(let i=1;i<3;i++){g.moveTo(fx+fw*i/3,fy);g.lineTo(fx+fw*i/3,fy+fh);g.moveTo(fx,fy+fh*i/3);g.lineTo(fx+fw,fy+fh*i/3)}g.stroke();
+ g.strokeStyle='#fff';g.lineWidth=2;g.strokeRect(fx,fy,fw,fh);g.fillStyle='#fff';[[fx,fy,1,1],[fx+fw,fy,-1,1],[fx,fy+fh,1,-1],[fx+fw,fy+fh,-1,-1]].forEach(([px,py,sx,sy])=>{g.fillRect(px-(sx<0?4:0),py-(sy<0?22:0),4,22);g.fillRect(px-(sx<0?22:0),py-(sy<0?4:0),22,4)});
+ const w=opNum(OP.w),h=opNum(OP.h);if(w&&h){const t=nf(w,0)+' × '+nf(h,0)+' cm';g.font='600 13px -apple-system,system-ui,sans-serif';const tw=g.measureText(t).width+18;g.fillStyle='rgba(0,0,0,.6)';g.fillRect(fx+fw/2-tw/2,fy+fh-30,tw,22);g.fillStyle='#fff';g.textAlign='center';g.fillText(t,fx+fw/2,fy+fh-14)}
+ const z=$('#opZ');if(z&&+z.value!==OP.crop.z)z.value=OP.crop.z}
+function opCropOk(){if(!OP)return;opRead();opBake();OP.cropping=false;const v=$('#opv');if(v){v.classList.remove('crop');v.innerHTML=museo(OP)}opFotoUI();opMsg('Foto pronta. Con «Regola» puoi cambiare il ritaglio quando vuoi.')}
+function opCropRot(){if(!OP||!OP._img)return;const im=OP._img,c=document.createElement('canvas');c.width=im.height;c.height=im.width;const g=c.getContext('2d');g.translate(c.width/2,c.height/2);g.rotate(Math.PI/2);g.drawImage(im,-im.width/2,-im.height/2);OP._img=c;OP.ar=c.width/c.height;OP.crop={z:1,cx:.5,cy:.5};
+ if(OP.auto){OP.h=Math.round(opNum(OP.w)/OP.ar*2)/2}opFotoUI();opCropDraw()}
+function opCropFit(){if(!OP||!OP._img)return;opRead();const ar=OP._img.width/OP._img.height,w=opNum(OP.w)||50;OP.w=w;OP.h=Math.round(w/ar*2)/2;OP.crop={z:1,cx:.5,cy:.5};opFotoUI();opCropDraw();opMsg('Misure adattate alla foto intera: '+nf(OP.w,0)+' × '+nf(OP.h,0)+' cm. Correggile se servono.')}
+/* trascinare e pizzicare sul ritaglio */
+{const P=new Map();let d0=0,z0=1;
+ document.addEventListener('pointerdown',e=>{if(e.target.id!=='opc'||!OP||!OP._img)return;e.preventDefault();e.target.setPointerCapture(e.pointerId);P.set(e.pointerId,{x:e.clientX,y:e.clientY});if(P.size===2){const[a,b]=[...P.values()];d0=Math.hypot(a.x-b.x,a.y-b.y);z0=OP.crop.z}});
+ document.addEventListener('pointermove',e=>{if(!P.has(e.pointerId)||!OP||!OP._img)return;const p=P.get(e.pointerId),dx=e.clientX-p.x,dy=e.clientY-p.y;P.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(P.size===1){const k=OP._k||1;OP.crop.cx-=dx/k/OP._img.width;OP.crop.cy-=dy/k/OP._img.height}else if(P.size===2&&d0){const[a,b]=[...P.values()];OP.crop.z=z0*Math.hypot(a.x-b.x,a.y-b.y)/d0}opCropDraw()});
+ const up=e=>{P.delete(e.pointerId);if(P.size<2)d0=0};document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up);
+ document.addEventListener('wheel',e=>{if(e.target.id!=='opc'||!OP||!OP._img)return;e.preventDefault();OP.crop.z*=Math.exp(-e.deltaY*.0015);opCropDraw()},{passive:false})}
+function opFotoUI(){const W=document.getElementById('opW'),H=document.getElementById('opH');if(W)W.value=OP.w;if(H)H.value=OP.h;const b=document.querySelector('.opfoto');if(b){b.textContent=OP.foto?'Cambia la foto':'Scegli la foto dell’opera';b.classList.toggle('pri',!OP.foto)}const r=document.querySelector('.opcropb');if(r)r.hidden=!OP.foto}
+async function opSave(){opRead();if(OP.cropping)opCropOk();if(!OP.des.trim())return toast('Scrivi il titolo dell’opera');const a=OP.id?D.articoli.find(x=>x.id===OP.id):null;const w=opNum(OP.w),h=opNum(OP.h),pr=opNum(OP.pr2);
+ const o={...(a||{}),id:OP.id||uid('a'),cod:OP.cod||opNextCod(),des:OP.des.trim(),autore:OP.autore.trim(),tecnica:OP.tecnica.trim(),anno:OP.anno.trim(),misure:w&&h?nf(w,0)+'×'+nf(h,0)+' cm':'',operaW:w,operaH:h,operaCornice:OP.cornice,operaSala:OP.sala||'moderna',operaCliente:OP.cliente||'',um:'pz',sez:'opere',giac:OP.disp?1:0,pr2:pr,pr1:a&&+a.pr1?a.pr1:pr,costo:a?+a.costo||0:0,iva:a?a.iva:S.iva,foto:OP.foto||'',note:OP.note,larg:0};
+ delete o.fotoAR;delete o.operaParete;const b=document.querySelector('#opf .opsave'),bt=b?b.textContent:'';if(b){b.disabled=true;b.textContent='Salvataggio…'}
  const ok=await save('articoli',o);if(b){b.disabled=false;b.textContent=bt}
  if(ok===false){if(a){const i=D.articoli.findIndex(x=>x.id===a.id);if(i>=0)D.articoli[i]=a}else D.articoli=D.articoli.filter(x=>x.id!==o.id);return opMsg('L’opera non è stata salvata: controlla la connessione e premi di nuovo «Salva l’opera». Quello che hai scritto resta qui.',1)}
- close();toast(a?'Opera aggiornata':'«'+o.des+'» è in galleria');render()}
+ close();OP=null;toast(a?'Opera aggiornata':'«'+o.des+'» è in galleria');render()}
 function gallery(L){
  if(!L.length)return `<div class="empty">La galleria è vuota.${window.GUEST?'':' Con «Aggiungi un\'opera» la carichi in un attimo: foto, titolo, autore e prezzo.'}</div>`;
  return `<div class="gal">${L.map(a=>{const sold=+a.giac<=0;return `<article class="gcard" data-a="opera" data-id="${esc(a.id)}" tabindex="0"><div class="gimg">${a.foto?`<img src="${esc(a.foto)}" alt="${esc(a.des)}" loading="lazy">`:`<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true">${SEZI.opere}</svg>`}${sold?'<span class="gsold">Venduta</span>':''}</div><div class="gtx"><h3>${esc(a.des||a.cod)}</h3>${a.autore?`<p class="gaut">${esc(a.autore)}</p>`:''}<p class="mute">${[a.tecnica,a.misure].filter(Boolean).map(esc).join(' · ')||esc(a.cod)}</p><p class="gpr">${+a.pr2?eur(a.pr2):'Prezzo su richiesta'}</p></div></article>`}).join('')}</div>`}
@@ -857,7 +953,7 @@ function calBox(c){if(!c.consegna)return `<div class="calb"><p class="mute" styl
  <div class="tools">${c.cal?`<button class="btn sm" data-a="calPush">Aggiorna</button><button class="btn sm ghost" data-a="calDel">Togli</button>`:`<button class="btn sm pri" data-a="calPush">Aggiungi a Google Calendar</button>`}<button class="btn sm" data-a="calIcs">File .ics · Apple, Outlook</button></div></div>`}
 /* ---------- esportazione per il sito (senza prezzi) ---------- */
 async function inlineFoto(u){if(!u||/^data:/.test(u))return u||'';try{const b=await (await fetch(u)).blob();return await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)})}catch(e){return ''}}
-async function expSito(){toast('Preparo il catalogo…');const K=['id','cod','des','um','larg','tinta','stile','essenza','sez','autore','tecnica','misure','nuovo','fotoAR'];const A=[];
+async function expSito(){toast('Preparo il catalogo…');const K=['id','cod','des','um','larg','tinta','stile','essenza','sez','autore','tecnica','misure','nuovo','fotoAR','anno','operaW','operaH','operaCornice','operaSala','operaParete'];const A=[];
  for(const a of D.articoli){const o={};K.forEach(k=>{if(a[k]!=null&&a[k]!=='')o[k]=a[k]});o.sez=sezOf(a);if(o.sez==='opere')o.giac=+a.giac>0?1:0;if(a.foto)o.foto=await inlineFoto(a.foto);A.push(o)}
  const St={};['nome','indirizzo','cap','citta','prov','tel','email','pass','sfrido','areaMin','soggetti'].forEach(k=>{if(S[k]!=null)St[k]=S[k]});
  const data=JSON.stringify({diaframeSito:1,esportato:new Date().toISOString(),articoli:A,S:St});
@@ -1106,8 +1202,12 @@ document.addEventListener('click',async e=>{
  if(a==='newOpera')return operaEdit();
  if(a==='opera'){const id=t.dataset.id;return window.GUEST?operaView(id):operaEdit(id)}
  if(a==='opFoto'){const i=document.createElement('input');i.type='file';i.accept='image/*,.heic,.heif';i.onchange=()=>opFile(i.files[0]);i.click();return}
- if(a==='opRot')return opRot();
- if(a==='opPar'){opRead();OP.parete=t.dataset.v;t.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===t));return opRefresh()}
+ if(a==='opCrop')return opCropOpen();
+ if(a==='opCropOk')return opCropOk();
+ if(a==='opCropRot')return opCropRot();
+ if(a==='opCropFit')return opCropFit();
+ if(a==='opSala'){opRead();OP.sala=t.dataset.v;t.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===t));return opRefresh()}
+ if(a==='opViewSala'){VSALA=t.dataset.v;const x=D.articoli.find(y=>y.id===t.dataset.id);if(!x)return;const d=opDims(x);t.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===t));const s=$('#opshow');if(s)s.innerHTML=museo({des:x.des,autore:x.autore,tecnica:x.tecnica,anno:x.anno,w:d.w,h:d.h,foto:x.foto,cornice:x.operaCornice||'oro',sala:VSALA},true);return}
  if(a==='opCor'){opRead();OP.cornice=t.dataset.v;t.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===t));return opRefresh()}
  if(a==='opDisp'){opRead();OP.disp=t.dataset.v==='1';t.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===t));return}
  if(a==='opDel'){const id=OP&&OP.id;if(!id)return;return ask('Eliminare questa opera dalla galleria?',async()=>{await del('articoli',id);close();toast('Opera eliminata');render()})}
@@ -1660,7 +1760,7 @@ tr.click td{transition:background .25s}
 /* ===== scheda opera d'arte con anteprima nel museo ===== */
 .sheet.opsheet{width:min(1180px,100%);padding:0;overflow:hidden;max-height:calc(100vh - 40px);overflow-y:auto}
 .opm{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(320px,.9fr)}
-.opv{background:#e9e4dc;position:relative;align-self:stretch;min-height:480px;overflow:hidden}
+.opv{background:#e9e4dc;position:sticky;top:0;align-self:start;height:calc(100vh - 40px);max-height:900px;min-height:420px;overflow:hidden}
 .opv svg{position:absolute;inset:0;display:block;width:100%;height:100%}.opshow svg{display:block;width:100%;height:auto}
 .opform{padding:26px 26px 22px;display:flex;flex-direction:column;gap:12px}
 .opform h2{font-size:26px;margin:0}
@@ -1672,13 +1772,30 @@ tr.click td{transition:background .25s}
 .opshow{border-radius:16px;overflow:hidden}
 .opfr{display:flex;gap:8px}.opfr .opfoto{flex:1}.oprot{min-height:52px}.oprot[hidden]{display:none}
 .opmsg{margin:-4px 0 0;font-size:13px;color:var(--mute);min-height:1em}.opmsg:empty{display:none}.opmsg.err{color:var(--bad)}
-.opwalls{display:flex;flex-wrap:wrap;gap:6px}
+.opwalls,.opsale{display:flex;flex-wrap:wrap;gap:6px}
+.opsale button{display:flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:980px;padding:5px 12px 5px 5px;font:inherit;font-size:13px;cursor:pointer;min-height:36px}
+.opsale i{width:26px;height:26px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)}
+.opsale button.on{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue)}
+.opshow+.opsale{margin-top:12px;justify-content:center}
+.opstep{display:flex;align-items:center;gap:8px;margin:8px 0 -2px;font-size:13px;font-weight:600;color:var(--ink)}
+.opstep b{width:22px;height:22px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;font-size:12px}
+.opcropb{min-height:52px}.opcropb[hidden]{display:none}
+.opv.crop{background:#1c1c1e;touch-action:none}
+.opv.crop canvas{position:absolute;left:0;top:0;width:100%;height:calc(100% - 62px);display:block;cursor:grab;touch-action:none}
+.opv.crop canvas:active{cursor:grabbing}
+.opchint{position:absolute;left:0;right:0;top:10px;text-align:center;color:#d1d1d6;font-size:12.5px;pointer-events:none;text-shadow:0 1px 3px #000}
+.opcbar{position:absolute;left:0;right:0;bottom:0;height:62px;display:flex;align-items:center;gap:8px;padding:0 12px;background:#111113;color:#f5f5f7}
+.opcbar .opz{display:flex;align-items:center;gap:8px;flex:1;min-width:0;font-size:12.5px;color:#a1a1a6}
+.opcbar .opz input{flex:1;min-width:60px;accent-color:#0a84ff}
+.opcbar button{border:0;border-radius:980px;padding:9px 14px;font:inherit;font-size:13px;background:#2c2c2e;color:#f5f5f7;cursor:pointer;white-space:nowrap}
+.opcbar button.ok{background:#0071e3;font-weight:600}
+@media(max-width:860px){.opv.crop{aspect-ratio:auto;height:min(62vh,460px)}.opcbar{gap:6px;padding:0 8px}.opcbar button{padding:8px 10px}.opcbar .opz span{display:none}}
 .opwalls button{display:flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:980px;padding:5px 12px 5px 5px;font:inherit;font-size:13px;cursor:pointer;min-height:36px}
 .opwalls i{width:24px;height:24px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)}
 .opwalls button.on{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue)}
 .opv.over{outline:3px dashed var(--blue);outline-offset:-10px}
 .sheet.opsheet:has(.opshow){padding:18px}
-@media(max-width:860px){.opm{grid-template-columns:1fr}.opv{position:sticky;top:0;z-index:2;min-height:0;aspect-ratio:10/7;box-shadow:0 6px 16px rgba(0,0,0,.15)}.sheet.opsheet{max-height:calc(100vh - 20px)}.opform{padding:18px}}
+@media(max-width:860px){.opm{grid-template-columns:1fr}.opv{position:sticky;top:0;z-index:2;min-height:0;height:auto;max-height:none;aspect-ratio:10/7;box-shadow:0 6px 16px rgba(0,0,0,.15)}.sheet.opsheet{max-height:calc(100vh - 20px)}.opform{padding:18px}}
 </style>
 </body>
 </html>
