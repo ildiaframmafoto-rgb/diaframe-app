@@ -1248,7 +1248,10 @@ let CKQ=[],CKF=null,FOLD=null,CATIMP=null;
 const ckNorm=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
 /* trova il nostro articolo dal codice del fornitore: uguale, oppure senza la «I» iniziale delle fatture Incom */
 function ckFind(cod){const n=ckNorm(cod);if(!n)return null;const n2=n.replace(/^I(?=\d)/,'');
- return D.articoli.find(x=>{const a=ckNorm(x.codForn),b=ckNorm(x.cod);return a===n||b===n||(n2!==n&&(a===n2||a.replace(/^I(?=\d)/,'')===n2))||(a&&a.replace(/^I(?=\d)/,'')===n)})||null}
+ return D.articoli.find(x=>{const a=ckNorm(x.codForn),b=ckNorm(x.cod);return a===n||b===n||(n2!==n&&(a===n2||a.replace(/^I(?=\d)/,'')===n2))||(a&&a.replace(/^I(?=\d)/,'')===n)})||ckMasc(n)}
+/* Pozzi Milano scrive «MM2GQA756», Mascagni «2GQ» + «A756» nella descrizione: è lo stesso articolo */
+function ckMasc(n){const m=n.match(/^M[MC](\d[A-Z0-9]+)$/);if(!m)return null;const r=m[1];
+ return D.articoli.find(x=>{const a=ckNorm(x.codForn);if(!a||a.length>5)return false;const s=ckNorm(String(x.des||'').split(' ')[0]);return a+s===r||'MM'+a===n})||null}
 const itNum=s=>{s=String(s||'').trim();if(!s)return 0;return +(s.includes(',')?s.replace(/\./g,'').replace(',','.'):s)||0};
 const itDate=s=>{const m=String(s||'').match(/(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2,4})/);if(!m)return'';const y=m[3].length===2?'20'+m[3]:m[3];return y+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0')};
 const ckUm=u=>{u=String(u||'').toUpperCase().replace(/[^A-Z0-9]/g,'');return /^(MT|ML|M|METRI|MTL)$/.test(u)?'mt':/^(MQ|M2)$/.test(u)?'mq':/^(FG|FOGLI)$/.test(u)?'fg':/^(KG)$/.test(u)?'kg':/^(NR|N|PZ|PEZZI|NUM)$/.test(u)?'pz':''};
@@ -1276,11 +1279,30 @@ function ckHtmlParse(raw){const d=new DOMParser().parseFromString(raw,'text/html
 /* PDF di un fornitore: righe del tipo «codice descrizione quantità prezzo [sconto%] importo» */
 function ckPdfParse(text){const own=String(S.piva||'').replace(/\D/g,'');const L=text.split('\n').map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean);
  const re=/^((?:[A-Z0-9][A-Z0-9.\-\/]*\s){1,2}?)([A-Za-zÀ-ÿ].*?)\s+(\d+(?:,\d+)?)\s+(\d{1,3}(?:\.\d{3})*,\d{2,4})(?:\s+(\d+(?:[,.+]\d+)*))?\s+(\d{1,3}(?:\.\d{3})*,\d{2})$/;
- const righe=[];for(const l of L){const m=l.match(re);if(!m)continue;const q=itNum(m[3]),pu=itNum(m[4]),tot=itNum(m[6]);if(!q||!tot||tot>q*pu*1.05+.05)continue;righe.push({cod:m[1].trim(),des:m[2].trim(),q,pu,um:'',tot})}
+ let righe=[];for(const l of L){const m=l.match(re);if(!m)continue;const q=itNum(m[3]),pu=itNum(m[4]),tot=itNum(m[6]);if(!q||!tot||tot>q*pu*1.05+.05)continue;righe.push({cod:m[1].trim(),des:m[2].trim(),q,pu,um:'',tot})}
+ if(!righe.length)righe=ckPdfLoose(L);
  const pivas=[...text.matchAll(/\b(\d{11})\b/g)].map(x=>x[1]).filter(x=>x!==own&&x!=='01050090768');
  const dl=((L.map(l=>l.match(/^([A-ZÀ-Ü0-9&'., ]{3,60}?\s(?:S\.?R\.?L\.?S?|S\.?P\.?A\.?|S\.?N\.?C\.?|S\.?A\.?S\.?))(?=\s|$)/)).find(m=>m&&!/diaframma|mezzo|vettore|BRT|BANCA/i.test(m[1]))||[])[1]||'');
  const nd=text.match(/N\.?\s*Doc\.?[\s\S]{0,40}?(\d{1,7})\s+(\d{1,2}\/\d{1,2}\/\d{2,4})/i)||text.match(/(?:fattura|documento)\s*(?:n\.?|nr\.?|numero)\s*([\w\/-]+)\s*(?:del|data)\s*(\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4})/i)||[];
- return{ditta:dl.split(/\s+-\s+/)[0].trim(),piva:pivas[0]||'',numero:nd[1]||'',data:itDate(nd[2]||''),righe}}
+ let dt=dl;if(!dt)dt=((L.map(l=>l.match(/^([A-ZÀ-Ü0-9&'., ]{3,60}?\s(?:S\.?R\.?L\.?S?|S\.?P\.?A\.?|S\.?N\.?C\.?|S\.?A\.?S\.?))(?=\s|$)/i)).find(m=>m&&!/diaframma|mezzo|vettore|BRT|BANCA/i.test(m[1])&&/^[A-ZÀ-Ü0-9&'. ]+\s/.test(m[1]))||[])[1]||'');
+ let nu=nd[1]||'',da=nd[2]||'';if(!nu){const z=text.match(/(\d{1,2}\/\d{1,2}\/\d{4})\s+\d+\/\d+\s+(\d{1,7}\/[A-Z]{1,5})\b/)||text.match(/(\d{1,7}\/[A-Z]{1,5})\s+(\d{1,2}\/\d{1,2}\/\d{4})/);if(z){if(/\//.test(z[1])&&z[1].length>=8){da=z[1];nu=z[2]}else{nu=z[1];da=z[2]}}}
+ return{ditta:dt.split(/\s+-\s+/)[0].trim(),piva:pivas[0]||'',numero:nu,data:itDate(da),righe}}
+/* righe con le colonne in ordine diverso (es. Pozzi Milano/Mascagni: prezzo, U.M., codice, descrizione, quantità, importo, sconto) */
+function ckPdfLoose(L){const UM=/^(NR|N\.?|PZ\.?|PZZ|MT|ML|MQ|M2|KG|CF|CONF|CT|PAC)$/i,DEC=/^\d{1,3}(?:\.\d{3})*,\d{2,4}$/,INT=/^\d{1,5}$/,SC=/^\d+(?:[,.]\d+)?(?:\+\d+(?:[,.]\d+)?)*%?$/;
+ const isCod=t=>/^[A-Z0-9][A-Z0-9#.\-\/_]{3,}$/.test(t)&&/[A-Z]/.test(t)&&/\d/.test(t)&&!/^\d+X\d+(X\d+)?$/.test(t)&&!/^\d{1,2}\/\d{1,2}\//.test(t);
+ const fac=t=>t.replace('%','').split('+').reduce((f,x)=>f*(1-itNum(x)/100),1);
+ const tryLine=l=>{const T=l.split(' ').filter(Boolean);const ci=T.findIndex(isCod);if(ci<0||ci>3)return null;if(!T.slice(ci+1).some(t=>/^[A-Za-zÀ-ÿ]{2,}/.test(t)))return null;
+  const R=T.map((t,i)=>({t,i}));const dec=R.filter(x=>x.i!==ci&&DEC.test(x.t)),ints=R.filter(x=>x.i>ci&&INT.test(x.t)),sc=R.filter(x=>x.i!==ci&&/\+/.test(x.t)&&SC.test(x.t));
+  const fs=sc.length?fac(sc[0].t):1;let best=null;
+  for(const tot of dec)for(const pu of dec){if(pu===tot)continue;for(const q of [...ints,...dec]){if(q===pu||q===tot)continue;const Q=itNum(q.t),P=itNum(pu.t),V=itNum(tot.t);if(!Q||!P||!V)continue;
+   for(const f of fs!==1?[fs,1]:[1]){const d=Math.abs(Q*P*f-V);if(d<=Math.max(.02,V*.01)&&(!best||d<best.d))best={d,q:Q,pu:P,tot:V,used:[q.i,pu.i,tot.i]}}}}
+  if(!best)return null;const skip=new Set([ci,...best.used,...sc.map(x=>x.i)]);
+  const des=T.filter((t,i)=>i>ci&&!skip.has(i)&&!UM.test(t)).join(' ').replace(/\s+-\s*$/,'').trim();
+  const um=(T.find((t,i)=>!skip.has(i)&&UM.test(t))||'').replace('.','');return{cod:T[ci],des,q:best.q,pu:best.pu,um:/^(NR|N|PZ|PZZ)$/i.test(um)?'pz':um.toLowerCase(),tot:best.tot}};
+ const out=[];for(let i=0;i<L.length;i++){let r=tryLine(L[i]);let k=0;
+  if(!r&&L[i].split(' ').some(isCod)&&/[A-Za-z]{3}/.test(L[i]))for(k=1;k<=2&&i+k<L.length&&!r;k++){r=tryLine(L.slice(i,i+k+1).join(' '));if(r)break}
+  if(r){out.push(r);if(k)i+=k}}
+ return out}
 async function ckLocal(f){ckBusy=true;CK=null;render();ckMsg('Leggo «'+f.name+'»…');
  try{const buf=await f.arrayBuffer(),name=f.name.toLowerCase();let m;
   if(/\.pdf$/.test(name)||f.type==='application/pdf'){const r=await pdfRead(buf);m=ckPdfParse(r.text);if(!m.righe.length)throw new Error('In «'+f.name+'» non riconosco le righe: aprilo e fai il carico a mano')}
