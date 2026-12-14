@@ -16,9 +16,9 @@ R("m.innerHTML=({home:vHome,","m.innerHTML=({galleria:vGalleria,accessi:vAccessi
 R("if(a==='edit')return edit(t.dataset.c,id);","if(a==='edit'){if(window.GUEST)return;return edit(t.dataset.c,id)}")
 R("if(a==='goGal'){filt.sez='opere';location.hash='articoli';return}","if(a==='goGal'){if(window.GUEST){location.hash='galleria';return}filt.sez='opere';location.hash='articoli';return}")
 R("anteprima e prezzo cambiano mentre scegli","${window.GUEST?'l\\'anteprima cambia mentre scegli':'anteprima e prezzo cambiano mentre scegli'}")
-R("' · '+eur(unitPrice(a,+B.listino))+'/'+esc(a.um)","'<span class=\"pz\"> · '+eur(unitPrice(a,+B.listino))+'/'+esc(a.um)+'</span>'")
-R("${v==='cornice'&&+a.larg?nf(a.larg,0)+' mm · ':''}${eur(unitPrice(a,+B.listino))}/${esc(a.um)}","${v==='cornice'&&+a.larg?nf(a.larg,0)+' mm':''}<span class=\"pz\">${v==='cornice'&&+a.larg?' · ':''}${eur(unitPrice(a,+B.listino))}/${esc(a.um)}</span>")
-R("<span class=\"tp\">${eur(unitPrice(a,+B.listino))}/${esc(a.um)}${on?","<span class=\"tp\"><span class=\"pz\">${eur(unitPrice(a,+B.listino))}/${esc(a.um)}</span>${on?")
+R("' · '+eur(unitShow(a,+B.listino))+'/'+esc(a.um)","'<span class=\"pz\"> · '+eur(unitShow(a,+B.listino))+'/'+esc(a.um)+'</span>'")
+R("${v==='cornice'&&+a.larg?nf(a.larg,0)+' mm · ':''}${eur(unitShow(a,+B.listino))}/${esc(a.um)}","${v==='cornice'&&+a.larg?nf(a.larg,0)+' mm':''}<span class=\"pz\">${v==='cornice'&&+a.larg?' · ':''}${eur(unitShow(a,+B.listino))}/${esc(a.um)}</span>")
+R("<span class=\"tp\">${eur(unitShow(a,+B.listino))}/${esc(a.um)}${on?","<span class=\"tp\"><span class=\"pz\">${eur(unitShow(a,+B.listino))}/${esc(a.um)}</span>${on?")
 R("'<button class=\"gbtn\" data-a=\"guide\">Guida</button>'","(window.GUEST?'':'<button class=\"gbtn\" data-a=\"guide\">Guida</button>')+'<button class=\"gbtn\" data-a=\"gOut\">Esci</button>'")
 # il collegamento a Claude non serve: lo sostituisce fb.js
 R("async function connect(){","async function connectClaude(){")

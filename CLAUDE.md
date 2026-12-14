@@ -36,6 +36,11 @@ Il titolare è Antonio, che scrive in italiano: rispondi sempre in italiano, in 
 - **Cataloghi**: `python3 strumenti/estrai_catalogo.py <pdf> incom|salvadori <uscita>` poi si impacchetta in `{formato:'diaframe-catalogo-1', fornitore, ditta, piva, catalogo, aste:[…foto in data URL]}` e si importa da «Articoli e aste» → «Importa catalogo», oppure si mette in `~/Diaframe/IMPORT` e l'app Mac lo propone da sola.
 - Le aste importate senza prezzo hanno `daPrezzare:true`; il codice del fornitore è in `codForn` (Incom: «I» + serie + finitura senza «/»). `ckFind` e `ckSerie` abbinano le righe delle fatture.
 
+## Prezzi
+
+- **Listino 2** (privati) è il prezzo **IVA inclusa**: si calcola da solo dal costo, `costo × 2 + IVA`, arrotondato ai 50 centesimi (`l2From`), ogni volta che cambia il costo (scheda, «Prezza» in blocco, carico merce). Gli articoli hanno `l2iva:true`; il banco usa `unitPrice` (netto = Listino 2 / (1+IVA)) e poi aggiunge l'IVA, quindi il totale torna uguale. Per mostrare un prezzo usa `unitShow`/`l2Iva`.
+- **Listino 1** (rivenditori) è senza IVA e lo scrive Antonio.
+
 ## Archivio e permessi
 
 - I dati stanno su **Firebase** (Firestore). Accesso con nome utente → `login/{utente}` dà l'indirizzo interno `…@utenti.diaframe.app`.
