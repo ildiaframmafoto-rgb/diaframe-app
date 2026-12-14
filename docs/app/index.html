@@ -532,7 +532,7 @@ const DEF={nome:'La tua corniceria',indirizzo:'',cap:'',citta:'',prov:'',tel:'',
 const COLS=['clienti','fornitori','articoli','commesse','ordini','carichi'];
 
 let dsk=null,dskState='',BANCO_DOC='config/banco';
-let D={clienti:[],fornitori:[],articoli:[],commesse:[],ordini:[],carichi:[]},S={...DEF},db=null,mode='wait',loaded={},dl=null;
+let D={clienti:[],fornitori:[],articoli:[],commesse:[],ordini:[],carichi:[]},S={...DEF},db=null,mode='wait',loaded={},dl=dlFallback();
 let B=ls.get('f28banco',{cliente:'',listino:2,soggetto:'Stampa',titolo:'',base:50,altezza:70,q:1,pass:5,min:20,righe:[{c:0,a:'881GOLD'},{c:2,a:'V'},{c:12,a:'9011'},{c:7,a:'Dos2430'}]});
 const DEV=Math.random().toString(36).slice(2,8),URL_AR='https://claude.ai/artifact/KYgVC4fMMSsT1LQX9JHR15#prova';
 let AR=ls.get(B.tipo==='tavolo'?'f28art':'f28ar',null)||{photo:null,w:0,h:0,a:null,b:null,ref:29.7,refSel:'a4l',pos:null,step:'misura'},bT=null;
@@ -544,6 +544,13 @@ function startLocal(){mode='local';const L=ls.get('f28local',null);if(L){COLS.fo
 function persistLocal(){if(mode==='local')ls.set('f28local',{...D,S})}
 async function save(col,o){const i=D[col].findIndex(x=>x.id===o.id);if(i<0)D[col].push(o);else D[col][i]=o;if(mode==='db'){try{await db.collection(col).doc(o.id).set(JSON.parse(JSON.stringify(o)))}catch(e){toast('Salvataggio non riuscito: '+(e.message||e));return false}}else persistLocal();if(col==='commesse'&&typeof calHook==='function')calHook(o);if(col==='articoli'&&typeof catSync==='function')catSync(o);return true}
 async function del(col,id){D[col]=D[col].filter(x=>x.id!==id);if(col==='articoli'&&typeof catDel==='function')catDel(id);if(mode==='db'){try{await db.collection(col).doc(id).delete()}catch(e){toast('Eliminazione non riuscita')}}else persistLocal()}
+/* Download fuori da Claude (sito, app Mac/PC, telefono): file vero con «Salva con nome» o condivisione */
+function dlFallback(){const MT={html:'text/html',json:'application/json',svg:'image/svg+xml',ics:'text/calendar',png:'image/png',jpg:'image/jpeg',pdf:'application/pdf',csv:'text/csv'};
+ return{save({filename,data,mimeType}){return new Promise(async(ok,ko)=>{try{const ext=(filename.split('.').pop()||'').toLowerCase();const type=mimeType||(data&&data.type)||MT[ext]||'application/octet-stream';
+  const blob=data instanceof Blob?data:new Blob([data],{type:type+(/^text|json|svg/.test(type)?';charset=utf-8':'')});
+  const mobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)&&!/Electron/i.test(navigator.userAgent);
+  if(mobile&&navigator.canShare){try{const f=new File([blob],filename,{type});if(navigator.canShare({files:[f]})){await navigator.share({files:[f],title:filename});return ok()}}catch(e){if(e&&e.name==='AbortError')return ko({code:'declined'})}}
+  const u=URL.createObjectURL(blob);const l=document.createElement('a');l.href=u;l.download=filename;l.rel='noopener';l.style.display='none';document.body.appendChild(l);l.click();setTimeout(()=>{URL.revokeObjectURL(u);l.remove()},4000);ok()}catch(e){ko(e)}})}}}
 function saveB(){B.ts=Date.now();B.dev=DEV;ls.set('f28banco',B);if(mode==='db'){clearTimeout(bT);bT=setTimeout(()=>{db.doc(BANCO_DOC).set(JSON.parse(JSON.stringify(B))).catch(()=>{})},700)}}
 function shrink(f,M,qual,cb){const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const sc=Math.min(1,M/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext('2d').drawImage(im,0,0,c.width,c.height);cb(c.toDataURL('image/jpeg',qual),c.width,c.height)};im.onerror=()=>toast('Immagine non leggibile');im.src=r.result};r.readAsDataURL(f)}
 async function saveS(){if(typeof catInfo==='function')catInfo();if(mode==='db'){try{await db.doc('config/studio').set(JSON.parse(JSON.stringify(S)))}catch(e){toast('Impostazioni non salvate')}}else persistLocal()}
