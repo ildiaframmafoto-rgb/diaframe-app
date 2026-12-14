@@ -459,7 +459,7 @@ function vBanco(){
  <div class="cfgH"><div><p class="eyebrow">Banco di calcolo</p><h1>Configura la cornice.</h1></div><button class="lnk" data-a="bReset">Ricomincia</button></div>
  ${tipoSeg()}
  ${empty()}
- <div class="cfgG"><div class="cfgL"><div id="bOut">${bOut(k)}</div><div class="cfgLa"><button class="lnk" data-a="img">${B.img?'Cambia la foto dell\'opera':'Metti la foto dell\'opera nell\'anteprima'}</button>${B.img?'<button class="lnk mute2" data-a="imgX">Togli foto</button>':''}</div></div>
+ <div class="cfgG"><div class="cfgL"><div id="bOut">${bOut(k)}</div><div class="cfgLa"${prontaFoto()?' hidden':''}><button class="lnk" data-a="img">${B.img?'Cambia la foto dell\'opera':'Metti la foto dell\'opera nell\'anteprima'}</button>${B.img?'<button class="lnk mute2" data-a="imgX">Togli foto</button>':''}</div></div>
  <div class="cfgR">
   ${isT()?`<section class="st"><h2>Cornice da tavolo. <span>Su misura o già pronta?</span></h2>
    <div class="seg2" role="group" aria-label="Su misura o già pronta"><button data-a="bTmode" data-v="misura" class="${B.tmode==='pronta'?'':'on'}">Su misura</button><button data-a="bTmode" data-v="pronta" class="${B.tmode==='pronta'?'on':''}">Già pronta</button></div>
@@ -505,9 +505,9 @@ function vBanco(){
 }
 function mq(l){if(!l||!l.a)return '&nbsp;';return `${nf(l.q)} ${esc(l.um)} × ${eur(l.pu)} = <b>${eur(l.tot)}</b>${+l.a.giac<l.q*(+B.q||1)?' · <span class="low">giacenza '+nf(l.a.giac)+'</span>':''}`}
 function bOut(k){
- return `<div class="stage${isT()?' tstage':''}">${prontaFoto()?fotoProdotto(art(B.pronta)):isT()?tableScene(framePartsT(B,k,'t'),'',1):frameSVG(B,k)}</div>
+ return `<div class="stage${prontaFoto()?' pstage':isT()?' tstage':''}">${prontaFoto()?fotoProdotto(art(B.pronta)):isT()?tableScene(framePartsT(B,k,'t'),'',1):frameSVG(B,k)}</div>
  <div class="meas"><span>Luce <b>${nf(B.base,1)} × ${nf(B.altezza,1)} cm</b></span>${k.Bo!==+B.base?`<span>Con passepartout <b>${nf(k.Bo,1)} × ${nf(k.Ho,1)} cm</b></span>`:''}</div>`}
-function updBanco(){saveB();const k=calc();const o=$('#bOut');if(o)o.innerHTML=bOut(k);const s=$('#bSum');if(s)s.innerHTML=bSum(k);const r=$('#bBar');if(r)r.innerHTML=bBar(k);k.lines.forEach((l,i)=>{const e=$('#mq'+i);if(e)e.innerHTML=mq(l)})}
+function updBanco(){saveB();const k=calc();const o=$('#bOut');if(o)o.innerHTML=bOut(k);const la=$('.cfgLa');if(la)la.hidden=prontaFoto();const s=$('#bSum');if(s)s.innerHTML=bSum(k);const r=$('#bBar');if(r)r.innerHTML=bBar(k);k.lines.forEach((l,i)=>{const e=$('#mq'+i);if(e)e.innerHTML=mq(l)})}
 
 function tot(c){const imp=r2((c.righe||[]).reduce((s,r)=>s+(+r.q||0)*(+r.prezzo||0),0));const sc=r2(imp*(+c.scontoPerc||0)/100+(+c.sconto||0));const f=imp?(imp-sc)/imp:1;const iva=r2((c.righe||[]).reduce((s,r)=>s+(+r.q||0)*(+r.prezzo||0)*f*(+r.iva||0)/100,0));const net=r2(imp-sc);return{imp,sc,net,iva,tot:r2(net+iva),saldo:r2(net+iva-(+c.acconto||0))}}
 const pill=s=>`<span class="pill s-${esc(s)}"><i></i>${esc(SN[s]||s)}</span>`;
@@ -838,7 +838,7 @@ function vProva(){if(isT())return vProvaT();
  const pass=D.articoli.filter(a=>/cartonc.*pass|smusso|pass tela/i.test(a.des));
  const glass=D.articoli.filter(a=>/vetro|crilex/i.test(a.des));
  const cur=v=>{const i=rowOf(v);return i>=0?B.righe[i].a:''};
- const card=(v,a,on)=>`<button class="mat-c ${on?'on':''}" data-a="arMat" data-v="${v}" data-cod="${esc(a?a.cod:'')}" aria-pressed="${on}">${a&&a.foto?`<img class="mthumb" src="${a.foto}" alt="">`:a?(v==='vetro'?`<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" fill="#cfe3ea"/><polygon points="0,26 26,0 34,0 0,34" fill="#fff" opacity="${/antiriflesso/i.test(a.des)?.2:.7}"/></svg>`:sw(a.tinta,v==='cornice'?a.larg:40)):'<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" fill="none" stroke="currentColor" stroke-opacity=".3"/><path d="M8 32 32 8" stroke="currentColor" stroke-width="2"/></svg>'}<span><b>${a?esc(a.cod):'Nessuno'}</b>${a?'<small>'+esc(a.des)+' · '+eur(unitShow(a,+B.listino))+'/'+esc(a.um)+'</small>':''}</span></button>`;
+ const card=(v,a,on)=>`<button class="mat-c ${on?'on':''}" data-a="arMat" data-v="${v}" data-cod="${esc(a?a.cod:'')}" aria-pressed="${on}">${a&&a.foto?`<img class="mthumb${v==='pronta'?' tp':''}" src="${a.foto}" alt="">`:a?(v==='vetro'?`<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" fill="#cfe3ea"/><polygon points="0,26 26,0 34,0 0,34" fill="#fff" opacity="${/antiriflesso/i.test(a.des)?.2:.7}"/></svg>`:sw(a.tinta,v==='cornice'?a.larg:40)):'<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" fill="none" stroke="currentColor" stroke-opacity=".3"/><path d="M8 32 32 8" stroke="currentColor" stroke-width="2"/></svg>'}<span><b>${a?esc(a.cod):'Nessuno'}</b>${a?'<small>'+esc(a.des)+' · '+eur(unitShow(a,+B.listino))+'/'+esc(a.um)+'</small>':''}</span></button>`;
  return `<div class="head"><div><h1>Prova a parete</h1><p>Fotografa la parete, indica una misura che conosci e la cornice compare nelle sue dimensioni reali. Cambia i materiali e la vedi cambiare subito.</p></div><div class="tools"><a class="btn" href="#banco">Apri nel banco</a></div></div>
  <div class="ar"><div class="arL">${AR.photo?arStage():arStart()}</div>
  <div class="arR panel">
@@ -1176,7 +1176,7 @@ function arLoad(){AR=ls.get(arKey(),null)||{photo:null,w:0,h:0,a:null,b:null,ref
 function vProvaT(){const k=calc(),f=framePartsT(B,k,'x');const pr=isPronta(),env=B.tamb||'scrivania',foto=env==='foto'&&AR.photo;
  const cur=v=>{const i=rowOf(v);return i>=0?B.righe[i].a:''};
  const corn=D.articoli.filter(isMould),pass=D.articoli.filter(a=>/cartonc.*pass|smusso|pass tela/i.test(a.des)),glass=D.articoli.filter(a=>/vetro|crilex/i.test(a.des));
- const card=(v,a,on,act)=>`<button class="mat-c ${on?'on':''}" data-a="${act||'arMat'}" data-v="${v}" data-cod="${esc(a?a.cod:'')}" aria-pressed="${on}">${a&&a.foto?`<img class="mthumb" src="${a.foto}" alt="">`:a?(v==='vetro'?`<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" fill="#cfe3ea"/><polygon points="0,26 26,0 34,0 0,34" fill="#fff" opacity=".7"/></svg>`:sw(a.tinta,v==='cornice'?a.larg:40)):'<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" fill="none" stroke="currentColor" stroke-opacity=".3"/><path d="M8 32 32 8" stroke="currentColor" stroke-width="2"/></svg>'}<span><b>${a?esc(a.cod):'Nessuno'}</b>${a?'<small>'+esc(a.des)+(v==='pronta'?' · '+esc(fmtDims(a).join('×'))+' cm':'')+'<span class="pz"> · '+eur(unitShow(a,+B.listino))+(v==='pronta'?'':'/'+esc(a.um))+'</span></small>':''}</span></button>`;
+ const card=(v,a,on,act)=>`<button class="mat-c ${on?'on':''}" data-a="${act||'arMat'}" data-v="${v}" data-cod="${esc(a?a.cod:'')}" aria-pressed="${on}">${a&&a.foto?`<img class="mthumb${v==='pronta'?' tp':''}" src="${a.foto}" alt="">`:a?(v==='vetro'?`<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" fill="#cfe3ea"/><polygon points="0,26 26,0 34,0 0,34" fill="#fff" opacity=".7"/></svg>`:sw(a.tinta,v==='cornice'?a.larg:40)):'<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" fill="none" stroke="currentColor" stroke-opacity=".3"/><path d="M8 32 32 8" stroke="currentColor" stroke-width="2"/></svg>'}<span><b>${a?esc(a.cod):'Nessuno'}</b>${a?'<small>'+esc(a.des)+(v==='pronta'?' · '+esc(fmtDims(a).join('×'))+' cm':'')+'<span class="pz"> · '+eur(unitShow(a,+B.listino))+(v==='pronta'?'':'/'+esc(a.um))+'</span></small>':''}</span></button>`;
  const R=readyList();
  const PF=prontaFoto();
  return `<div class="head"><div><h1>Prova da tavolo</h1><p>Guarda la cornice appoggiata su un mobile, in proporzione reale. Scegli un ambiente oppure fotografa il tuo.</p></div><div class="tools"><a class="btn" href="#banco">Apri nel banco</a></div></div>
@@ -1447,7 +1447,7 @@ function photoMould(X,Y,w2,h2,t,a,id){const tw=t*Math.max(.5,+a.fotoAR||4),img=`
   poly(top,`url(#pt${id})`)+poly(lef,`url(#pl${id})`)+poly(rig,`url(#pr${id})`)+poly(bot,`url(#pb${id})`)+
   poly(top,'#fff').replace('/>',' opacity=".08"/>')+poly(rig,'#000').replace('/>',' opacity=".12"/>')+poly(bot,'#000').replace('/>',' opacity=".18"/>')+
   `<path d="M${X} ${Y}L${X+t} ${Y+t}M${X+w2} ${Y}L${X+w2-t} ${Y+t}M${X} ${Y+h2}L${X+t} ${Y+h2-t}M${X+w2} ${Y+h2}L${X+w2-t} ${Y+h2-t}" stroke="#000" stroke-opacity=".3" stroke-width="${t*.03}"/><rect x="${X+t}" y="${Y+t}" width="${w2-2*t}" height="${h2-2*t}" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="${t*.06}"/>`}
-const thumb=a=>a&&a.foto?`<img class="thumb" src="${a.foto}" alt="">`:'';
+const thumb=a=>a&&a.foto?`<img class="thumb${sezOf(a)==='tavolo'?' tp':''}" src="${a.foto}" alt="">`:'';
 let EF=null;
 /* per le cornici da tavolo già pronte (Mascagni, Zep…) e i supporti la foto è quella del prodotto: si mostra così com'è */
 function efProd(){const s=($('#e_sez')||{}).value;if(s)return s==='tavolo'||s==='supporti';const d=(($('#e_des')||{}).value||'')+' '+(($('#e_cod')||{}).value||''),u=($('#e_um')||{}).value||'';return EF&&EF.prod0||!!sezOf({des:d,cod:'',um:u})&&['tavolo','supporti'].includes(sezOf({des:d,cod:'',um:u}))}
@@ -1873,7 +1873,7 @@ render();setStore();connect();
 .cfg .stage{background:var(--ag);border-radius:22px;aspect-ratio:1/1}
 .cfg .meas{justify-content:center;gap:6px 22px;margin-top:14px;font-size:14px;color:var(--am)}
 .cfg .meas b{color:var(--at)}
-.cfgLa{display:flex;justify-content:center;gap:18px;margin-top:6px}
+.cfgLa{display:flex;justify-content:center;gap:18px;margin-top:6px}.cfgLa[hidden]{display:none}
 .cfgR{display:flex;flex-direction:column;gap:0}
 .st{padding:0 0 40px;margin:0 0 40px;border-bottom:1px solid var(--al)}
 .st h2{font-size:24px;font-weight:600;line-height:1.2;margin:0 0 18px}
@@ -2252,8 +2252,10 @@ tr.sel td{background:rgba(0,113,227,.07)}
 .tfoto{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap}.tfoto p{margin:4px 0 0;font-size:13.5px}
 .catseg{max-width:520px}
 .cimg.rdy{position:relative;display:grid;place-items:center;background:var(--soft)}.cimg.rdy img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#fff}
-.pfoto{display:grid;place-items:center;gap:12px;width:100%;height:100%;min-height:320px;background:#fff;border-radius:18px;padding:18px;box-sizing:border-box}.pfoto img{max-width:100%;max-height:520px;object-fit:contain;display:block}.pfoto p{margin:0;color:var(--mute);font-size:14px;text-align:center;max-width:460px}
-.efprod{border-radius:14px;background:#fff;padding:10px;display:grid;place-items:center;max-height:360px;overflow:hidden}.efprod img{max-width:100%;max-height:340px;object-fit:contain;display:block}.cimg.rdy svg{width:70%;height:80%}
+.stage.pstage,.cfg .stage.pstage{aspect-ratio:auto!important;background:#fff!important;overflow:visible;height:auto}.stage.pstage .pfoto{min-height:0}
+.thumb.tp{width:26px;height:26px;object-fit:contain;background:#fff}.mthumb.tp{object-fit:contain;background:#fff}
+.pfoto{display:grid;place-items:center;gap:12px;width:100%;height:100%;min-height:320px;background:#fff;border-radius:18px;padding:18px;box-sizing:border-box}.pfoto img{max-width:100%;max-height:min(520px,70vh);width:auto;height:auto;object-fit:contain;display:block}.pfoto p{margin:0;color:var(--mute);font-size:14px;text-align:center;max-width:460px}
+.efprod{border-radius:14px;background:#fff;padding:10px;display:grid;place-items:center}.efprod img{max-width:100%;max-height:340px;object-fit:contain;display:block}.cimg.rdy svg{width:70%;height:80%}
 .arR .seg2{margin:10px 0}
 html.guest [data-a=catSell]{display:none!important}
 .opsale button{display:flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:980px;padding:5px 12px 5px 5px;font:inherit;font-size:13px;cursor:pointer;min-height:36px}
