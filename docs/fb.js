@@ -11,8 +11,10 @@ async function fbLoad() {
   const [A, U, F] = await Promise.all([import(FBV + 'firebase-app.js'), import(FBV + 'firebase-auth.js'), import(FBV + 'firebase-firestore.js')]);
   const app = A.initializeApp(cfg);
   let fs;
-  try { fs = F.initializeFirestore(app, { localCache: F.persistentLocalCache({ tabManager: F.persistentMultipleTabManager() }) }); }
+  /* niente copia salvata sul dispositivo: un telefono o un Mac rimasto spento giorni non deve mai riscrivere dati vecchi */
+  try { fs = F.initializeFirestore(app, { localCache: F.memoryLocalCache() }); }
   catch (e) { fs = F.getFirestore(app); }
+  try { indexedDB.deleteDatabase('firestore/[DEFAULT]/' + cfg.projectId + '/main'); } catch (e) {}
   FBX = { A, U, F, app, auth: U.getAuth(app), fs, cfg };
   return FBX;
 }
@@ -25,6 +27,14 @@ function fbAdapter() {
     const ref = F.doc(fs, path);
     return {
       set: v => F.setDoc(ref, JSON.parse(JSON.stringify(v))),
+      /* scrive solo se nessun altro dispositivo ha cambiato il documento nel frattempo */
+      setGuard: v => F.runTransaction(fs, async t => {
+        const s = await t.get(ref);
+        const cur = s.exists() ? (+s.data().ts || 0) : 0;
+        if (cur > (+v.ts || 0)) { const e = new Error('conflict'); e.code = 'conflict'; e.server = { ...s.data(), id: s.id }; throw e; }
+        const o = JSON.parse(JSON.stringify({ ...v, ts: Math.max(Date.now(), cur + 1) }));
+        t.set(ref, o); return o.ts;
+      }),
       delete: () => F.deleteDoc(ref),
       get: async () => snapDoc(await F.getDoc(ref)),
       onSnapshot: (cb, err) => F.onSnapshot(ref, s => cb(snapDoc(s)), err)
@@ -34,7 +44,7 @@ function fbAdapter() {
     doc: docApi,
     collection: c => ({
       doc: id => docApi(c + '/' + id),
-      onSnapshot: (cb, err) => F.onSnapshot(F.collection(fs, c), s => cb({ docs: s.docs.map(snapDoc) }), err)
+      onSnapshot: (cb, err) => F.onSnapshot(F.collection(fs, c), { includeMetadataChanges: true }, s => cb({ docs: s.docs.map(snapDoc), fromCache: s.metadata.fromCache }), err)
     })
   };
 }
@@ -87,7 +97,7 @@ function fbStart() {
     return render();
   }
   mode = 'db'; setStore();
-  COLS.forEach(c => db.collection(c).onSnapshot(s => { D[c] = s.docs.map(d => noCat({ ...d.data(), id: d.id })); loaded[c] = 1; render(); }, () => toast('Errore archivio: ' + c)));
+  COLS.forEach(c => db.collection(c).onSnapshot(s => { if (s.fromCache && loaded[c]) return; D[c] = s.docs.map(d => noCat({ ...d.data(), id: d.id })); if (!s.fromCache) loaded[c] = 1; render(); }, () => toast('Errore archivio: ' + c)));
   db.doc(BANCO_DOC).onSnapshot(s => { if (!s.exists) return; const d = s.data(); if (d.dev !== DEV && (+d.ts || 0) > (+B.ts || 0)) { B = { ...d, righe: (d.righe || []).map(r => ({ ...r })) }; ls.set('f28banco', B); if (view === 'banco' || view === 'prova') render(); } }, () => {});
   db.doc('config/studio').onSnapshot(s => { if (s.exists) S = { ...DEF, ...s.data() }; loaded.S = 1; render(); }, () => {});
   if (FB_ROLE === 'admin') F.onSnapshot(F.collection(fs, 'ruoli'), s => { FB_UTENTI = s.docs.map(d => ({ ...d.data(), uid: d.id })); if (view === 'accessi') render(); }, () => {});

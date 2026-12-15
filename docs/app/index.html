@@ -283,8 +283,10 @@ async function fbLoad() {
   const [A, U, F] = await Promise.all([import(FBV + 'firebase-app.js'), import(FBV + 'firebase-auth.js'), import(FBV + 'firebase-firestore.js')]);
   const app = A.initializeApp(cfg);
   let fs;
-  try { fs = F.initializeFirestore(app, { localCache: F.persistentLocalCache({ tabManager: F.persistentMultipleTabManager() }) }); }
+  /* niente copia salvata sul dispositivo: un telefono o un Mac rimasto spento giorni non deve mai riscrivere dati vecchi */
+  try { fs = F.initializeFirestore(app, { localCache: F.memoryLocalCache() }); }
   catch (e) { fs = F.getFirestore(app); }
+  try { indexedDB.deleteDatabase('firestore/[DEFAULT]/' + cfg.projectId + '/main'); } catch (e) {}
   FBX = { A, U, F, app, auth: U.getAuth(app), fs, cfg };
   return FBX;
 }
@@ -297,6 +299,14 @@ function fbAdapter() {
     const ref = F.doc(fs, path);
     return {
       set: v => F.setDoc(ref, JSON.parse(JSON.stringify(v))),
+      /* scrive solo se nessun altro dispositivo ha cambiato il documento nel frattempo */
+      setGuard: v => F.runTransaction(fs, async t => {
+        const s = await t.get(ref);
+        const cur = s.exists() ? (+s.data().ts || 0) : 0;
+        if (cur > (+v.ts || 0)) { const e = new Error('conflict'); e.code = 'conflict'; e.server = { ...s.data(), id: s.id }; throw e; }
+        const o = JSON.parse(JSON.stringify({ ...v, ts: Math.max(Date.now(), cur + 1) }));
+        t.set(ref, o); return o.ts;
+      }),
       delete: () => F.deleteDoc(ref),
       get: async () => snapDoc(await F.getDoc(ref)),
       onSnapshot: (cb, err) => F.onSnapshot(ref, s => cb(snapDoc(s)), err)
@@ -306,7 +316,7 @@ function fbAdapter() {
     doc: docApi,
     collection: c => ({
       doc: id => docApi(c + '/' + id),
-      onSnapshot: (cb, err) => F.onSnapshot(F.collection(fs, c), s => cb({ docs: s.docs.map(snapDoc) }), err)
+      onSnapshot: (cb, err) => F.onSnapshot(F.collection(fs, c), { includeMetadataChanges: true }, s => cb({ docs: s.docs.map(snapDoc), fromCache: s.metadata.fromCache }), err)
     })
   };
 }
@@ -359,7 +369,7 @@ function fbStart() {
     return render();
   }
   mode = 'db'; setStore();
-  COLS.forEach(c => db.collection(c).onSnapshot(s => { D[c] = s.docs.map(d => noCat({ ...d.data(), id: d.id })); loaded[c] = 1; render(); }, () => toast('Errore archivio: ' + c)));
+  COLS.forEach(c => db.collection(c).onSnapshot(s => { if (s.fromCache && loaded[c]) return; D[c] = s.docs.map(d => noCat({ ...d.data(), id: d.id })); if (!s.fromCache) loaded[c] = 1; render(); }, () => toast('Errore archivio: ' + c)));
   db.doc(BANCO_DOC).onSnapshot(s => { if (!s.exists) return; const d = s.data(); if (d.dev !== DEV && (+d.ts || 0) > (+B.ts || 0)) { B = { ...d, righe: (d.righe || []).map(r => ({ ...r })) }; ls.set('f28banco', B); if (view === 'banco' || view === 'prova') render(); } }, () => {});
   db.doc('config/studio').onSnapshot(s => { if (s.exists) S = { ...DEF, ...s.data() }; loaded.S = 1; render(); }, () => {});
   if (FB_ROLE === 'admin') F.onSnapshot(F.collection(fs, 'ruoli'), s => { FB_UTENTI = s.docs.map(d => ({ ...d.data(), uid: d.id })); if (view === 'accessi') render(); }, () => {});
@@ -542,7 +552,7 @@ let view='banco',filt={q:'',stato:'attivi',forn:'',low:false,sez:'tutti',anno:St
 function setStore(){const d=$('#sdot'),t=$('#stxt');d.className='dot'+(mode==='db'?' ok':mode==='local'?' loc':'');t.textContent=mode==='guest'?'':mode==='db'?'Archivio sincronizzato':mode==='local'?'Salvato solo in questo browser':'Collegamento all\'archivio…'}
 function startLocal(){mode='local';const L=ls.get('f28local',null);if(L){COLS.forEach(c=>D[c]=(L[c]||[]).map(noCat));S={...DEF,...(L.S||{})}}setStore();render()}
 function persistLocal(){if(mode==='local')ls.set('f28local',{...D,S})}
-async function save(col,o){const i=D[col].findIndex(x=>x.id===o.id);if(i<0)D[col].push(o);else D[col][i]=o;if(mode==='db'){try{await db.collection(col).doc(o.id).set(JSON.parse(JSON.stringify(o)))}catch(e){toast('Salvataggio non riuscito: '+(e.message||e));return false}}else persistLocal();if(col==='commesse'&&typeof calHook==='function')calHook(o);if(col==='articoli'&&typeof catSync==='function')catSync(o);return true}
+async function save(col,o){const i=D[col].findIndex(x=>x.id===o.id);if(i<0)D[col].push(o);else D[col][i]=o;if(mode==='db'){const r=db.collection(col).doc(o.id);try{if(r.setGuard)o.ts=await r.setGuard(o);else await r.set(JSON.parse(JSON.stringify(o)))}catch(e){if(e&&e.code==='conflict'){const j=D[col].findIndex(x=>x.id===o.id);if(j>=0)D[col][j]=e.server;render();toast('«'+(o.cod||o.nome||o.num||'Questo dato')+'» è stato cambiato su un altro dispositivo: ho caricato la versione aggiornata, ripeti la modifica');return false}toast('Salvataggio non riuscito: '+(e.message||e));return false}}else persistLocal();if(col==='commesse'&&typeof calHook==='function')calHook(o);if(col==='articoli'&&typeof catSync==='function')catSync(o);return true}
 async function del(col,id){D[col]=D[col].filter(x=>x.id!==id);if(col==='articoli'&&typeof catDel==='function')catDel(id);if(mode==='db'){try{await db.collection(col).doc(id).delete()}catch(e){toast('Eliminazione non riuscita')}}else persistLocal()}
 /* Download fuori da Claude (sito, app Mac/PC, telefono): file vero con «Salva con nome» o condivisione */
 function dlFallback(){const MT={html:'text/html',json:'application/json',svg:'image/svg+xml',ics:'text/calendar',png:'image/png',jpg:'image/jpeg',pdf:'application/pdf',csv:'text/csv'};
@@ -683,7 +693,7 @@ async function tnOk(){const n=$('#tn_nome').value.trim();if(!n)return toast('Scr
 function selTinta(){const A=selArts();modal(`<header><h2>Colore di ${pl(A.length,'articolo','articoli')}</h2></header><label class="f"><span>Colore per l'anteprima</span><select id="bsT">${opts(tinteOpts(),A[0].tinta||'')}</select></label><p class="mute" style="font-size:13px">Per creare un colore nuovo, apri la scheda di un'asta e scegli «+ Nuovo colore…».</p><div class="foot"><button class="btn" data-a="close">Annulla</button><button class="btn pri" data-a="selTintaOk">Applica</button></div>`)}
 async function selTintaOk(){const v=($('#bsT')||{}).value||'';const A=selArts();close();for(const a of A)await save('articoli',{...a,tinta:v});SEL.clear();render();toast(pl(A.length,'articolo aggiornato','articoli aggiornati'))}
 function vGalleria(){const L=D.articoli.filter(a=>sezOf(a)==='opere').sort((a,b)=>(a.des||'').localeCompare(b.des||''));return `<div class="head"><div><h1>Galleria</h1><p>Opere d'arte dello studio Il Diaframma.</p></div></div>`+gallery(L)}
-function render(){regTinte();if(!FCAT&&D.articoli.some(a=>a.fotoCat))setTimeout(fotoCatUndo,800);if(!L2M&&D.articoli.some(a=>!a.l2iva&&+a.pr2>0))setTimeout(l2Migra,1200);
+function render(){regTinte();/* le conversioni una tantum (foto dei cataloghi, Listino 2 con IVA) sono già fatte: non partono più da sole, perché su un dispositivo con dati vecchi riscrivevano articoli vecchi */
  if(mode==='wait'){$('#main').innerHTML='<div class="skel" aria-label="Caricamento"><i style="width:38%;height:44px"></i><i style="width:22%"></i><div class="skg">'+'<b></b>'.repeat(6)+'</div></div>';return}
  if(mode==='db'&&!COLS.every(c=>loaded[c])){$('#main').innerHTML='<div class="skel" aria-label="Caricamento"><i style="width:38%;height:44px"></i><i style="width:22%"></i><div class="skg">'+'<b></b>'.repeat(6)+'</div></div>';return}
  nav();const m=$('#main');const ae=document.activeElement,aid=ae&&ae.id,sel=ae&&ae.selectionStart;
