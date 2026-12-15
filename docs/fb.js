@@ -98,7 +98,7 @@ const CAT_K = ['cod', 'des', 'um', 'larg', 'tinta', 'stile', 'essenza', 'sez', '
 function catProj(a) { const o = {}; CAT_K.forEach(k => { if (a[k] != null && a[k] !== '') o[k] = a[k]; }); o.sez = sezOf(a); if (o.sez === 'opere') o.giac = +a.giac > 0 ? 1 : 0; return o; }
 function catSync(a) { if (mode !== 'db' || !FBX || !a || !a.id) return; FBX.F.setDoc(FBX.F.doc(FBX.fs, 'catalogo/' + a.id), JSON.parse(JSON.stringify(catProj(a)))).catch(() => {}); }
 function catDel(id) { if (mode !== 'db' || !FBX) return; FBX.F.deleteDoc(FBX.F.doc(FBX.fs, 'catalogo/' + id)).catch(() => {}); }
-function catInfo() { if (mode !== 'db' || !FBX) return; const o = {}; ['nome', 'indirizzo', 'cap', 'citta', 'prov', 'tel', 'email', 'pass', 'sfrido', 'areaMin', 'soggetti'].forEach(k => { if (S[k] != null) o[k] = S[k]; }); FBX.F.setDoc(FBX.F.doc(FBX.fs, 'catalogo_info/studio'), o).catch(() => {}); }
+function catInfo() { if (mode !== 'db' || !FBX) return; const o = {}; ['nome', 'indirizzo', 'cap', 'citta', 'prov', 'tel', 'email', 'pass', 'sfrido', 'areaMin', 'soggetti', 'tinte'].forEach(k => { if (S[k] != null) o[k] = S[k]; }); FBX.F.setDoc(FBX.F.doc(FBX.fs, 'catalogo_info/studio'), o).catch(() => {}); }
 async function catAll() { const { F, fs } = FBX; let n = 0; let b = F.writeBatch(fs); for (const a of D.articoli) { b.set(F.doc(fs, 'catalogo/' + a.id), JSON.parse(JSON.stringify(catProj(a)))); if (++n % 400 === 0) { await b.commit(); b = F.writeBatch(fs); } } await b.commit(); catInfo(); return n; }
 
 /* ---------- schermate di accesso ---------- */
