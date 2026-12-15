@@ -396,17 +396,22 @@ function frameParts(b,k,id,ov){
   [.28,.62].forEach((f,i)=>{const d=t*f;s+=`<rect x="${X+d}" y="${Y+d}" width="${w2-2*d}" height="${h2-2*d}" fill="none" stroke="${i?T2[2]:T2[3]}" stroke-opacity=".55" stroke-width="${t*.07}"/>`});
   return s+`<rect x="${X+t}" y="${Y+t}" width="${w2-2*t}" height="${h2-2*t}" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="${t*.06}"/>`};
  let s=`<defs><linearGradient id="sky${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9cc3d9"/><stop offset="1" stop-color="#f1dcb5"/></linearGradient><linearGradient id="mir${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#eef2f5"/><stop offset=".5" stop-color="#b8c2ca"/><stop offset="1" stop-color="#e4e9ed"/></linearGradient><clipPath id="op${id}"><rect x="${w+sw+Q.l}" y="${w+sw+Q.t}" width="${iw}" height="${ih}"/></clipPath></defs>`;
- s+=`<rect x="${W*.03}" y="${H*.04}" width="${W}" height="${H}" fill="#000" opacity=".22" rx="${w*.2}"/>`;
+ s+=`<defs><filter id="sh${id}" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="${Math.max(W,H)*.018}"/></filter><filter id="gr${id}" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="2.2" numOctaves="2" seed="7" result="n"/><feColorMatrix in="n" type="saturate" values="0"/><feComponentTransfer><feFuncA type="table" tableValues="0 .09"/></feComponentTransfer><feComposite in2="SourceGraphic" operator="in"/></filter><linearGradient id="gl${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset=".45" stop-color="#fff" stop-opacity=".03"/><stop offset="1" stop-color="#fff" stop-opacity=".08"/></linearGradient></defs><rect x="${W*.012}" y="${H*.03}" width="${W}" height="${H}" fill="#000" opacity=".34" rx="${w*.15}" filter="url(#sh${id})"/>`;
  s+=cor&&cor.foto?photoMould(0,0,W,H,w,cor,id):mould(0,0,W,H,w,T);
  if(slip){const ST=TINTE[slip.tinta||'']||TINTE[''];s+=slip.foto?photoMould(w,w,ow,oh,sw,slip,'s'+id):mould(w,w,ow,oh,sw,ST)}
  const px=w+sw,py=w+sw;
- if(pas){s+=`<rect x="${px}" y="${py}" width="${ow-2*sw}" height="${oh-2*sw}" fill="${PASSC[pas.tinta||'']||PASSC['']}"/>`;if(pas.foto){const pw=12,ph=pw/Math.max(.2,+pas.fotoAR||1);s+=`<defs><pattern id="pp${id}" patternUnits="userSpaceOnUse" width="${pw}" height="${ph}"><image href="${pas.foto}" width="${pw}" height="${ph}" preserveAspectRatio="none"/></pattern></defs><rect x="${px}" y="${py}" width="${ow-2*sw}" height="${oh-2*sw}" fill="url(#pp${id})"/>`}s+=`<rect x="${px+Q.l-.35}" y="${py+Q.t-.35}" width="${iw+.7}" height="${ih+.7}" fill="#fff" opacity=".9"/>`}
+ if(pas){const mw=ow-2*sw,mh=oh-2*sw;s+=`<rect x="${px}" y="${py}" width="${mw}" height="${mh}" fill="${PASSC[pas.tinta||'']||PASSC['']}"/>`;
+  if(pas.foto)s+=`<defs><clipPath id="pc${id}"><rect x="${px}" y="${py}" width="${mw}" height="${mh}"/></clipPath></defs><image href="${pas.foto}" x="${px}" y="${py}" width="${mw}" height="${mh}" preserveAspectRatio="xMidYMid slice" clip-path="url(#pc${id})"/>`;
+  s+=`<rect x="${px}" y="${py}" width="${mw}" height="${mh}" fill="#808080" filter="url(#gr${id})"/>`;
+  const bv=.32,x0=px+Q.l,y0=py+Q.t,x1=x0+iw,y1=y0+ih,tz=(pts,f,o)=>`<polygon points="${pts}" fill="${f}" opacity="${o}"/>`;
+  s+=tz(`${x0-bv},${y0-bv} ${x1+bv},${y0-bv} ${x1},${y0} ${x0},${y0}`,'#ffffff',.97)+tz(`${x0-bv},${y0-bv} ${x0},${y0} ${x0},${y1} ${x0-bv},${y1+bv}`,'#fbfaf6',.97)+tz(`${x1+bv},${y0-bv} ${x1+bv},${y1+bv} ${x1},${y1} ${x1},${y0}`,'#e9e6df',.97)+tz(`${x0-bv},${y1+bv} ${x0},${y1} ${x1},${y1} ${x1+bv},${y1+bv}`,'#dedad2',.97)}
  if(fil){s+=`<rect x="${px+Q.l*.35}" y="${py+Q.t*.35}" width="${iw+(Q.l+Q.r)*.65}" height="${ih+(Q.t+Q.b)*.65}" fill="none" stroke="${(TINTE[fil.tinta||'oro']||TINTE.oro)[0]}" stroke-width="${Math.max(p*.04,.15)}"/>`}
  const ax=px+Q.l,ay=py+Q.t;
  if(b.img)s+=`<image href="${b.img}" x="${ax}" y="${ay}" width="${iw}" height="${ih}" preserveAspectRatio="xMidYMid slice"/>`;
  else if(mir)s+=`<rect x="${ax}" y="${ay}" width="${iw}" height="${ih}" fill="url(#mir${id})"/>`;
  else{s+=`<g clip-path="url(#op${id})"><rect x="${ax}" y="${ay}" width="${iw}" height="${ih}" fill="url(#sky${id})"/><circle cx="${ax+iw*.7}" cy="${ay+ih*.32}" r="${Math.min(iw,ih)*.09}" fill="#fff4d8"/><path d="M${ax} ${ay+ih*.62} Q${ax+iw*.25} ${ay+ih*.42} ${ax+iw*.5} ${ay+ih*.6} T${ax+iw} ${ay+ih*.52} V${ay+ih} H${ax}Z" fill="#7f9a78"/><path d="M${ax} ${ay+ih*.78} Q${ax+iw*.4} ${ay+ih*.62} ${ax+iw} ${ay+ih*.8} V${ay+ih} H${ax}Z" fill="#4f6b4f"/></g>`}
- if(glass||mir){s+=`<polygon points="${px},${py+oh*.55} ${px+ow*.42},${py} ${px+ow*.58},${py} ${px},${py+oh*.78}" fill="#fff" opacity="${glass&&/antiriflesso/i.test(glass.des)?.05:.16}"/>`}
+ {const d=Math.min(w*.55,Math.min(ow,oh)*.06);s+=`<defs><linearGradient id="it${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".34"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient><linearGradient id="il${id}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".22"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient><linearGradient id="ir${id}" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".1"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient></defs><rect x="${w}" y="${w}" width="${ow}" height="${d}" fill="url(#it${id})"/><rect x="${w}" y="${w}" width="${d*.8}" height="${oh}" fill="url(#il${id})"/><rect x="${w+ow-d*.6}" y="${w}" width="${d*.6}" height="${oh}" fill="url(#ir${id})"/>`}
+ if(glass||mir){const ar2=glass&&/antiriflesso|museo|museum/i.test(glass.des);s+=`<rect x="${w}" y="${w}" width="${ow}" height="${oh}" fill="url(#gl${id})" opacity="${ar2?.25:1}"/><polygon points="${w},${w+oh*.5} ${w+ow*.38},${w} ${w+ow*.5},${w} ${w},${w+oh*.66}" fill="#fff" opacity="${ar2?.025:.09}"/><polygon points="${w+ow*.56},${w} ${w+ow*.6},${w} ${w},${w+oh*.72} ${w},${w+oh*.68}" fill="#fff" opacity="${ar2?.02:.07}"/>`}
  return{W,H,body:s};
 }
 function frameSVG(b,k,ov,id){const f=frameParts(b,k,id||'p',ov),m=Math.max(f.W,f.H)*0.14;return `<svg viewBox="${-m} ${-m} ${f.W+2*m} ${f.H+2*m}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Anteprima cornice">${f.body}</svg>`}
@@ -1548,14 +1553,18 @@ function ckDup(){if(!CK||!CK.numero)return null;const n=String(CK.numero).replac
 async function ckUndo(id){const h=D.carichi.find(x=>x.id===id);if(!h||h.annullato)return;ask('Annullare il carico '+(h.numero?'del documento '+h.numero:'')+'? Le quantità vengono tolte dal magazzino.',async()=>{for(const r of h.righe){const a=art(r.cod);if(a)await save('articoli',{...a,giac:r2((+a.giac||0)-r.q)})}await save('carichi',{...h,annullato:true});render();toast('Carico annullato')},'Annulla carico')}
 
 /* ---------- foto degli articoli ---------- */
-function photoMould(X,Y,w2,h2,t,a,id){const tw=t*Math.max(.5,+a.fotoAR||4),img=`<image href="${a.foto}" width="${tw}" height="${t}" preserveAspectRatio="none"/>`;
- const P=(n,tr)=>`<pattern id="${n}${id}" patternUnits="userSpaceOnUse" width="${tw}" height="${t}" patternTransform="${tr}">${img}</pattern>`;
- const poly=(pts,f)=>`<polygon points="${pts}" fill="${f}"/>`;
+/* asta dalla foto: nessuna giuntura. La foto corre lungo ogni lato; se il lato è molto più lungo
+   si ripete a specchio (i bordi combaciano sempre), poi luce, ombra e taglio a 45° negli angoli */
+function photoMould(X,Y,w2,h2,t,a,id){const ar=Math.max(.5,+a.fotoAR||4),tw=t*ar;
+ const strip=(n,L,tr)=>{const st=L/tw<=2.6;const pw=st?L:tw*2;
+  const im=st?`<image href="${a.foto}" width="${L}" height="${t}" preserveAspectRatio="none"/>`:`<image href="${a.foto}" width="${tw}" height="${t}" preserveAspectRatio="none"/><image href="${a.foto}" width="${tw}" height="${t}" preserveAspectRatio="none" transform="translate(${tw*2} 0) scale(-1 1)"/>`;
+  return `<pattern id="${n}${id}" patternUnits="userSpaceOnUse" width="${pw}" height="${t}" patternTransform="${tr}">${im}</pattern>`};
+ const poly=(pts,f,x)=>`<polygon points="${pts}" fill="${f}"${x||''}/>`;
  const top=`${X},${Y} ${X+w2},${Y} ${X+w2-t},${Y+t} ${X+t},${Y+t}`,lef=`${X},${Y} ${X+t},${Y+t} ${X+t},${Y+h2-t} ${X},${Y+h2}`,rig=`${X+w2},${Y} ${X+w2},${Y+h2} ${X+w2-t},${Y+h2-t} ${X+w2-t},${Y+t}`,bot=`${X},${Y+h2} ${X+t},${Y+h2-t} ${X+w2-t},${Y+h2-t} ${X+w2},${Y+h2}`;
- return `<defs>${P('pt',`translate(${X} ${Y})`)}${P('pb',`translate(${X} ${Y+h2}) rotate(180)`)}${P('pl',`translate(${X} ${Y}) rotate(-90)`)}${P('pr',`translate(${X+w2} ${Y}) rotate(90)`)}</defs>`+
+ return `<defs>${strip('pt',w2,`translate(${X} ${Y})`)}${strip('pb',w2,`translate(${X+w2} ${Y+h2}) rotate(180)`)}${strip('pl',h2,`translate(${X} ${Y+h2}) rotate(-90)`)}${strip('pr',h2,`translate(${X+w2} ${Y}) rotate(90)`)}</defs>`+
   poly(top,`url(#pt${id})`)+poly(lef,`url(#pl${id})`)+poly(rig,`url(#pr${id})`)+poly(bot,`url(#pb${id})`)+
-  poly(top,'#fff').replace('/>',' opacity=".08"/>')+poly(rig,'#000').replace('/>',' opacity=".12"/>')+poly(bot,'#000').replace('/>',' opacity=".18"/>')+
-  `<path d="M${X} ${Y}L${X+t} ${Y+t}M${X+w2} ${Y}L${X+w2-t} ${Y+t}M${X} ${Y+h2}L${X+t} ${Y+h2-t}M${X+w2} ${Y+h2}L${X+w2-t} ${Y+h2-t}" stroke="#000" stroke-opacity=".3" stroke-width="${t*.03}"/><rect x="${X+t}" y="${Y+t}" width="${w2-2*t}" height="${h2-2*t}" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="${t*.06}"/>`}
+  poly(top,'#fff',' opacity=".10"')+poly(lef,'#fff',' opacity=".04"')+poly(rig,'#000',' opacity=".14"')+poly(bot,'#000',' opacity=".2"')+
+  `<path d="M${X} ${Y}L${X+t} ${Y+t}M${X+w2} ${Y}L${X+w2-t} ${Y+t}M${X} ${Y+h2}L${X+t} ${Y+h2-t}M${X+w2} ${Y+h2}L${X+w2-t} ${Y+h2-t}" stroke="#000" stroke-opacity=".22" stroke-width="${t*.025}"/><rect x="${X+t*.012}" y="${Y+t*.012}" width="${w2-t*.024}" height="${h2-t*.024}" fill="none" stroke="#000" stroke-opacity=".25" stroke-width="${t*.024}"/>`}
 const thumb=a=>a&&a.foto?`<img class="thumb${sezOf(a)==='tavolo'?' tp':''}" src="${a.foto}" alt="">`:'';
 let EF=null;
 /* per le cornici da tavolo già pronte (Mascagni, Zep…) e i supporti la foto è quella del prodotto: si mostra così com'è */
