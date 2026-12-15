@@ -94,7 +94,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--soft)}
 .fg.alert b{color:var(--bad)}
 .sw{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:6px;border:1px solid rgba(0,0,0,.15)}
 .low{color:var(--bad);font-weight:600}
-@media(max-width:860px){.app{grid-template-columns:1fr}.side{position:sticky;top:0;z-index:20;height:auto;flex-direction:row;align-items:center;padding:8px 10px;gap:8px}.brand{padding:0 4px}.brand div{display:none}.nav{flex-direction:row;overflow-x:auto;scrollbar-width:none}.nav a,.gbtn{flex:none;padding:8px 10px}.gbtn{margin:0;min-height:36px}.nav em{display:none}.store{display:none}main{padding-top:20px}}
+@media(max-width:860px){.app{grid-template-columns:1fr}.side{position:sticky;top:0;z-index:20;height:auto;flex-direction:row;align-items:center;padding:8px 10px;gap:8px}.brand{padding:0 4px}.brand div{display:none}.nav{flex-direction:row;overflow-x:auto;scrollbar-width:none}.nav a,.gbtn{flex:none;padding:8px 10px}.gbtn{margin:0;min-height:36px}.nav em{display:none!important}.store{display:none}main{padding-top:20px}}
 @media(max-width:600px){table{font-size:13.5px}th,td{padding:8px 6px}.stack thead{display:none}.stack tr{display:grid;padding:8px 10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--mute);text-align:left}.stack td:empty{display:none}.brand b{font-size:20px}}
 </style>
 <div class="app">
@@ -2367,7 +2367,7 @@ a{color:var(--blue)}
 .nav a{font-size:12.5px;color:light-dark(rgba(0,0,0,.72),rgba(255,255,255,.75));padding:0 10px;min-height:52px;border-radius:0;background:none!important;white-space:nowrap;box-shadow:none!important;transition:color .2s}
 .nav a:hover{color:var(--ink)}
 .nav a.on{color:var(--ink);font-weight:600}
-.nav em{background:var(--blue);color:#fff;font-size:10px;padding:0 6px;line-height:16px;margin-left:4px}
+.nav em{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--blue);color:#fff;font-size:11px;font-weight:600;line-height:1;vertical-align:middle;position:relative;top:-1px;margin-left:6px;font-variant-numeric:tabular-nums}
 .gbtn{border:0;background:none;color:var(--blue);font-size:12.5px;margin:0;padding:0 10px;min-height:52px;flex:none}
 .gbtn:hover{background:none;text-decoration:underline}
 .store{margin:0;border:0;padding:0;font-size:12px;color:var(--mute);flex:none;max-width:190px}
