@@ -29,6 +29,7 @@ _pre='<link rel="preconnect" href="https://firestore.googleapis.com" crossorigin
 assert '<head>' in h
 h=h.replace('<head>','<head>'+_pre,1)
 h=h.replace("im.src='img/icon-anim.jpg'","im.src='../img/icon-anim.jpg'")
+h=h.replace("const IMGBASE='img/'","const IMGBASE='../img/'")
 css='''<style>
 /* ===== sul sito: senza le funzioni che richiedono Claude ===== */
 html.site [data-a=calPush],html.site [data-a=calAll],html.site [data-a=calDel],html.site .tgl:has([data-a=calAuto]),html.site [data-a=fsAsk],html.site [data-a=expSito],html.site .devs,html.site .sect:has([data-a=expSito]),html.site .sect:has([data-a=calAuto]),html.site .sect:has(.devs){display:none!important}

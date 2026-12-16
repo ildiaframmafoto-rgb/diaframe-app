@@ -261,7 +261,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--soft)}
 <input type="file" id="fileJson" accept=".json,application/json" hidden>
 <input type="file" id="fileWall" accept="image/*" capture="environment" hidden>
 <input type="file" id="fileWallG" accept="image/*" hidden>
-<input type="file" id="fileArt" accept="image/*" hidden><input type="file" id="fileProf" accept="image/*" hidden>
+<input type="file" id="fileArt" accept="image/*" hidden><input type="file" id="catPdfFile" accept="application/pdf,.pdf" multiple hidden><input type="file" id="fileProf" accept="image/*" hidden>
 
 <script>
 {
@@ -654,7 +654,7 @@ function vClienti(){
 function vArticoli(){
  const q=filt.q.toLowerCase();const sz=filt.sez||'tutti';let L=D.articoli.filter(a=>!q||(a.cod+' '+a.des+' '+a.codForn).toLowerCase().includes(q));if(sz!=='tutti')L=L.filter(a=>sezOf(a)===sz);if(filt.forn)L=L.filter(a=>a.forn===filt.forn);if(filt.low)L=L.filter(a=>+a.giac<+a.min);if(filt.prez)L=L.filter(a=>a.daPrezzare);L.sort((a,b)=>a.cod.localeCompare(b.cod));
  const val=D.articoli.reduce((s,a)=>s+Math.max(0,+a.giac||0)*(+a.costo||0),0);
- return `<div class="head"><div><h1>Articoli e aste</h1><p>${pl(D.articoli.length,'articolo','articoli')} · valore del magazzino al costo ${eur(val)}</p></div>${CATIMP?`<div class="catimp" id="catimp">${catImpHTML()}</div>`:''}<div class="tools"><input class="search" id="q" data-f="q" placeholder="Cerca o leggi un codice a barre" value="${esc(filt.q)}"><select id="ff" data-f="forn" style="width:auto"><option value="">Tutti i fornitori</option>${opts(D.fornitori.map(f=>[f.id,f.sigla||f.ditta]),filt.forn)}</select><button class="chip ${filt.low?'on':''}" data-a="fLow">Sotto scorta</button>${D.articoli.some(a=>a.daPrezzare)?`<button class="chip ${filt.prez?'on':''}" data-a="fPrez">Da prezzare · ${D.articoli.filter(a=>a.daPrezzare).length}</button>`:''}<button class="btn" data-a="catBr">Cataloghi fornitori${(S.catForn||[]).length?' · '+S.catForn.length:''}</button>${(()=>{const n=dupGroups().length;return n?`<button class="btn" data-a="dupArch">Possibili doppioni · ${n}</button>`:''})()}${(()=>{const n=catUnused().length;return n?`<button class="btn" data-a="catClean">Togli le aste dei cataloghi mai usate · ${n}</button>`:''})()}<input type="file" id="catFile" accept=".json,application/json" hidden><button class="btn" data-a="lbOpen">Etichette e codici a barre</button><button class="btn pri" data-a="edit" data-c="articoli">Nuovo articolo</button></div></div>
+ return `<div class="head"><div><h1>Articoli e aste</h1><p>${pl(D.articoli.length,'articolo','articoli')} · valore del magazzino al costo ${eur(val)}</p></div>${CATIMP?`<div class="catimp" id="catimp">${catImpHTML()}</div>`:''}<div class="tools"><input class="search" id="q" data-f="q" placeholder="Cerca o leggi un codice a barre" value="${esc(filt.q)}"><select id="ff" data-f="forn" style="width:auto"><option value="">Tutti i fornitori</option>${opts(D.fornitori.map(f=>[f.id,f.sigla||f.ditta]),filt.forn)}</select><button class="chip ${filt.low?'on':''}" data-a="fLow">Sotto scorta</button>${D.articoli.some(a=>a.daPrezzare)?`<button class="chip ${filt.prez?'on':''}" data-a="fPrez">Da prezzare · ${D.articoli.filter(a=>a.daPrezzare).length}</button>`:''}<button class="btn" data-a="catSync" title="Scegli un catalogo PDF: Diaframe lo legge da solo e ti avvisa quando è pronto">Sincronizza catalogo</button><button class="btn" data-a="catBr">Cataloghi fornitori${(S.catForn||[]).length?' · '+S.catForn.length:''}</button>${(()=>{const n=dupGroups().length;return n?`<button class="btn" data-a="dupArch">Possibili doppioni · ${n}</button>`:''})()}${(()=>{const n=catUnused().length;return n?`<button class="btn" data-a="catClean">Togli le aste dei cataloghi mai usate · ${n}</button>`:''})()}<input type="file" id="catFile" accept=".json,application/json" hidden><button class="btn" data-a="lbOpen">Etichette e codici a barre</button><button class="btn pri" data-a="edit" data-c="articoli">Nuovo articolo</button></div></div>
  ${(()=>{const cnt={tutti:D.articoli.length};D.articoli.forEach(a=>{const s=sezOf(a);cnt[s]=(cnt[s]||0)+1});const T=[['tutti','Tutti'],...SEZ,...(cnt.altro?[['altro','Altro']]:[])];return `<nav class="shelf" aria-label="Sezioni">${T.map(([k,l])=>`<button class="shf ${sz===k?'on':''}" data-a="fSez" data-v="${k}" aria-pressed="${sz===k}"><svg viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${SEZI[k]}</svg><span>${l}</span><small>${cnt[k]||0}</small></button>`).join('')}</nav>`})()}
  ${empty()}${sz==='opere'?gallery(L):L.length?`${selBar()}<div class="tbl"><table class="stack"><thead><tr><th class="selc"><input type="checkbox" data-a="selAll" aria-label="Seleziona tutti quelli in elenco" ${L.length&&L.every(a=>SEL.has(a.id))?'checked':''}></th><th>Codice</th><th>Descrizione</th><th>UM</th><th class="num">Larg. mm</th><th class="num">Costo</th><th class="num">Listino 1</th><th class="num">Listino 2 IVA incl.</th><th class="num">Giacenza</th><th>Fornitore</th></tr></thead><tbody>${L.slice(0,LIM).map(a=>{const f=forn(a.forn);const lo=+a.giac<+a.min;return `<tr class="click ${SEL.has(a.id)?'sel':''}" data-a="edit" data-c="articoli" data-id="${esc(a.id)}"><td class="selc"><input type="checkbox" data-a="selA" data-id="${esc(a.id)}" aria-label="Seleziona ${esc(a.cod)}" ${SEL.has(a.id)?'checked':''}></td><td data-l="Codice">${a.foto?thumb(a):`<span class="sw" style="background:${(TINTE[a.tinta]||TINTE[''])[0]}"></span>`}${isAsta(a)?(hasProf(a)?`<span class="lprof" data-a="profZoom" data-cod="${esc(a.cod)}" title="Profilo: tocca per ingrandire">${profilo(a,1)}</span>`:'<span class="lprof none" title="Profilo da aggiungere nella scheda">profilo<br>da aggiungere</span>'):''}<b>${esc(a.cod)}</b></td><td data-l="Descrizione">${esc(a.des)}</td><td data-l="UM">${esc(a.um)}</td><td data-l="Larg. mm" class="num">${a.larg?nf(a.larg,0):''}</td><td data-l="Costo" class="num">${eur(a.costo)}</td><td data-l="Listino 1" class="num">${eur(a.pr1)}</td><td data-l="Listino 2" class="num">${eur(a.pr2)}</td><td data-l="Giacenza" class="num ${lo?'low':''}">${nf(a.giac,1)} <span class="mute">/ min ${nf(a.min,0)}</span></td><td data-l="Fornitore" class="mute">${esc(f?f.sigla||f.ditta:'')}</td></tr>`}).join('')}</tbody></table></div>${more(L.length)}`:`<div class="empty">Nessun articolo ${sz!=='tutti'?'in questa sezione':'trovato'}.${sz!=='tutti'?' Puoi assegnare la sezione dalla scheda di ogni articolo.':''}</div>`}`;
 }
@@ -987,6 +987,7 @@ async function arSave(){if(!dl)return;const s=ppc();const f=framePartsT(B,calc()
  const svg=`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${AR.w}" height="${AR.h}" viewBox="0 0 ${AR.w} ${AR.h}"><image href="${AR.photo}" xlink:href="${AR.photo}" width="${AR.w}" height="${AR.h}"/><g transform="translate(${AR.pos.x-f.W*s/2} ${AR.pos.y-f.H*s/2}) scale(${s})">${f.body}</g></svg>`;
  const svg2=await inlineImgs(svg);const im=new Image();im.onload=()=>{try{const c=document.createElement('canvas');c.width=AR.w;c.height=AR.h;c.getContext('2d').drawImage(im,0,0);c.toBlob(bl=>{if(!bl)return toast('Immagine non creata');dl.save({filename:'prova-cornice-'+today()+'.jpg',data:bl}).then(()=>toast('Immagine salvata')).catch(e=>toast(e&&e.code==='declined'?'Salvataggio annullato':'Salvataggio non riuscito'))},'image/jpeg',.9)}catch(x){toast('Salvataggio non riuscito su questo dispositivo')}};im.onerror=()=>toast('Immagine non creata');im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg2)}
 $('#fileArt').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f&&EF)efLoad(f)};
+$('#catPdfFile').onchange=e=>{const F=[...e.target.files];e.target.value='';if(F.length)catPdfSync(F)};
 $('#fileProf').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f&&PF)pfLoad(f)};
 ['#fileWall','#fileWallG'].forEach(id=>{$(id).onchange=e=>{const f=e.target.files[0];if(!f)return;toast('Preparo la foto…');shrink(f,1800,.85,(d,w,h)=>{AR={...AR,photo:d,w,h,step:'misura',a:{x:w*.38,y:h*.55},b:{x:w*.62,y:h*.55},pos:{x:w/2,y:h*.42}};saveAR();if(isT()){B.tamb='foto';saveB()}render()});e.target.value=''}});
 
@@ -1205,28 +1206,97 @@ function catImpHTML(){return CATIMP?`<b>Importo «${esc(CATIMP.nome)}»</b><span
 async function catFile(f){if(!f)return;let pkg;try{pkg=JSON.parse(await f.text())}catch(e){return toast('Questo file non è un catalogo di Diaframe')}await catAdd(pkg)}
 /* ---------- cataloghi dei fornitori: si sfogliano e si importa un'asta alla volta ---------- */
 let CATF={k:'',q:'',data:{}};
+/* ---------- lettura dei cataloghi PDF dentro Diaframe ---------- */
+/* Lettore di cataloghi PDF di Diaframe: codici, serie, finiture, misure (L/H/B) e pagina. Niente foto. */
+async function catPdfRead(lib,data,prog){
+ const doc=await lib.getDocument({data,isEvalSupported:false,disableFontFace:true}).promise,N=doc.numPages,P=[];
+ const num=s=>{const v=parseFloat(String(s).replace(',','.'));return isFinite(v)&&/^\d+([.,]\d+)?$/.test(String(s))?v:null};
+ for(let p=1;p<=N;p++){const pg=await doc.getPage(p),vp=pg.getViewport({scale:1}),tc=await pg.getTextContent(),W=vp.width,H=vp.height,ws=[];
+  for(const it of tc.items){const s=it.str;if(!s||!s.trim())continue;const h=Math.hypot(it.transform[2],it.transform[3])||it.height||8,x=it.transform[4],yb=H-it.transform[5],w=it.width||s.length*h*.5,cw=w/Math.max(1,s.length);
+   let i=0;for(const part of s.split(/(\s+)/)){if(part.trim())ws.push([x+i*cw,yb-h,x+(i+part.length)*cw,yb,part]);i+=part.length}}
+  /* pezzi della stessa parola scritti separati (es. «6011/» + «770»): li riunisco */
+  ws.sort((a,b)=>a[3]-b[3]||a[0]-b[0]);for(let i=ws.length-1;i>0;i--){const a=ws[i-1],b=ws[i];if(Math.abs(a[3]-b[3])<1.5&&b[0]-a[2]<(b[3]-b[1])*.12&&b[0]>=a[0]){a[2]=b[2];a[4]+=b[4];ws.splice(i,1)}}
+  /* righe di testo, come «pdftotext -layout» */
+  const R=[];[...ws].sort((a,b)=>a[3]-b[3]||a[0]-b[0]).forEach(w=>{const r=R.find(r=>Math.abs(r.y-w[3])<3);if(r)r.w.push(w);else R.push({y:w[3],w:[w]})});
+  const txt=R.sort((a,b)=>a.y-b.y).map(r=>{r.w.sort((a,b)=>a[0]-b[0]);let s='',e=null;for(const w of r.w){if(e!=null){const g=w[0]-e,ch=(w[3]-w[1])*.5;s+=g>ch*1.6?'   ':g>ch*.15?' ':''}s+=w[4];e=w[2]}return s}).join('\n');
+  P.push({p,W,H,ws,txt});if(prog&&p%5===0)prog(p,N);pg.cleanup&&pg.cleanup()}
+ const full=P.map(x=>x.txt).join('\n');
+ const forn=(full.match(/salvadori/gi)||[]).length>(full.match(/incom/gi)||[]).length?'salvadori':/incom/i.test(full)?'incom':'';
+ const ART=new Map();
+ const tnome=n=>{n=(n||'').toLowerCase();for(const[k,t]of [['nero','nero'],['bianc','bianco'],['avorio','avorio'],['panna','avorio'],['oro','oro'],['argent','argento'],['noce','legno'],['rovere','legno'],['legno','legno'],['ciliegio','legno'],['wenge','legno'],['teak','legno']])if(n.includes(k))return t;return ''};
+ if(forn==='incom'){const IDX={};for(const m of full.matchAll(/(\d{1,3})\s*-\s*Art\.+\s*([0-9A-Z][0-9A-Z\-]*)/g))if(!(+m[1] in IDX))IDX[+m[1]]=m[2];
+  const merge=ws=>{const L=[...ws].sort((a,b)=>a[1]-b[1]||a[0]-b[0]),out=[];for(const w of L){const l=out[out.length-1];if(l&&Math.abs(l[1]-w[1])<3&&w[0]-l[2]<6){l[2]=w[2];l[3]=Math.max(l[3],w[3]);l[4]+=' '+w[4]}else out.push([...w])}return out};
+  for(const{p,W,H,ws}of P){const band=H*.82,low=ws.filter(w=>w[1]>band&&!/cornici|incom/i.test(w[4]));
+   const ser=low.filter(w=>/^\d{2,4}[A-Z]{0,3}$/.test(w[4])&&w[0]<W*.25&&(w[3]-w[1])>9);if(!ser.length&&!IDX[p])continue;
+   const serie=IDX[p]||ser[0][4],sx=ser.length?ser[0][2]:W*.12;const nums=low.filter(w=>(!ser.length||w!==ser[0])&&num(w[4])!=null&&w[0]>sx&&w[0]<W*.6);
+   let L=null,Hh=null,B=null;if(nums.length){const top=nums.reduce((a,b)=>b[1]<a[1]?b:a);L=num(top[4]);const rest=nums.filter(w=>w!==top);if(rest.length){Hh=num(rest.reduce((a,b)=>b[0]<a[0]?b:a)[4]);if(rest.length>1)B=num(rest.reduce((a,b)=>b[0]>a[0]?b:a)[4])}}
+   const lab=new Set();for(const w of merge(ws.filter(w=>w[1]<band&&w[1]>H*.08))){const t=w[4].replace(/ /g,'');
+    if(/^[0-9A-Z]{1,5}(\/[0-9A-Z]{1,4})?$/.test(t)&&(/\d/.test(t)||t.includes('/')||t==='NAT'||t==='METAL')&&!/^\d{4,}$/.test(t)&&t.replace(/-/g,'')!==serie.replace(/-/g,''))lab.add(t)}
+   lab.delete(serie);for(const v of lab){const cod=serie+'-'+v;ART.set(cod,{cod,codForn:('I'+serie.replace(/-/g,'')+v.replace(/\//g,'')).toUpperCase(),serie,finitura:v,des:`Cornice Incom ${serie} finitura ${v}`,larg:L,alt:Hh,batt:B,tinta:'',pagina:String(p)})}}}
+ else if(forn==='salvadori'){const GN={};for(const m of full.matchAll(/\/(\d{3,4})\s*-\s*([^/\n]+?)(?=\s{2,}|\s*\/\d{3,4}\s*-|\n|$)/g))if(!(m[1] in GN))GN[m[1]]=m[2].trim();
+  for(const{p,ws,txt}of P){const spec={};for(const m of txt.matchAll(/(\d{4})\/\s*>\s*L([\d.,]+)\s*H([\d.,]+)\s*B([\d.,]+)/g))spec[m[1]]=[num(m[2]),num(m[3]),num(m[4])];
+   const names={};for(const m of txt.matchAll(/\/(\d{3,4})\s*-\s*([^/\n]+?)(?=\s{2,}|\s*\/\d{3,4}\s*-|\n|$)/g))if(!(m[1] in names))names[m[1]]=m[2].trim();
+   const lab=new Set(ws.filter(w=>/^\d{4}\/\d{3,4}$/.test(w[4])).map(w=>w[4]));
+   const add=(cod,nm)=>{const[s,v]=cod.split('/'),[L,Hh,B]=spec[s]||[null,null,null];ART.set(cod,{cod,codForn:cod,serie:s,finitura:v,des:`Cornice Salvadori ${s}`+(nm?` · ${nm}`:` finitura ${v}`),larg:L,alt:Hh,batt:B,tinta:tnome(nm),pagina:String(p)})};
+   for(const c of lab)add(c,names[c.split('/')[1]]||GN[c.split('/')[1]]||'');
+   for(const s in spec)for(const v in names){const c=s+'/'+v;if(!ART.has(c)&&new RegExp(s+'/\\s*>.*?(?:\\n.*?){0,8}/'+v+'\\s*-').test(txt))add(c,names[v])}}}
+  else{/* fornitore sconosciuto: codici con misure sulla stessa riga, da verificare */
+  for(const{p,txt}of P)for(const line of txt.split('\n')){const ms=line.match(/(\d{1,3}(?:[.,]\d)?)\s*[x×]\s*(\d{1,3}(?:[.,]\d)?)(?:\s*[x×]\s*(\d{1,3}(?:[.,]\d)?))?\s*mm/i)||line.match(/L\s*(\d{1,3}(?:[.,]\d)?)\s*H\s*(\d{1,3}(?:[.,]\d)?)(?:\s*B\s*(\d{1,3}(?:[.,]\d)?))?/);if(!ms)continue;
+   for(const c of line.match(/\b(?=[A-Z0-9\/.\-]*\d)(?=[A-Z0-9\/.\-]*[A-Z\/\-])[A-Z0-9][A-Z0-9\/.\-]{2,14}\b/g)||[]){if(ART.has(c)||/^\d+$/.test(c))continue;ART.set(c,{cod:c,codForn:c,serie:c.split(/[\/\-]/)[0],finitura:'',des:'Asta '+c+' (da verificare)',larg:num(ms[1]),alt:num(ms[2]),batt:ms[3]?num(ms[3]):null,tinta:'',pagina:String(p),verifica:true})}}}
+ const dims={};for(const x of ART.values())if(x.larg&&!(x.serie in dims))dims[x.serie]=[x.larg,x.alt,x.batt];
+ for(const x of ART.values())if(!x.larg&&dims[x.serie])[x.larg,x.alt,x.batt]=dims[x.serie];
+ return{forn,pagine:N,aste:[...ART.values()]}}
+
+const CFORN={incom:{fornitore:'Incom',ditta:'Cornici Incom s.r.l.',piva:'01467520506'},salvadori:{fornitore:'Salvadori',ditta:'Salvadori Cornici S.R.L.',piva:'00890170269'}};
+const IMGBASE='img/';
+let CSYNC=null;
+function csyncUI(){let e=$('#csync');if(!CSYNC){if(e)e.remove();return}if(!e){e=document.createElement('div');e.id='csync';e.setAttribute('role','status');document.body.appendChild(e)}
+ e.innerHTML=`<img src="${IMGBASE}logo-mark.png" alt=""><div><b>Sincronizzo «${esc(CSYNC.nome)}»</b><span>${esc(CSYNC.fase)}</span><i style="width:${Math.round(CSYNC.p*100)}%"></i></div>`}
+/* notifica di Diaframe: riquadro con il logo e, se permesso, avviso del sistema */
+function diaNotify(t,b,act){let e=$('#dnote');if(e)e.remove();e=document.createElement('div');e.id='dnote';e.setAttribute('role','alert');
+ e.innerHTML=`<img src="${IMGBASE}logo-mark.png" alt=""><div><b>${esc(t)}</b><span>${esc(b)}</span>${act?`<button class="btn sm pri" data-a="${act}">Apri il catalogo</button>`:''}</div><button class="x" aria-label="Chiudi" onclick="this.parentNode.remove()">×</button>`;document.body.appendChild(e);setTimeout(()=>e.classList.add('on'),20);setTimeout(()=>{e.classList.remove('on');setTimeout(()=>e.remove(),500)},15000);
+ try{if('Notification' in window&&Notification.permission==='granted')new Notification('Diaframe · '+t,{body:b,icon:IMGBASE+'logo-mark.png',tag:'diaframe-catalogo'})}catch(x){}}
+async function catPdfSync(files){if(CSYNC)return toast('Sto già sincronizzando un catalogo');
+ try{if('Notification' in window&&Notification.permission==='default')Notification.requestPermission()}catch(x){}
+ let L=files&&files.length?[...files]:[];
+ if(!L.length&&typeof MAC==='function'&&MAC()&&FOLD&&FOLD.cataloghi&&FOLD.cataloghi.length){for(const x of FOLD.cataloghi){try{const f=await foldFile(x);f._fold=x;L.push(f)}catch(e){}}FOLD.cataloghi=[]}
+ if(!L.length){const i=$('#catPdfFile');if(i)i.click();return}
+ for(const f of L){if(!/\.pdf$/i.test(f.name))continue;const nome=f.name.replace(/\.pdf$/i,'').replace(/^[0-9a-f]{8}-/,'').replace(/[-_]+/g,' ').replace(/\s+/g,' ').trim();CSYNC={nome,fase:'Apro il PDF…',p:.02};csyncUI();
+  try{await loadJS(PDFJS+'pdf.worker.min.js');await loadJS(PDFJS+'pdf.min.js');const lib=window.pdfjsLib;lib.GlobalWorkerOptions.workerSrc=PDFJS+'pdf.worker.min.js';
+   const buf=new Uint8Array(await f.arrayBuffer());
+   const up=docUp('cataloghi/pdf/'+safeName(f.name),new Blob([buf],{type:'application/pdf'}));
+   const r=await catPdfRead(lib,buf.slice(),(p,N)=>{CSYNC.fase='Leggo la pagina '+p+' di '+N;CSYNC.p=.05+.8*p/N;csyncUI()});
+   CSYNC.fase='Salvo nel cloud…';CSYNC.p=.9;csyncUI();const url=await up;if(url){S.catPdf={...(S.catPdf||{}),[f.name]:url}}
+   if(f._fold)foldSeen(f._fold);
+   if(!r.aste.length){CSYNC=null;csyncUI();if(url)await saveS();diaNotify('Catalogo non riconosciuto','In «'+nome+'» non trovo codici con misure. Il PDF è salvato: chiedi a Claude di convertirlo.');continue}
+   const F=CFORN[r.forn]||{fornitore:'',ditta:'',piva:''};
+   await catAdd({formato:'diaframe-catalogo-1',...F,catalogo:nome,pdf:f.name,aste:r.aste},true);
+   CSYNC=null;csyncUI();const v=r.aste.filter(x=>x.verifica).length;
+   diaNotify('Catalogo pronto','«'+nome+'»: '+pl(r.aste.length,'asta','aste')+' da '+r.pagine+' pagine'+(v?', da verificare prima di importare':'')+'. Importa solo quelle che ti servono.','catBr')}
+  catch(e){console.warn(e);CSYNC=null;csyncUI();diaNotify('Sincronizzazione non riuscita','Non riesco a leggere «'+nome+'». Riprova o chiedi a Claude di convertirlo.')}}
+ render()}
 const catSlug=n=>safeName(n).toLowerCase();
-async function catAdd(pkg){if(!pkg||!Array.isArray(pkg.aste))return toast('Questo file non è un catalogo di Diaframe');
+async function catAdd(pkg,quiet){if(!pkg||!Array.isArray(pkg.aste))return toast('Questo file non è un catalogo di Diaframe');
  const nome=pkg.catalogo||pkg.fornitore||'Catalogo',k=catSlug(nome);const aste=pkg.aste.map(x=>{const o={...x};delete o.foto;return o});
  const slim={formato:pkg.formato,fornitore:pkg.fornitore||'',ditta:pkg.ditta||'',piva:pkg.piva||'',catalogo:nome,pdf:pkg.pdf||'',aste};
  let url='';if(typeof fbUpload==='function'){toast('Salvo il catalogo nel cloud…');url=await docUp('cataloghi/dati/'+k+'.json',new Blob([JSON.stringify(slim)],{type:'application/json'}))}
  const e={k,nome,forn:slim.fornitore,ditta:slim.ditta,piva:slim.piva,n:aste.length,pdf:slim.pdf,data:url,agg:today()};if(!url)e.aste=aste;
- S.catForn=[...(S.catForn||[]).filter(x=>x.k!==k),e];CATF.data[k]=slim;await saveS();CATF.k=k;toast('Catalogo «'+nome+'» pronto: '+pl(aste.length,'asta','aste')+' da sfogliare');catBrowse()}
+ S.catForn=[...(S.catForn||[]).filter(x=>x.k!==k),e];CATF.data[k]=slim;await saveS();CATF.k=k;if(!quiet)toast('Catalogo «'+nome+'» pronto: '+pl(aste.length,'asta','aste')+' da sfogliare');catBrowse()}
 async function catData(e){if(CATF.data[e.k])return CATF.data[e.k];if(e.aste)return CATF.data[e.k]={...e};if(!e.data)return null;try{const j=await (await fetch(e.data,{signal:AbortSignal.timeout?AbortSignal.timeout(25000):undefined})).json();return CATF.data[e.k]=j}catch(x){toast('Non riesco ad aprire il catalogo «'+e.nome+'»');return null}}
 const catHave=x=>ckFind(x.codForn)||art(x.codForn)||art(x.cod)||null;
 const catPdf=e=>e&&e.pdf&&S.catPdf?S.catPdf[e.pdf]:'';
-async function catBrowse(){const L=S.catForn||[];if(!L.length){modal(`<header><h2>Cataloghi dei fornitori</h2><button class="x" data-a="close" aria-label="Chiudi">×</button></header><p>Non ci sono ancora cataloghi. Aggiungi il file del catalogo (.json) preparato da Claude: le aste restano nel catalogo e le porti in Diaframe una alla volta, solo quelle che ti servono.</p><div class="foot"><button class="btn pri" data-a="catImp">Aggiungi un catalogo</button></div>`);return}
+async function catBrowse(){const L=S.catForn||[];if(!L.length){modal(`<header><h2>Cataloghi dei fornitori</h2><button class="x" data-a="close" aria-label="Chiudi">×</button></header><p>Non ci sono ancora cataloghi. Premi «Sincronizza catalogo» e scegli il PDF del fornitore: Diaframe lo legge e ti avvisa quando è pronto. Le aste restano nel catalogo e le porti in Diaframe una alla volta, solo quelle che ti servono.</p><div class="foot"><button class="btn" data-a="catImp">File .json</button><button class="btn pri" data-a="catSync">Sincronizza catalogo</button></div>`);return}
  if(!L.some(e=>e.k===CATF.k))CATF.k=L[0].k;const e=L.find(x=>x.k===CATF.k);
  modal(`<header><h2>Cataloghi dei fornitori</h2><button class="x" data-a="close" aria-label="Chiudi">×</button></header>
  <p class="mute" style="font-size:14px;margin-top:0">Cerca un'asta e premi «Importa»: entra in Diaframe con misure e profilo, poi aggiungi tu costo e foto. Le altre restano nel catalogo e non compaiono tra i tuoi articoli.</p>
- <div class="chips" style="margin-bottom:10px">${L.map(x=>`<button class="chip ${x.k===CATF.k?'on':''}" data-a="catSel" data-v="${esc(x.k)}">${esc(x.nome)} · ${x.n}</button>`).join('')}<button class="chip" data-a="catImp">+ Aggiungi catalogo</button></div>
+ <div class="chips" style="margin-bottom:10px">${L.map(x=>`<button class="chip ${x.k===CATF.k?'on':''}" data-a="catSel" data-v="${esc(x.k)}">${esc(x.nome)} · ${x.n}</button>`).join('')}<button class="chip" data-a="catSync">+ Catalogo PDF</button><button class="chip" data-a="catImp">+ File .json</button></div>
  <input class="search" id="catQ" placeholder="Cerca per codice, serie, finitura, colore o descrizione" value="${esc(CATF.q)}" autocomplete="off" style="width:100%">
  <div id="catList" class="catlist"><p class="mute">Apro il catalogo…</p></div>`);
  const d=await catData(e);if(!d)return;catList()}
 function catList(){const b=$('#catList');if(!b)return;const e=(S.catForn||[]).find(x=>x.k===CATF.k),d=e&&CATF.data[e.k];if(!d)return;const pdf=catPdf(e);
  const M=d.aste.filter(x=>smartHit(CATF.q,[x.cod,x.codForn,x.serie,x.finitura,x.des,TNAME[x.tinta]||x.tinta].join(' ')));const V=M.slice(0,60);
  b.innerHTML=`<p class="mute" style="font-size:13px">${pl(M.length,'asta trovata','aste trovate')}${M.length>V.length?' · ne mostro '+V.length+': scrivi per restringere':''}</p>`+V.map(x=>{const h=catHave(x);const pr={larg:+x.larg||0,profH:+x.alt||0,profB:+x.batt||0,tinta:TINTE[x.tinta]?x.tinta:''};
-  return `<div class="catrow"><span class="catpr">${hasProf(pr)?profSvg(pr.larg,pr.profH,pr.profB,pr.tinta,1):''}</span><span class="catin"><b>${esc(x.codForn||x.cod)}</b><small>${esc(x.des)}</small><small>${+x.larg?nf(+x.larg,1).replace(',0','')+' mm':''}${+x.alt?' × '+nf(+x.alt,1).replace(',0',''):''}${+x.batt?' · battuta '+nf(+x.batt,1).replace(',0',''):''}${x.pagina?' · pagina '+esc(x.pagina):''}${pdf&&x.pagina?` · <a href="${esc(pdf)}#page=${esc(x.pagina)}" target="_blank" rel="noopener">apri la pagina</a>`:''}</small></span>${h?`<button class="btn sm" data-a="edit" data-c="articoli" data-id="${esc(h.id)}">Già in Diaframe · apri</button>`:`<button class="btn sm pri" data-a="catOne" data-v="${esc(x.codForn||x.cod)}">Importa</button>`}</div>`}).join('')}
+  return `<div class="catrow"><span class="catpr">${hasProf(pr)?profSvg(pr.larg,pr.profH,pr.profB,pr.tinta,1):''}</span><span class="catin"><b>${esc(x.codForn||x.cod)}</b>${x.verifica?'<small style="color:#c15c00">da verificare sul catalogo</small>':''}<small>${esc(x.des)}</small><small>${+x.larg?nf(+x.larg,1).replace(',0','')+' mm':''}${+x.alt?' × '+nf(+x.alt,1).replace(',0',''):''}${+x.batt?' · battuta '+nf(+x.batt,1).replace(',0',''):''}${x.pagina?' · pagina '+esc(x.pagina):''}${pdf&&x.pagina?` · <a href="${esc(pdf)}#page=${esc(x.pagina)}" target="_blank" rel="noopener">apri la pagina</a>`:''}</small></span>${h?`<button class="btn sm" data-a="edit" data-c="articoli" data-id="${esc(h.id)}">Già in Diaframe · apri</button>`:`<button class="btn sm pri" data-a="catOne" data-v="${esc(x.codForn||x.cod)}">Importa</button>`}</div>`}).join('')}
 async function catOne(code){const e=(S.catForn||[]).find(x=>x.k===CATF.k),d=e&&CATF.data[e.k];if(!d)return;const x=d.aste.find(y=>(y.codForn||y.cod)===code);if(!x)return;
  const h=catHave(x);if(h)return edit('articoli',h.id);
  let f=D.fornitori.find(y=>(d.piva&&String(y.piva||'').replace(/\D/g,'')===String(d.piva).replace(/\D/g,''))||(d.fornitore&&ckNorm(y.ditta).includes(ckNorm(d.fornitore).slice(0,6))));
@@ -1757,7 +1827,8 @@ document.addEventListener('click',async e=>{
  if(a==='foldScan')return foldScan();
  if(a==='foldPick'){const M=MAC();if(M&&M.pick)M.pick().then(()=>foldScan());return}
  if(a==='catImp'){const i=$('#catFile');if(i)i.click();return}
- if(a==='catBr')return catBrowse();
+ if(a==='catBr'){$('#dnote')&&$('#dnote').remove();return catBrowse()}
+ if(a==='catSync')return catPdfSync();
  if(a==='catSel'){CATF.k=t.dataset.v;return catBrowse()}
  if(a==='catOne')return catOne(t.dataset.v);
  if(a==='fPrez'){filt.prez=!filt.prez;return render()}
@@ -2098,6 +2169,9 @@ render();setStore();connect();
 .cprof{margin:8px 0}.cprof .profbox{padding:8px}.cprof .profbox svg,.cprof .profbox .profimg{max-height:130px}.bprof{margin-top:16px}
 .lprof{display:inline-grid;place-items:center;width:34px;height:34px;background:#fff;border:1px solid rgba(0,0,0,.08);border-radius:7px;padding:2px;margin-right:8px;vertical-align:middle;cursor:zoom-in}.lprof svg,.lprof img{width:100%;height:100%;object-fit:contain}.lprof.none{width:auto;height:auto;padding:2px 6px;font-size:10px;line-height:1.15;color:#c15c00;background:rgba(255,159,10,.1);border-color:rgba(255,159,10,.35);cursor:default;text-align:center}
 .clisrc{position:relative;display:block;margin-bottom:6px}.clisrc .cliq{width:100%}.clires{position:absolute;z-index:30;left:0;right:0;top:calc(100% + 4px);background:var(--card,#fff);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.18);max-height:320px;overflow:auto;padding:4px}.clires button{display:block;width:100%;text-align:left;background:none;border:0;border-radius:8px;padding:8px 10px;font:inherit;color:inherit;cursor:pointer}.clires button:hover{background:rgba(0,113,227,.1)}.clires small{display:block;color:var(--mute);font-size:12px}
+#csync,#dnote{position:fixed;right:18px;top:78px;z-index:950;display:flex;gap:12px;align-items:flex-start;width:min(380px,calc(100vw - 36px));padding:14px 16px;border-radius:18px;background:rgba(28,28,30,.92);color:#f5f5f7;backdrop-filter:blur(20px) saturate(1.6);-webkit-backdrop-filter:blur(20px) saturate(1.6);box-shadow:0 18px 50px rgba(0,0,0,.35);font-size:14px}
+#csync img,#dnote img{width:38px;height:38px;border-radius:9px;flex:none;background:#fff;padding:4px}#csync div,#dnote div{flex:1;min-width:0;display:grid;gap:4px}#csync span,#dnote span{color:#c7c7cc}
+#csync i{display:block;height:4px;border-radius:2px;background:#0071e3;transition:width .3s}#dnote{transform:translateY(-12px);opacity:0;transition:.45s cubic-bezier(.2,.8,.2,1)}#dnote.on{transform:none;opacity:1}#dnote .btn{justify-self:start;margin-top:4px}#dnote .x{background:none;border:0;color:#c7c7cc;font-size:20px;cursor:pointer;line-height:1}
 .catlist{max-height:60vh;overflow:auto;margin-top:10px}.catrow{display:flex;align-items:center;gap:12px;padding:10px 4px;border-bottom:1px solid var(--line)}.catpr{width:44px;height:44px;flex:none;background:#fff;border-radius:8px;display:grid;place-items:center;padding:3px}.catpr svg{width:100%;height:100%}.catin{flex:1;min-width:0}.catin small{display:block;color:var(--mute);font-size:12.5px}.catin a{color:var(--ab,#0071e3)}
 .tnbox{border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:10px}.tnrow{display:grid;grid-template-columns:1fr 90px;gap:10px}.tncol input{height:44px;padding:2px;cursor:pointer}.tnprev{display:flex;gap:12px;align-items:center}.tnsw{width:64px;height:64px;border-radius:12px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.1)}.tncor{width:110px;height:80px}.tncor svg{width:100%;height:100%}.tnfin{--ab:#0071e3}
 .pick.coll>:not(.on){display:none!important}.pick.coll.tiles{grid-template-columns:minmax(0,260px)}.tiles .more{width:100%}.more{display:block;margin:14px auto;padding:10px 18px;border-radius:980px;border:1px solid var(--line);background:none;color:var(--ab,#0071e3);font:inherit;cursor:pointer}
