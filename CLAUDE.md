@@ -2,6 +2,7 @@
 
 Progetto di **Il Diaframma** (Avigliano, PZ): gestionale per la corniceria e la sua versione pubblica per i collaboratori.
 Il titolare è Antonio, che scrive in italiano: rispondi sempre in italiano, in modo semplice e senza gergo tecnico.
+**Prima di ogni miglioria o modifica fai sempre domande a scelta multipla** (con l'opzione consigliata indicata) e procedi solo dopo le risposte di Antonio.
 
 ## Le parti del progetto
 
