@@ -27,16 +27,16 @@ function fbAdapter() {
   const docApi = path => {
     const ref = F.doc(fs, path);
     return {
-      set: v => F.setDoc(ref, JSON.parse(JSON.stringify(v))),
+      set: v => svTrack(F.setDoc(ref, JSON.parse(JSON.stringify(v)))),
       /* scrive solo se nessun altro dispositivo ha cambiato il documento nel frattempo */
-      setGuard: v => F.runTransaction(fs, async t => {
+      setGuard: v => svTrack(F.runTransaction(fs, async t => {
         const s = await t.get(ref);
         const cur = s.exists() ? (+s.data().ts || 0) : 0;
         if (cur > (+v.ts || 0)) { const e = new Error('conflict'); e.code = 'conflict'; e.server = { ...s.data(), id: s.id }; throw e; }
         const o = JSON.parse(JSON.stringify({ ...v, ts: Math.max(Date.now(), cur + 1) }));
         t.set(ref, o); return o.ts;
-      }),
-      delete: () => F.deleteDoc(ref),
+      })),
+      delete: () => svTrack(F.deleteDoc(ref)),
       get: async () => snapDoc(await F.getDoc(ref)),
       onSnapshot: (cb, err) => F.onSnapshot(ref, s => cb(snapDoc(s)), err)
     };
@@ -265,7 +265,7 @@ document.addEventListener('change', async e => {
 }, true);
 document.addEventListener('click', async e => {
   const t = e.target.closest('[data-a]'); if (!t) return; const a = t.dataset.a;
-  if (a === 'gOut' || a === 'fbOut') { e.stopImmediatePropagation(); return fbLogout(); }
+  if (a === 'gOut' || a === 'fbOut') { e.stopImmediatePropagation(); if (typeof svBusy === 'function' && svBusy()) return ask('Ci sono modifiche non ancora salvate su Firebase. Uscire comunque? Andrebbero perse.', fbLogout, 'Esci comunque'); return fbLogout(); }
   if (a === 'edit' && window.CLI) { e.stopImmediatePropagation(); return; }
   if (!a.startsWith('fb')) return;
   e.stopImmediatePropagation();

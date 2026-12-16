@@ -107,6 +107,11 @@ function creaFinestra() {
     }
   });
   win.once('ready-to-show', () => win.show());
+  // Modifiche non ancora salvate su Firebase: chiede prima di chiudere.
+  win.webContents.on('will-prevent-unload', e => {
+    const r = dialog.showMessageBoxSync(win, { type: 'warning', buttons: ['Resta in Diaframe', 'Chiudi comunque'], defaultId: 0, cancelId: 0, message: 'Ci sono modifiche non ancora salvate', detail: 'Diaframe le sta ancora mandando a Firebase. Se chiudi adesso potrebbero andare perse.' });
+    if (r === 1) e.preventDefault();
+  });
 
   // Link esterni (fornitori, Google Calendar, ecc.) nel browser del computer.
   win.webContents.setWindowOpenHandler(({ url }) => {

@@ -5,5 +5,6 @@ contextBridge.exposeInMainWorld('diaframeMac', {
   list: () => ipcRenderer.invoke('cartelle:elenco'),
   read: (p) => ipcRenderer.invoke('cartelle:leggi', p),
   archivia: (p, sotto) => ipcRenderer.invoke('cartelle:archivia', p, sotto),
-  pick: () => ipcRenderer.invoke('cartelle:scegli')
+  pick: () => ipcRenderer.invoke('cartelle:scegli'),
+  avvisoUscita: true
 });
