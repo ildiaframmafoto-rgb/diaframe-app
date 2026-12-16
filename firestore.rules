@@ -37,8 +37,13 @@ service cloud.firestore {
     // Banco di calcolo personale di ogni persona.
     match /banchi/{uid} { allow read, write: if catalogo() && request.auth.uid == uid; }
     // Archivio completo: prezzi, clienti, lavori, fornitori, magazzino.
+    // Una modifica è accettata solo se porta una versione (ts) più nuova di quella salvata:
+    // così un dispositivo con dati vecchi o con la versione vecchia del programma non può sovrascrivere nulla.
     match /{col}/{id} {
-      allow read, write: if completo() && col in ['clienti', 'fornitori', 'articoli', 'commesse', 'ordini', 'carichi', 'config', 'documenti'];
+      allow read, create, delete: if completo() && col in ['clienti', 'fornitori', 'articoli', 'commesse', 'ordini', 'carichi', 'config', 'documenti'];
+      allow update: if completo() && (col in ['config', 'documenti']
+        || (col in ['clienti', 'fornitori', 'articoli', 'commesse', 'ordini', 'carichi']
+            && request.resource.data.ts is number && request.resource.data.ts > resource.data.get('ts', 0)));
     }
   }
 }
