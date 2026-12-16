@@ -78,7 +78,10 @@ async function connect() {
 }
 
 /* gli archivi arrivano insieme all'apertura: un solo disegno per fotogramma */
-let FBR = 0;
+let FBR = 0, FBT = false;
+/* registro dei tempi di apertura su questo dispositivo (ultimi 12) */
+function fbTempo() { if (FBT || !COLS.every(c => loaded[c])) return; FBT = true; const sec = Math.round(performance.now() / 100) / 10; try { const L = JSON.parse(localStorage.getItem('f28tempi') || '[]'); L.push({ d: Date.now(), s: sec }); localStorage.setItem('f28tempi', JSON.stringify(L.slice(-12))); } catch (e) {} }
+function fbTempiHTML() { let L = []; try { L = JSON.parse(localStorage.getItem('f28tempi') || '[]'); } catch (e) {} if (!L.length) return ''; const m = L.reduce((a, x) => a + x.s, 0) / L.length; return `<p class="mute" style="font-size:13px;margin:-6px 0 18px">Velocità su questo dispositivo: dati pronti in media in <b>${String(Math.round(m * 10) / 10).replace('.', ',')} s</b> (ultime ${L.length} aperture: ${L.slice(-6).map(x => String(x.s).replace('.', ',') + ' s').join(' · ')})</p>`; }
 function fbRender() { if (FBR) return; FBR = requestAnimationFrame(() => { FBR = 0; render(); }); }
 function fbStart() {
   document.getElementById('glog')?.remove();
@@ -100,7 +103,7 @@ function fbStart() {
     return render();
   }
   mode = 'db'; setStore();
-  COLS.forEach(c => db.collection(c).onSnapshot(s => { if (s.fromCache && loaded[c]) return; D[c] = s.docs.map(d => noCat({ ...d.data(), id: d.id })); if (!s.fromCache) loaded[c] = 1; fbRender(); }, () => toast('Errore archivio: ' + c)));
+  COLS.forEach(c => db.collection(c).onSnapshot(s => { if (s.fromCache && loaded[c]) return; D[c] = s.docs.map(d => noCat({ ...d.data(), id: d.id })); if (!s.fromCache) loaded[c] = 1; fbTempo(); fbRender(); }, () => toast('Errore archivio: ' + c)));
   db.doc(BANCO_DOC).onSnapshot(s => { if (!s.exists) return; const d = s.data(); if (d.dev !== DEV && (+d.ts || 0) > (+B.ts || 0)) { B = { ...d, righe: (d.righe || []).map(r => ({ ...r })) }; ls.set('f28banco', B); if (view === 'banco' || view === 'prova') render(); } }, () => {});
   db.doc('config/studio').onSnapshot(s => { if (s.exists) S = { ...DEF, ...s.data() }; loaded.S = 1; fbCheckOut(); render(); }, () => {});
   if (FB_ROLE === 'admin') F.onSnapshot(F.collection(fs, 'ruoli'), s => { FB_UTENTI = s.docs.map(d => ({ ...d.data(), uid: d.id })); if (view === 'accessi') render(); }, () => {});
@@ -182,6 +185,7 @@ function vAccessi() {
   if (FB_ROLE !== 'admin') return '<div class="empty">Solo l\'amministratore gestisce gli accessi.</div>';
   const L = FB_UTENTI.filter(x => x.ruolo !== 'revocato').sort((a, b) => (a.nome || a.u).localeCompare(b.nome || b.u));
   return `<div class="head"><div><h1>Accessi</h1><p>Chi può entrare in Diaframe e cosa vede. Le credenziali le crei tu e le comunichi tu.</p></div><div class="tools"><button class="btn" data-a="fbLight" title="Sposta le foto degli articoli dall'archivio a file WebP su Storage: Diaframe si apre molto più in fretta">Alleggerisci l'archivio${(()=>{const n=D.articoli.filter(x=>isData(x.foto)||isData(x.profFoto)).length;return n?' · '+n:''})()}</button><button class="btn del" data-a="fbAllOut" title="Tutti i dispositivi, compreso questo, dovranno rientrare con nome utente e password">Esci da tutti i dispositivi</button><button class="btn" data-a="fbCatAll" title="Rigenera il catalogo senza prezzi da tutti gli articoli">Aggiorna catalogo pubblico</button></div></div>
+  ${fbTempiHTML()}
   ${FB_NEW ? `<div class="panel" style="margin-bottom:18px"><b>Credenziali pronte: comunicale tu alla persona</b><p style="margin:6px 0">Sito: <b>${esc(location.origin + location.pathname.replace(/app\/?$/, ''))}</b><br>Nome utente <b>${esc(FB_NEW.u)}</b> · Password <b>${esc(FB_NEW.p)}</b></p><p class="mute" style="font-size:13px;margin:0 0 8px">La password non si può rivedere: copiala adesso.</p><button class="btn sm" data-a="fbCopy">Copia</button></div>` : ''}
   <div class="panel" style="margin-bottom:22px"><form id="fbUf" class="form accf"><label class="f"><span>Nome utente</span><input id="fbU" autocapitalize="none" spellcheck="false" placeholder="es. nicola" required></label><label class="f"><span>Password</span><input id="fbP" required minlength="8" autocomplete="new-password" autocapitalize="none" spellcheck="false"></label><label class="f"><span>Nome e ruolo (per te)</span><input id="fbN" placeholder="es. Nicola · laboratorio"></label><label class="f"><span>Cosa vede</span><select id="fbR">${RUOLI.map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></label><div class="full tools"><button type="button" class="btn sm" data-a="fbGen">Genera password</button><button class="btn pri">Crea credenziali</button></div></form></div>
   ${L.length ? `<div class="tbl"><table class="stack"><thead><tr><th>Persona</th><th>Nome utente</th><th>Cosa vede</th><th>Creato</th><th></th></tr></thead><tbody>${L.map(x => `<tr><td data-l="Persona"><b>${esc(x.nome || '—')}</b></td><td data-l="Nome utente">${esc(x.u)}</td><td data-l="Cosa vede">${x.uid === FB_USER.uid ? 'Amministratore (tu)' : `<select data-fbr="${esc(x.uid)}" style="width:auto">${RUOLI.map(([k, l]) => `<option value="${k}" ${x.ruolo === k ? 'selected' : ''}>${l}</option>`).join('')}</select>`}</td><td data-l="Creato" class="mute">${x.creato ? new Date(x.creato).toLocaleDateString('it-IT') : ''}</td><td style="text-align:right;white-space:nowrap">${x.uid === FB_USER.uid ? '' : `<button class="btn sm" data-a="fbReset" data-id="${esc(x.uid)}">Nuova password</button> <button class="btn sm del" data-a="fbRevoke" data-id="${esc(x.uid)}">Revoca</button>`}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">Nessuna persona.</div>'}`;

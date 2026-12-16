@@ -24,6 +24,10 @@ R("'<button class=\"gbtn\" data-a=\"guide\">Guida</button>'","(window.GUEST?'':'
 R("async function connect(){","async function connectClaude(){")
 R("t.textContent=mode==='db'?'Archivio cloud sincronizzato':","t.textContent=mode==='guest'?'':mode==='db'?'Archivio sincronizzato':")
 h=h.replace("TX='foto/S-752-11.jpg'","TX='../img/intro-asta.jpg'")
+# Firebase si scarica subito, in parallelo con l'animazione iniziale
+_pre='<link rel="preconnect" href="https://firestore.googleapis.com" crossorigin><link rel="preconnect" href="https://firebasestorage.googleapis.com" crossorigin>'+''.join(f'<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/{m}.js" crossorigin>' for m in ['firebase-app','firebase-auth','firebase-firestore'])
+assert '<head>' in h
+h=h.replace('<head>','<head>'+_pre,1)
 h=h.replace("im.src='img/icon-anim.jpg'","im.src='../img/icon-anim.jpg'")
 css='''<style>
 /* ===== sul sito: senza le funzioni che richiedono Claude ===== */
