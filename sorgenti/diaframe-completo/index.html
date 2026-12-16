@@ -292,11 +292,14 @@ const CATS=[
  {n:'Cornice',k:'asta',vis:'cornice'},{n:'Cornice ottagonale',k:'asta',x:1.1,vis:'cornice'},{n:'Vetro',k:'area',vis:'vetro'},{n:'Due vetri',k:'area',x:2,vis:'vetro'},{n:'Crilex',k:'area',vis:'vetro'},{n:'Specchio',k:'area',vis:'specchio'},{n:'Bisello',k:'perimEst'},{n:'Schienale',k:'area'},{n:'Pannello retro',k:'area'},{n:'Carta retro',k:'area'},{n:'Applicazione quadro',k:'pz'},{n:'Passepartout cartoncino',k:'area',vis:'pass'},{n:'Passepartout smussato',k:'area',vis:'pass'},{n:'Filetto passepartout',k:'perim',vis:'filetto'},{n:'Passepartout laccato',k:'asta',vis:'pass'},{n:'Passepartout grezzo',k:'asta',vis:'pass'},{n:'Rivestimento passepartout',k:'area',vis:'pass'},{n:'Slip',k:'perim',vis:'slip'},{n:'Cornice interna pass.',k:'perim',vis:'slip'},{n:'Distanziatore',k:'perim'},{n:'Rivestimento fondo',k:'area'},{n:'Intelaiatura',k:'asta'},{n:'Incollaggio stampa',k:'area'},{n:'Tensione',k:'pz'},{n:'Fregi angoli',k:'pz',x:4},{n:'Passepartout pronto',k:'pz',vis:'pass'},{n:'Cornice pronta',k:'pz',vis:'cornice'},{n:'Chop service',k:'asta'},{n:'Cornice a giorno',k:'pz',vis:'vetro'},{n:'Vendita',k:'pz'},{n:'Supporto da tavolo',k:'pz',vis:'supporto'}];
 const SUPCAT=30;
 const CATDEF=['881GOLD','881GOLD','V','V','PG70100','S','','Dos2430','43138G','436','','13P','9011','PenGOLD','PLO55','PS55','113','SLIPGOLD','312GOLD','','113','50G','H125','','DB100','PassTo3040','CF3040','881GOLD','G50X70','P531M',''];
+const catDef=c=>(S.catDef&&S.catDef[c]!=null&&S.catDef[c]!==''?S.catDef[c]:CATDEF[c]);
+const bStart=()=>(Array.isArray(S.bStart)&&S.bStart.length?S.bStart:[{c:0,a:catDef(0)},{c:2,a:catDef(2)},{c:7,a:catDef(7)}]).filter(r=>CATS[r.c]).map(r=>({c:+r.c,a:r.a||''}));
+const capF=t=>t?t.charAt(0).toUpperCase()+t.slice(1):'';
 const STATI=[['preventivo','Preventivo'],['lavorazione','In lavorazione'],['pronto','Pronto da ritirare'],['consegnato','Consegnato'],['annullato','Annullato']];
 const SN=Object.fromEntries(STATI);
 const TINTE={oro:['#b8892f','#ecc96f','#6b4c14','#f3d58a'],argento:['#a4a7ac','#e4e6ea','#5b5e64','#f2f3f5'],nero:['#26231f','#4d4842','#0d0c0b','#6a645c'],bianco:['#e9e6de','#ffffff','#b3aea3','#ffffff'],legno:['#a8723f','#d4a26c','#68411d','#deb787'],avorio:['#e6dbc0','#f7f0de','#b8ab8a','#fbf6ea'],'':['#7a5a3c','#a98460','#4a331f','#c09b74']};
 const PASSC={nero:'#1f1d1b',avorio:'#efe5cf',bianco:'#f8f6f0',oro:'#d9bf7d',argento:'#d5d7da',legno:'#cfae84','':'#f4f1ea'};
-const DEF={nome:'La tua corniceria',indirizzo:'',cap:'',citta:'',prov:'',tel:'',email:'',piva:'',iva:22,ora:25,minuti:20,arrot:1,sfrido:10,pass:5,areaMin:0.1,ricarico:100,giorni:7,
+const DEF={nome:'La tua corniceria',indirizzo:'',cap:'',citta:'',prov:'',tel:'',email:'',piva:'',iva:22,ora:25,minuti:20,arrot:1,sfrido:10,pass:5,areaMin:0.1,ricarico:100,giorni:7,regS1:30,regS2:60,
  soggetti:['Acquerello','Arazzo','Attestato','Batik','Carta geografica','Cornice sola','Dipinto','Diploma','Disegno','Foto','Grafica','Incisione','Papiro','Pergamena','Poster','Puzzle','Ricamo','Ritratto','Specchio','Stampa','Tempera'],
  msg1:'Aperto da martedì a sabato, 9–12.30 e 15–19.',msg2:'Vi ringraziamo per la preferenza accordataci e vi preghiamo di ritirare i lavori al più presto possibile.',
  preA:'A vostra richiesta vi forniamo il presente preventivo.',preF:"Consegna entro 30 giorni dalla conferma dell'ordine.\nPagamento: un terzo all'ordine e il rimanente alla consegna.\nVi ringraziamo per averci interpellati e vi salutiamo cordialmente.",
@@ -401,15 +404,28 @@ function calc(b=B){
  const mat=r2(lines.reduce((s,l)=>s+l.tot,0));const lav=PR?0:r2((+b.min||0)/60*(+S.ora||0));
  const iva=+S.iva||22;let netto=mat+lav;let lordo=netto*(1+iva/100);const st=+S.arrot||0;
  if(st>0&&lordo>0){lordo=Math.round(lordo/st)*st;netto=lordo/(1+iva/100)}
- return{lines,mat,lav,netto:r2(netto),lordo:r2(lordo),iva,p,ps,Bo,Ho,q:Math.max(1,+b.q||1)};
+ const reg=regCalc(b,Bo,Ho,PR);if(reg.tot){lordo+=reg.tot;netto=lordo/(1+iva/100)}
+ return{lines,mat,lav,netto:r2(netto),lordo:r2(lordo),iva,p,ps,Bo,Ho,reg,q:Math.max(1,+b.q||1)};
 }
+/* ---------- confezione regalo (incarto e busta): prezzo IVA inclusa per misura, dai Settaggi ---------- */
+const REGT=['piccola','media','grande'];
+const regP=(k,i)=>+((S[k]||[])[i])||0;
+function regSize(b,Bo,Ho,PR){let L;if(PR){const a=art(b.pronta);L=a?Math.max(...fmtDims(a).map(Number)):0}else{const c=b.righe.find(r=>CATS[r.c]&&CATS[r.c].vis==='cornice'&&art(r.a)),w=c?(+art(c.a).larg||0)/10:0;L=Math.max(+Bo||0,+Ho||0)+2*w}
+ return{L:r2(L),i:L<=(+S.regS1||30)?0:L<=(+S.regS2||60)?1:2}}
+function regCalc(b,Bo,Ho,PR){const g=b.regalo||{};if(!g.inc&&!g.bus)return{tot:0};const z=regSize(b,Bo,Ho,PR);const inc=g.inc?regP('regInc',z.i):0,bus=g.bus?regP('regBus',z.i):0;
+ return{tot:r2(inc+bus),inc:!!g.inc,bus:!!g.bus,pinc:inc,pbus:bus,size:z.i,L:z.L,miss:(g.inc&&!inc)||(g.bus&&!bus)}}
+const regTxt=r=>r&&(r.inc||r.bus)?'confezione regalo: '+[r.inc&&'incarto',r.bus&&'busta'].filter(Boolean).join(' e ')+' ('+REGT[r.size]+')':'';
+function regSect(k){const g=B.regalo||{},z=regSize(B,k.Bo,k.Ho,B.tipo==='tavolo'&&B.tmode==='pronta'),pi=regP('regInc',z.i),pb=regP('regBus',z.i);
+ if(window.CLI&&!pi&&!pb)return '';
+ const chip=(key,lab,pr)=>`<button class="regc${g[key]?' on':''}" data-a="regT" data-v="${key}" aria-pressed="${!!g[key]}"><svg viewBox="0 0 24 24" aria-hidden="true">${key==='inc'?'<rect x="3.5" y="8" width="17" height="12.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3.5 12h17M12 8v12.5M12 8c-1.5-3.5-5.5-4-5.5-1.5S10 8 12 8zm0 0c1.5-3.5 5.5-4 5.5-1.5S14 8 12 8z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>':'<path d="M5 8h14l-1.2 12.5H6.2z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 10.5V7a3 3 0 0 1 6 0v3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>'}</svg><span><b>${lab}</b><small class="pz">${pr?eur(pr):'prezzo da impostare'}</small></span></button>`;
+ return `<section class="st"><h2>Confezione regalo. <span>È un regalo?</span></h2><div class="regg">${chip('inc','Incarto',pi)}${chip('bus','Busta',pb)}</div><p class="mute" style="font-size:13px;margin:8px 0 0">Misura ${REGT[z.i]} · lato lungo ${nf(z.L,0)} cm con la cornice${!window.CLI&&(!pi||!pb)?' · i prezzi si impostano in Impostazioni → Settaggi':''}</p></section>`}
 function passSides(b,p){if(!p)return{t:0,b:0,l:0,r:0};const m=b.passMode||'sim',n=v=>Math.max(0,+v||0);
  if(m==='basso'){const x=b.pextra==null||b.pextra===''?passExtraDef(p):n(b.pextra);return{t:p,l:p,r:p,b:p+x}}
  if(m==='libero')return{t:n(b.pt??p),b:n(b.pb??p),l:n(b.pl??p),r:n(b.pr??p)};
  return{t:p,b:p,l:p,r:p}}
 const passExtraDef=p=>Math.max(.5,Math.round(p*.25*2)/2);
 function passTxt(k){const s=k.ps;if(!s||!k.p)return '';if(s.t===s.b&&s.l===s.r&&s.t===s.l)return ' · pass. '+nf(s.t,1)+' cm';return ' · pass. sopra '+nf(s.t,1)+', sotto '+nf(s.b,1)+(s.l===s.r?', lati '+nf(s.l,1):', sx '+nf(s.l,1)+', dx '+nf(s.r,1))+' cm'}
-function descr(b,k){if(b.tipo==='tavolo'&&b.tmode==='pronta'&&art(b.pronta)){const a=art(b.pronta);return(b.soggetto||'')+(b.titolo?' «'+b.titolo+'»':'')+' — cornice da tavolo pronta '+a.cod+' · '+(a.des||'')+' '+fmtDims(a).join('×')+' cm '+(b.orient==='o'?'orizzontale':'verticale')}const parts=b.righe.filter(r=>r.a).map(r=>{const c=CATS[r.c];return c.n+' '+r.a});return(b.soggetto||'')+(b.titolo?' «'+b.titolo+'»':'')+' '+nf(b.base,1)+'×'+nf(b.altezza,1)+' cm'+passTxt(k)+(b.tipo==='tavolo'?' · da tavolo '+(b.orient==='o'?'orizzontale':'verticale'):'')+' — '+parts.join(', ')}
+function descr(b,k){if(b.tipo==='tavolo'&&b.tmode==='pronta'&&art(b.pronta)){const a=art(b.pronta);return(b.soggetto||'')+(b.titolo?' «'+b.titolo+'»':'')+' — cornice da tavolo pronta '+a.cod+' · '+(a.des||'')+' '+fmtDims(a).join('×')+' cm '+(b.orient==='o'?'orizzontale':'verticale')+(k&&k.reg&&k.reg.tot?' · '+regTxt(k.reg):'')}const parts=b.righe.filter(r=>r.a).map(r=>{const c=CATS[r.c];return c.n+' '+r.a});return(b.soggetto||'')+(b.titolo?' «'+b.titolo+'»':'')+' '+nf(b.base,1)+'×'+nf(b.altezza,1)+' cm'+passTxt(k)+(b.tipo==='tavolo'?' · da tavolo '+(b.orient==='o'?'orizzontale':'verticale'):'')+' — '+parts.join(', ')+(k&&k.reg&&k.reg.tot?' · '+regTxt(k.reg):'')}
 
 function frameParts(b,k,id,ov){
  const base=Math.max(+b.base||1,1),alt=Math.max(+b.altezza||1,1);const find=v=>{const r=b.righe.find(r=>CATS[r.c]&&CATS[r.c].vis===v&&art(r.a));return r?art(r.a):null};
@@ -444,6 +460,16 @@ function frameSVG(b,k,ov,id){const f=frameParts(b,k,id||'p',ov),m=Math.max(f.W,f
 
 /* ---------- viste ---------- */
 const VIEWS=[['home','Home'],['banco','Banco di calcolo'],['catalogo','Catalogo aste'],['prova','Prova a parete'],['lavori','Lavori'],['clienti','Clienti'],['articoli','Articoli e aste'],['fornitori','Fornitori'],['ordini','Ordini fornitori'],['carico','Carico merce'],['fatture','Fatture'],['impostazioni','Impostazioni']];
+/* Impostazioni → «Settaggi»: materiali di partenza del banco, materiale proposto per ogni voce, confezione regalo */
+function setMatSect(){const L=bStart(),catO=c=>CATS.map((x,j)=>`<option value="${j}" ${j===+c?'selected':''}>${esc(x.n)}</option>`).join('');
+ return `<div class="sect"><div><h3>Materiali predefiniti del banco</h3><p>Con «Ricomincia» il banco parte da questi materiali. Sotto, l'articolo che il banco propone quando aggiungi una voce.</p></div><div>
+ <div class="sbl">${L.map((r,i)=>`<div class="sbr"><select data-sb="${i}" data-k="c" aria-label="Voce">${catO(r.c)}</select><select data-sb="${i}" data-k="a" aria-label="Articolo"><option value="">— nessun articolo —</option>${artGroups(D.articoli,r.a)}</select><button class="x" data-a="sbDel" data-i="${i}" aria-label="Togli">×</button></div>`).join('')}</div>
+ <div class="tools" style="margin-top:10px"><button class="btn sm" data-a="sbAdd">+ Aggiungi un materiale</button><button class="lnk" data-a="sbReset">Ripristina quelli di fabbrica</button></div>
+ <details class="sbd"><summary>Articolo proposto per ogni voce del banco</summary><div class="sbl">${CATS.map((x,j)=>`<label class="sbr2"><span>${esc(x.n)}</span><select data-cd="${j}"><option value="">— nessuno —</option>${artGroups(D.articoli,catDef(j))}</select></label>`).join('')}</div></details></div></div>`}
+function setRegSect(fld){const row=(k,l)=>`<tr><td>${l}</td>${[0,1,2].map(i=>`<td><input type="number" step="0.5" min="0" data-sr="${k}" data-i="${i}" value="${regP(k,i)||''}" placeholder="0,00" aria-label="${l} ${REGT[i]}"></td>`).join('')}</tr>`;
+ return `<div class="sect"><div><h3>Confezione regalo</h3><p>Prezzi IVA inclusa. La misura si sceglie da sola dal lato lungo della cornice finita.</p></div><div>
+ <div class="form">${fld('regS1','Piccola fino a cm','number')}${fld('regS2','Media fino a cm (oltre: grande)','number')}</div>
+ <div class="tbl" style="margin-top:12px"><table class="regt"><thead><tr><th></th><th>Piccola</th><th>Media</th><th>Grande</th></tr></thead><tbody>${row('regInc','Incarto')}${row('regBus','Busta')}</tbody></table></div></div></div>`}
 /* Impostazioni → «Scarica Diaframe»: link fissi all'ultima versione (GitHub releases/latest) */
 const DLREPO='ildiaframmafoto-rgb/diaframe-app',DLBASE='https://github.com/'+DLREPO+'/releases/latest/download/',DLSITE='https://ildiaframmafoto-rgb.github.io/diaframe-app/';
 const DLAPP=[['mac','Mac','Intel e Apple Silicon · file .dmg',DLBASE+'Diaframe-mac.dmg','La prima volta: clic destro sull\'icona → «Apri» → «Apri».'],
@@ -520,7 +546,7 @@ function render(){regTinte();/* le conversioni una tantum (foto dei cataloghi, L
  homeAfter();
  if(!guide.done&&!ls.get('f28guide',0)&&$('#modal').hidden){guide.done=1;setTimeout(()=>{if($('#modal').hidden)guide(0)},350)}
  if(aid){const e=document.getElementById(aid);if(e){e.focus();try{if(sel!=null)e.setSelectionRange(sel,sel)}catch(x){}}}
- const mo=m.querySelector('.more');if(mo&&'IntersectionObserver' in window){const io=new IntersectionObserver(es=>{if(es.some(x=>x.isIntersecting)){io.disconnect();const y=scrollY;LIM+=80;render();scrollTo(0,y)}},{rootMargin:'600px'});io.observe(mo)}
+ const mo=m.querySelector('button.more[data-a=more]');if(mo&&'IntersectionObserver' in window){const io=new IntersectionObserver(es=>{if(es.some(x=>x.isIntersecting)){io.disconnect();const y=scrollY;LIM+=80;render();scrollTo(0,y)}},{rootMargin:'600px'});io.observe(mo)}
 }
 
 function empty(){return D.articoli.length?'':`<div class="panel" style="margin-bottom:18px"><b>Nessun articolo in archivio.</b> <span class="mute">Inserisci le tue aste, vetri e cartoni per usare il banco di calcolo.</span> <button class="btn sm pri" data-a="edit" data-c="articoli">Nuovo articolo</button></div>`}
@@ -575,7 +601,7 @@ function mouldGrid(){
  return L.length?L.slice(0,BLIM).map(a=>bTile('cornice',a,a.cod===cur)).join('')+(L.length>BLIM?`<button class="more" data-a="bMore" style="grid-column:1/-1">Mostra altre ${Math.min(24,L.length-BLIM)} cornici · ne restano ${L.length-BLIM}</button>`:''):'<p class="mute">Nessuna cornice con questi filtri.</p>'}
 let BLIM=24;
 function bBar(k){const a=isPronta()?art(B.pronta):art(curM('cornice'));return `<div class="cbi"><b>${nf(B.base,1)} × ${nf(B.altezza,1)} cm${isT()?' · da tavolo':''}</b><span>${a?esc(a.cod)+' · '+esc(cut(a.des,38)):'Nessuna cornice scelta'}</span></div><div class="cbp"><small>${k.q>1?k.q+' pezzi · ':''}IVA inclusa</small><b>${eur(k.lordo*k.q)}</b></div><div class="cbb">${prontaFoto()?'':`<a class="abtn ghost" href="#prova">${isT()?'Prova da tavolo':'Prova a parete'}</a>`}${bEditJob()?`<button class="abtn" data-a="bUpd">Aggiorna lavoro n. ${esc(bEditJob().num)}</button>`:'<button class="abtn" data-a="bAdd">Aggiungi a un lavoro</button>'}<button class="abtn creq" data-a="fbReq">Chiedi al negozio</button></div>`}
-function bSum(k){return `<table class="brk sumt">${k.lines.filter(l=>l.a).map(l=>`<tr><td>${esc(l.c.n)} <span class="mute">${esc(l.a.cod)} · ${nf(l.q)} ${esc(l.um)}</span></td><td class="num">${eur(l.tot)}</td></tr>`).join('')}<tr><td>Manodopera ${nf(B.min,0)} min</td><td class="num">${eur(k.lav)}</td></tr><tr><td>Imponibile a pezzo</td><td class="num">${eur(k.netto)}</td></tr><tr><td>IVA ${k.iva}%</td><td class="num">${eur(k.lordo-k.netto)}</td></tr><tr class="t"><td>Totale${k.q>1?' · '+k.q+' pezzi':''}</td><td class="num">${eur(k.lordo*k.q)}</td></tr></table>`}
+function bSum(k){return `<table class="brk sumt">${k.lines.filter(l=>l.a).map(l=>`<tr><td>${esc(l.c.n)} <span class="mute">${esc(l.a.cod)} · ${nf(l.q)} ${esc(l.um)}</span></td><td class="num">${eur(l.tot)}</td></tr>`).join('')}<tr><td>Manodopera ${nf(B.min,0)} min</td><td class="num">${eur(k.lav)}</td></tr>${k.reg&&k.reg.tot?`<tr><td>${capF(regTxt(k.reg))} <span class="mute">IVA incl.</span></td><td class="num">${eur(k.reg.tot)}</td></tr>`:''}<tr><td>Imponibile a pezzo</td><td class="num">${eur(k.netto)}</td></tr><tr><td>IVA ${k.iva}%</td><td class="num">${eur(k.lordo-k.netto)}</td></tr><tr class="t"><td>Totale${k.q>1?' · '+k.q+' pezzi':''}</td><td class="num">${eur(k.lordo*k.q)}</td></tr></table>`}
 function vBanco(){
  const k=calc();const cl=D.clienti.slice().sort((a,b)=>a.nome.localeCompare(b.nome));
  const arts=D.articoli.slice().sort((a,b)=>a.cod.localeCompare(b.cod));
@@ -630,6 +656,7 @@ function vBanco(){
    <div class="mat">${B.righe.map((r,i)=>`<div class="mrow"><select id="bc${i}" data-r="${i}" data-k="c" aria-label="Lavorazione">${opts(CATS.map((c,j)=>[j,c.n]),r.c)}</select><select id="ba${i}" data-r="${i}" data-k="a" aria-label="Articolo"><option value="">— articolo —</option>${artGroups(arts,r.a)}</select><button class="x" data-a="bDel" data-i="${i}" aria-label="Togli">×</button><div class="mq" id="mq${i}">${mq(k.lines[i])}</div></div>`).join('')||'<p class="mute">Nessun materiale.</p>'}</div>
    <button class="lnk" data-a="bRow" style="margin-top:8px">+ Aggiungi un materiale</button>
   </details>`}
+  ${regSect(k)}
   <section class="st"><h2>Riepilogo.</h2><div id="bSum">${bSum(k)}</div></section>
  </div></div>
  <div class="cbar" id="bBar">${bBar(k)}</div>
@@ -665,7 +692,7 @@ function vJob(id){
  <div class="steps">${STATI.map(([s,l])=>`<button class="${c.stato===s?'on':''}" data-a="stato" data-v="${s}">${l}</button>`).join('')}</div>
  <div class="job"><div>
   <div class="tbl"><table class="stack"><thead><tr><th>Descrizione</th><th class="num">Q.tà</th><th class="num">Prezzo</th><th class="num">IVA %</th><th class="num">Importo</th><th></th></tr></thead><tbody>${(c.righe||[]).map((r,i)=>`<tr class="ri"><td data-l="Descrizione"><input id="rd${i}" data-j="${i}" data-k="descr" value="${esc(r.descr)}" aria-label="Descrizione"></td><td data-l="Q.tà" style="width:80px"><input id="rq${i}" type="number" min="0" data-j="${i}" data-k="q" value="${esc(r.q)}" aria-label="Quantità"></td><td data-l="Prezzo" style="width:110px"><input id="rp${i}" type="number" step="0.01" data-j="${i}" data-k="prezzo" value="${esc(r.prezzo)}" aria-label="Prezzo"></td><td data-l="IVA %" style="width:74px"><input id="ri${i}" type="number" data-j="${i}" data-k="iva" value="${esc(r.iva)}" aria-label="IVA"></td><td data-l="Importo" class="num">${eur((+r.q||0)*(+r.prezzo||0))}</td><td class="racts">${r.cfg||/ — /.test(r.descr||'')||/da tavolo pronta/.test(r.descr||'')?`<button class="btn sm redit" data-a="rEdit" data-i="${i}" title="Riapri questa cornice al banco con le stesse scelte">Modifica</button>`:''}<button class="x" data-a="rDel" data-i="${i}" aria-label="Togli riga">×</button></td></tr>`).join('')||'<tr><td colspan="6" class="empty">Nessuna riga. Calcola una cornice al banco oppure aggiungi una riga libera.</td></tr>'}</tbody></table></div>
-  <div class="tools" style="margin-top:10px"><button class="btn sm" data-a="rAdd">+ Riga libera</button><button class="btn sm" data-a="toBanco">+ Cornice dal banco</button></div>
+  <div class="tools" style="margin-top:10px"><button class="btn sm" data-a="rAdd">+ Riga libera</button><button class="btn sm" data-a="rReg">+ Confezione regalo</button><button class="btn sm" data-a="toBanco">+ Cornice dal banco</button></div>
   <label class="f" style="margin-top:18px"><span>Note interne</span><textarea id="jNote" data-c="note">${esc(c.note)}</textarea></label>
  </div><div class="panel">
   <div class="form" style="grid-template-columns:1fr 1fr"><label class="f full"><span>Cliente</span>${cliPick('jCli')}<select id="jCli" data-c="cliente" data-lazy="cli"><option value="">Cliente al banco</option>${(()=>{const k=cli(c.cliente);return k?`<option value="${esc(k.id)}" selected>${esc(k.nome)}</option>`:''})()}</select><button type="button" class="lnk clinew" data-a="cliNew" data-t="job">+ Nuovo cliente</button></label><label class="f"><span>Ricevuto il</span><input id="jRic" type="date" data-c="ricevuto" value="${esc(c.ricevuto)}"></label><label class="f"><span>Consegna prevista</span><input id="jCon" type="date" data-c="consegna" value="${esc(c.consegna)}"></label><label class="f"><span>Sconto %</span><input id="jScp" type="number" data-c="scontoPerc" value="${esc(c.scontoPerc)}"></label><label class="f"><span>Sconto €</span><input id="jSc" type="number" step="0.01" data-c="sconto" value="${esc(c.sconto)}"></label><label class="f full"><span>Acconto ricevuto €</span><input id="jAcc" type="number" step="0.01" data-c="acconto" value="${esc(c.acconto)}"></label></div>
@@ -957,7 +984,11 @@ function vImp(){
  const fld=(k,l,t='text',x='')=>`<label class="f ${x}"><span>${l}</span>${t==='area'?`<textarea id="s_${k}" data-s="${k}">${esc(S[k])}</textarea>`:`<input id="s_${k}" type="${t}" ${t==='number'?'step="any"':''} data-s="${k}" value="${esc(S[k])}">`}</label>`;
  return `<div class="head"><div><h1>Impostazioni</h1><p>Si salvano da sole quando esci da un campo.</p></div></div>
  <div class="sect"><div><h3>Il negozio</h3><p>Compare in testa a ricevute, preventivi, DDT e fatture.</p></div><div class="form">${fld('nome','Nome della ditta','text','full')}${fld('indirizzo','Indirizzo','text','full')}${fld('cap','CAP')}${fld('citta','Città')}${fld('prov','Provincia')}${fld('tel','Telefono')}${fld('email','Email')}${fld('piva','Partita IVA')}</div></div>
- <div class="sect"><div><h3>Calcolo prezzi</h3><p>Usati dal banco di calcolo. Lo sfrido si aggiunge alle aste; la superficie minima vale per vetri e cartoni.</p></div><div class="form">${fld('iva','IVA %','number')}${fld('ora','Prezzo manodopera € / ora','number')}${fld('minuti','Minuti di manodopera predefiniti','number')}${fld('arrot','Arrotondamento prezzo finale €','number')}${fld('sfrido','Sfrido aste %','number')}${fld('areaMin','Superficie minima mq','number')}${fld('pass','Passepartout predefinito cm','number')}${fld('ricarico','Ricarico sul costo se manca il listino %','number')}${fld('giorni','Giorni di consegna predefiniti','number')}</div></div>
+ 
+ <h2 class="seth" id="settaggi">Settaggi</h2>
+ <div class="sect"><div><h3>Prezzi e calcolo</h3><p>Usati dal banco di calcolo. Lo sfrido si aggiunge alle aste; la superficie minima vale per vetri e cartoni.</p></div><div class="form">${fld('iva','IVA %','number')}${fld('ora','Prezzo manodopera € / ora','number')}${fld('minuti','Minuti di manodopera predefiniti','number')}${fld('arrot','Arrotondamento prezzo finale €','number')}${fld('sfrido','Sfrido aste %','number')}${fld('areaMin','Superficie minima mq','number')}${fld('pass','Passepartout predefinito cm','number')}${fld('ricarico','Ricarico sul costo se manca il listino %','number')}${fld('giorni','Giorni di consegna predefiniti','number')}</div></div>
+ ${setMatSect()}
+ ${setRegSect(fld)}
  ${dlSect()}
  <div class="sect"><div><h3>Sito e app dello studio</h3><p>Il sito Diaframe e le app per Windows, Mac e Android mostrano configuratore, catalogo, prova a parete e galleria, senza prezzi.</p></div><div><p style="margin:0 0 12px">Quando cambi aste, foto o opere, esporta il catalogo e caricalo nel pannello di amministrazione del sito, nella scheda «Catalogo».</p><div class="tools"><button class="btn pri" data-a="expSito">Esporta il catalogo per il sito</button><a class="btn" href="https://ildiaframmafoto-rgb.github.io/diaframe-app/#admin" target="_blank" rel="noopener">Apri l'amministrazione del sito</a></div></div></div>
  <div class="sect"><div><h3>Calendario delle consegne</h3><p>Usa il connettore Google Calendar del tuo account Claude.</p></div><div><label class="tgl"><input type="checkbox" data-a="calAuto" ${S.calAuto?'checked':''}><span>Metti in automatico nel calendario Google la consegna di ogni lavoro attivo, e aggiornala quando cambi la data</span></label></div></div>
@@ -1876,6 +1907,16 @@ async function setStato(c,s){
  if(s==='consegnato'&&!c.ddt)n.ddt={num:Math.max(0,...D.commesse.map(x=>x.ddt?+x.ddt.num:0))+1,data:today()};
  await save('commesse',n);render();
 }
+/* confezione regalo come riga del lavoro: misura e scelte a mano */
+function regJobOpen(){const c=job();if(!c)return;let i=1;const f=(c.righe||[]).map(r=>r.cfg).filter(Boolean)[0];if(f){const b={...B,...f,regalo:null},k=calc(b);i=regSize(b,k.Bo,k.Ho,f.tipo==='tavolo'&&f.tmode==='pronta').i}
+ modal(`<header><h2>Confezione regalo</h2><button class="x" data-a="close" aria-label="Chiudi">×</button></header><div class="form">
+ <label class="f full"><span>Misura</span><select id="rgS">${REGT.map((n,j)=>`<option value="${j}" ${j===i?'selected':''}>${capF(n)} · incarto ${eur(regP('regInc',j))} · busta ${eur(regP('regBus',j))}</option>`).join('')}</select></label>
+ <label class="f"><span><input type="checkbox" id="rgI" checked> Incarto</span></label><label class="f"><span><input type="checkbox" id="rgB" checked> Busta</span></label></div>
+ ${!regP('regInc',1)&&!regP('regBus',1)?'<p class="mute">I prezzi della confezione si impostano in Impostazioni → Settaggi.</p>':''}
+ <div class="foot"><button class="btn" data-a="close">Annulla</button><button class="btn pri" data-a="rRegOk">Aggiungi al lavoro</button></div>`)}
+async function regJobAdd(){const c=job();if(!c)return;const i=+$('#rgS').value,inc=$('#rgI').checked,bus=$('#rgB').checked;if(!inc&&!bus)return toast('Scegli incarto, busta o tutti e due');
+ const lordo=r2((inc?regP('regInc',i):0)+(bus?regP('regBus',i):0)),iva=+S.iva||22;
+ await save('commesse',{...c,righe:[...(c.righe||[]),{descr:capF(regTxt({inc,bus,size:i})),q:1,prezzo:r2(lordo/(1+iva/100)),iva,materiali:[]}]});close();render();toast('Confezione regalo aggiunta')}
 function addToJob(){
  const k=calc();if(!k.lines.some(l=>l.a))return toast('Scegli almeno un materiale');
  const open=D.commesse.filter(c=>['preventivo','lavorazione'].includes(c.stato)).sort((a,b)=>b.num-a.num);
@@ -1886,7 +1927,7 @@ function addToJob(){
 }
 function rowFromBanco(){const k=calc();return{descr:descr(B,k),soggetto:B.soggetto,q:k.q,prezzo:k.netto,iva:k.iva,materiali:k.lines.filter(l=>l.a).map(l=>({cod:l.a.cod,qta:l.q})),cfg:bCfg()}}
 /* ---------- modifica di un lavoro: la riga torna al banco con la stessa configurazione ---------- */
-const BCFG=['tipo','tmode','pronta','base','altezza','orient','q','min','soggetto','titolo','pass','righe','tamb','listino'];
+const BCFG=['tipo','tmode','pronta','base','altezza','orient','q','min','soggetto','titolo','pass','righe','tamb','listino','regalo','passMode','pextra','pt','pb','pl','pr'];
 function bCfg(){const o={};BCFG.forEach(k=>{if(B[k]!==undefined)o[k]=B[k]});return JSON.parse(JSON.stringify(o))}
 /* righe fatte prima di questa versione: la configurazione si ricava dalla descrizione */
 function cfgFromRow(r){const d=String(r.descr||''),o={q:+r.q||1,righe:[]};
@@ -1894,7 +1935,7 @@ function cfgFromRow(r){const d=String(r.descr||''),o={q:+r.q||1,righe:[]};
  const mm=d.match(/(\d+(?:[.,]\d+)?)×(\d+(?:[.,]\d+)?) cm/);if(mm){o.base=+mm[1].replace(',','.');o.altezza=+mm[2].replace(',','.')}
  o.tipo=/da tavolo/.test(d)?'tavolo':'parete';if(o.tipo==='tavolo')o.orient=/orizzontale/.test(d)?'o':'v';
  const sg=(S.soggetti||[]).find(x=>d.startsWith(x+' '));if(sg)o.soggetto=sg;
- const tail=d.split(' — ').slice(1).join(' — '),names=CATS.map((c,i)=>[c.n,i]).sort((a,b)=>b[0].length-a[0].length);
+ const tail=d.split(' — ').slice(1).join(' — ').split(' · confezione regalo')[0],names=CATS.map((c,i)=>[c.n,i]).sort((a,b)=>b[0].length-a[0].length);
  tail.split(', ').forEach(p=>{const f=names.find(([n])=>p.startsWith(n+' '));if(f){const cod=p.slice(f[0].length+1).trim();if(art(cod))o.righe.push({c:f[1],a:cod})}});
  if(!o.righe.length)(r.materiali||[]).forEach(m=>{const a=art(m.cod);if(a){const c=CATS.findIndex(x=>x.vis==='cornice');o.righe.push({c:o.righe.length?CATS.findIndex(x=>x.n==='Vendita'):c,a:m.cod})}});
  return o}
@@ -2039,12 +2080,18 @@ document.addEventListener('click',async e=>{
  if(a==='install'){try{await dsk.install.request();dskState=await dsk.install.state()}catch(e){toast('Installazione annullata')}return render()}
  if(a==='openApp'){try{await dsk.install.open?.()}catch(e){}return}
  if(a==='list1'||a==='list2'){B.listino=a==='list1'?1:2;render();return updBanco()}
- if(a==='bRow'){B.righe.push({c:2,a:CATDEF[2]});saveB();return render()}
+ if(a==='bRow'){B.righe.push({c:2,a:catDef(2)});saveB();return render()}
  if(a==='bDel'){B.righe.splice(+t.dataset.i,1);saveB();return render()}
- if(a==='preset'){const P=[[0],[0,2,7],[0,2,12,7],[0,5,7],[0,22,4]][+t.dataset.i];const keep=(B.righe.find(r=>r.c===0)||{}).a||CATDEF[0];B.righe=P.map(c=>({c,a:c===0?keep:(art(CATDEF[c])?CATDEF[c]:'')}));saveB();return render()}
- if(a==='bReset'){B.edit=null;OPENP={cornice:true,pronta:true,pass:true,vetro:true,supporto:true};B={...B,titolo:'',base:50,altezza:70,q:1,pass:B.tipo==='tavolo'?PASS_T:+S.pass||5,min:+S.minuti||20,righe:[{c:0,a:CATDEF[0]},{c:2,a:CATDEF[2]},{c:7,a:CATDEF[7]}],img:null};if(isT()){setFmtT(13,18);const s=supList()[0];if(s)B.righe.push({c:SUPCAT,a:s.cod})}saveB();return render()}
+ if(a==='preset'){const P=[[0],[0,2,7],[0,2,12,7],[0,5,7],[0,22,4]][+t.dataset.i];const keep=(B.righe.find(r=>r.c===0)||{}).a||catDef(0);B.righe=P.map(c=>({c,a:c===0?keep:(art(catDef(c))?catDef(c):'')}));saveB();return render()}
+ if(a==='bReset'){B.edit=null;OPENP={cornice:true,pronta:true,pass:true,vetro:true,supporto:true};B={...B,titolo:'',base:50,altezza:70,q:1,pass:B.tipo==='tavolo'?PASS_T:+S.pass||5,min:+S.minuti||20,righe:bStart(),regalo:null,img:null};if(isT()){setFmtT(13,18);const s=supList()[0];if(s)B.righe.push({c:SUPCAT,a:s.cod})}saveB();return render()}
  if(a==='img')return $('#fileImg').click();
  if(a==='imgX'){B.img=null;saveB();return render()}
+ if(a==='regT'){const v=t.dataset.v;B.regalo={...(B.regalo||{}),[v]:!(B.regalo||{})[v]};saveB();return render()}
+ if(a==='rReg')return regJobOpen();
+ if(a==='rRegOk')return regJobAdd();
+ if(a==='sbAdd'){S.bStart=[...bStart(),{c:2,a:''}];await saveS();return render()}
+ if(a==='sbDel'){const L=bStart();L.splice(+t.dataset.i,1);S.bStart=L;await saveS();return render()}
+ if(a==='sbReset'){S.bStart=null;S.catDef={};await saveS();toast('Materiali di fabbrica ripristinati');return render()}
  if(a==='bAdd')return addToJob();
  if(a==='bUpd')return rowUpd();
  if(a==='bEditX'){const j=bEditJob();B.edit=null;saveB();if(j){location.hash='lavoro-'+j.id;return toast('Modifica annullata: il lavoro resta com\'era')}return render()}
@@ -2110,10 +2157,13 @@ document.addEventListener('change',async e=>{
  if(t.id==='ckFile'){const F=[...t.files];t.value='';return ckQueue(F)}
  if(t.id==='catFile'){const f=t.files[0];t.value='';return catFile(f)}
  if(t.dataset.ar==='refSel'){AR.refSel=t.value;const r=REFS.find(x=>x[0]===t.value);if(r&&r[2])AR.ref=r[2];saveAR();return render()}
- if(t.dataset.r!=null){const r=B.righe[+t.dataset.r];if(t.dataset.k==='c'){r.c=+t.value;if(art(CATDEF[r.c]))r.a=CATDEF[r.c]}else r.a=t.value;saveB();return render()}
+ if(t.dataset.r!=null){const r=B.righe[+t.dataset.r];if(t.dataset.k==='c'){r.c=+t.value;if(art(catDef(r.c)))r.a=catDef(r.c)}else r.a=t.value;saveB();return render()}
  if(t.dataset.j!=null){const c=job();const R=c.righe.map(x=>({...x}));const k=t.dataset.k;R[+t.dataset.j][k]=k==='descr'?t.value:+t.value||0;await save('commesse',{...c,righe:R});return render()}
  if(t.dataset.c&&view.startsWith('lavoro-')){const c=job();const k=t.dataset.c;const n={...c,[k]:['sconto','scontoPerc','acconto'].includes(k)?+t.value||0:t.value};if(k==='cliente'){const x=cli(t.value);n.clienteNome=x?x.nome:'';if(x&&!c.scontoPerc)n.scontoPerc=+x.sconto||0}await save('commesse',n);return render()}
  if(t.dataset.o!=null){const o=D.ordini.find(x=>x.id===$('#sheet').dataset.ord);o.righe[+t.dataset.o][t.dataset.k]=+t.value||0;await save('ordini',o);return openOrd(o.id)}
+ if(t.dataset.sb!=null){const L=bStart(),i=+t.dataset.sb;if(L[i]){if(t.dataset.k==='c'){L[i].c=+t.value;if(!L[i].a)L[i].a=catDef(+t.value)||''}else L[i].a=t.value}S.bStart=L;await saveS();toast('Materiali predefiniti salvati');return render()}
+ if(t.dataset.cd!=null){S.catDef={...(S.catDef||{}),[t.dataset.cd]:t.value};await saveS();return toast('Salvato')}
+ if(t.dataset.sr){const A=[0,1,2].map(j=>regP(t.dataset.sr,j));A[+t.dataset.i]=+String(t.value).replace(',','.')||0;S[t.dataset.sr]=A;await saveS();return toast('Prezzi della confezione salvati')}
  if(t.dataset.s){const k=t.dataset.s;S[k]=k==='soggetti'?t.value.split('\n').map(x=>x.trim()).filter(Boolean):typeof DEF[k]==='number'?(+t.value||0):t.value;await saveS();toast('Impostazioni salvate')}
 });
 $('#fileImg').onchange=e=>{const f=e.target.files[0];if(!f)return;shrink(f,700,.82,(d,w,h)=>{B.img=d;if(w&&h&&Math.abs(w/h-(+B.base||1)/(+B.altezza||1))>.25)B.altezza=r2((+B.base||50)*h/w);saveB();render()});e.target.value=''};
@@ -2370,6 +2420,16 @@ a{color:var(--blue)}
 .nav em{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--blue);color:#fff;font-size:11px;font-weight:600;line-height:1;vertical-align:middle;position:relative;top:-1px;margin-left:6px;font-variant-numeric:tabular-nums}
 .gbtn{border:0;background:none;color:var(--blue);font-size:12.5px;margin:0;padding:0 10px;min-height:52px;flex:none}
 .gbtn:hover{background:none;text-decoration:underline}
+.seth{font-size:28px;margin:34px 0 4px;letter-spacing:-.01em}
+.sbl{display:flex;flex-direction:column;gap:8px}.sbr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr) auto;gap:8px;align-items:center}
+.sbd{margin-top:16px}.sbd summary{cursor:pointer;color:var(--blue);font-size:14px;margin-bottom:10px}
+.sbr2{display:grid;grid-template-columns:200px minmax(0,1fr);gap:10px;align-items:center;font-size:13.5px}
+@media(max-width:700px){.sbr{grid-template-columns:1fr auto}.sbr2{grid-template-columns:1fr}}
+.regt input{width:100%;min-width:70px;text-align:right}.regt td:first-child{font-weight:600}
+.regg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.regc{display:flex;align-items:center;gap:12px;padding:14px;border:1px solid var(--line);border-radius:14px;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:border-color .2s,box-shadow .2s}
+.regc svg{width:28px;height:28px;flex:none;color:var(--mute)}.regc span{display:flex;flex-direction:column}.regc small{color:var(--mute);font-size:12.5px}
+.regc.on{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue)}.regc.on svg{color:var(--blue)}
 .bedit{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:0 0 18px;padding:12px 16px;border-radius:14px;background:light-dark(rgba(0,113,227,.08),rgba(41,151,255,.14));border:1px solid light-dark(rgba(0,113,227,.25),rgba(41,151,255,.35));font-size:14px}
 .racts{white-space:nowrap;text-align:right}.racts .redit{margin-right:6px}
 /* ===== vista cliente: prezzi al pubblico, niente gestione ===== */

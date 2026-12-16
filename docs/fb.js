@@ -135,7 +135,7 @@ function catDel(id) { if (mode !== 'db' || !FBX) return; FBX.F.deleteDoc(FBX.F.d
 const vetOk = a => a && +a.giac > 0 && !a.daPrezzare && l2Iva(a) > 0;
 function vetProj(a) { const o = catProj(a); o.giac = 1; o.pr2 = l2Iva(a); o.l2iva = true; if (+a.iva) o.iva = +a.iva; return JSON.parse(JSON.stringify(o)); }
 function vetSync(a) { if (mode !== 'db' || !FBX || !a || !a.id) return; const r = FBX.F.doc(FBX.fs, 'vetrina/' + a.id); (vetOk(a) ? FBX.F.setDoc(r, vetProj(a)) : FBX.F.deleteDoc(r)).catch(() => {}); }
-const VET_S = ['nome', 'indirizzo', 'cap', 'citta', 'prov', 'tel', 'email', 'pass', 'sfrido', 'areaMin', 'soggetti', 'tinte', 'esciTutti', 'iva', 'ora', 'minuti', 'arrot', 'giorni'];
+const VET_S = ['nome', 'indirizzo', 'cap', 'citta', 'prov', 'tel', 'email', 'pass', 'sfrido', 'areaMin', 'soggetti', 'tinte', 'esciTutti', 'iva', 'ora', 'minuti', 'arrot', 'giorni', 'regS1', 'regS2', 'regInc', 'regBus', 'bStart', 'catDef'];
 function vetInfo() { if (mode !== 'db' || !FBX) return; const o = {}; VET_S.forEach(k => { if (S[k] != null) o[k] = S[k]; }); FBX.F.setDoc(FBX.F.doc(FBX.fs, 'vetrina_info/studio'), JSON.parse(JSON.stringify(o))).catch(() => {}); }
 function miProj(cid) {
   const L = D.commesse.filter(c => c.cliente === cid && c.stato !== 'annullato').sort((a, b) => (+b.num || 0) - (+a.num || 0)).map(c => { const t = tot(c); return { num: c.num, stato: c.stato, ricevuto: c.ricevuto || '', consegna: c.consegna || '', righe: (c.righe || []).map(r => ({ d: r.descr || '', q: +r.q || 1 })), tot: t.tot, acconto: +c.acconto || 0, saldo: t.saldo }; });
@@ -352,7 +352,7 @@ function fbReqOpen(kind, cod) {
   if (kind === 'banco') {
     const k = calc(), a = isPronta() ? art(B.pronta) : art(curM('cornice'));
     const righe = [`Misure ${nf(B.base, 1)} × ${nf(B.altezza, 1)} cm${isT() ? ' · da tavolo' : ''}${k.q > 1 ? ' · ' + k.q + ' pezzi' : ''}`, ...k.lines.filter(l => l.a).map(l => `${l.c.n}: ${l.a.cod} · ${cut(l.a.des || '', 60)}`)];
-    const banco = {}; ['tipo', 'tmode', 'pronta', 'base', 'altezza', 'orient', 'q', 'min', 'soggetto', 'righe', 'tamb'].forEach(x => { if (B[x] !== undefined) banco[x] = B[x]; });
+    const banco = {}; ['tipo', 'tmode', 'pronta', 'base', 'altezza', 'orient', 'q', 'min', 'soggetto', 'righe', 'tamb', 'regalo', 'pass', 'passMode', 'pextra', 'pt', 'pb', 'pl', 'pr'].forEach(x => { if (B[x] !== undefined) banco[x] = B[x]; });
     it = { tipo: 'banco', titolo: a ? 'Cornice ' + a.cod + ' · ' + nf(B.base, 1) + ' × ' + nf(B.altezza, 1) + ' cm' : 'Cornice su misura ' + nf(B.base, 1) + ' × ' + nf(B.altezza, 1) + ' cm', righe, totale: r2(k.lordo * k.q), banco: JSON.parse(JSON.stringify(banco)) };
   } else {
     const a = art(cod); if (!a) return;
