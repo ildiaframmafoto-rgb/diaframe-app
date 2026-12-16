@@ -62,7 +62,7 @@ html.guest .store{display:none}
 i=h.rindex('</body>');h=h[:i]+css+h[i:]
 os.makedirs(OUT/'app/foto',exist_ok=True);os.makedirs(OUT/'img',exist_ok=True)
 (OUT/'app/index.html').write_text(h)
-for f in ['logo-mark.png','logo-light.png','logo-dark.png','logo-word.png','mark-white.png','icon-32.png','icon-180.png','icon-192.png','icon-512.png','icon-anim.jpg','carta.webp','pieghe.webp','busta.webp']:
+for f in ['logo-mark.png','logo-light.png','logo-dark.png','logo-word.png','mark-white.png','icon-32.png','icon-180.png','icon-192.png','icon-512.png','icon-anim.jpg','carta.webp','pieghe.webp','grafica-busta.webp']:
   shutil.copy(IMG/'img'/f,OUT/'img'/f)
 shutil.copy(IMG/'foto/S-752-11.jpg',OUT/'img/intro-asta.jpg')
 for f in os.listdir(IMG/'foto'): shutil.copy(IMG/'foto'/f,OUT/'app/foto'/f)
