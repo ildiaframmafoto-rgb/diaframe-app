@@ -1522,10 +1522,9 @@ function csyncUI(){let e=$('#csync');if(!CSYNC){if(e)e.remove();return}if(!e){e=
  e.innerHTML=`<img src="${IMGBASE}logo-mark.png" alt=""><div><b>Sincronizzo «${esc(CSYNC.nome)}»</b><span>${esc(CSYNC.fase)}</span><i style="width:${Math.round(CSYNC.p*100)}%"></i></div>`}
 /* notifica di Diaframe: riquadro con il logo e, se permesso, avviso del sistema */
 function diaNotify(t,b,act){let e=$('#dnote');if(e)e.remove();e=document.createElement('div');e.id='dnote';e.setAttribute('role','alert');
- e.innerHTML=`<img src="${IMGBASE}logo-mark.png" alt=""><div><b>${esc(t)}</b><span>${esc(b)}</span>${act?`<button class="btn sm pri" data-a="${act}">Apri il catalogo</button>`:''}</div><button class="x" aria-label="Chiudi" onclick="this.parentNode.remove()">×</button>`;document.body.appendChild(e);setTimeout(()=>e.classList.add('on'),20);setTimeout(()=>{e.classList.remove('on');setTimeout(()=>e.remove(),500)},15000);
+ e.innerHTML=`<img src="${IMGBASE}logo-mark.png" alt=""><div><b>${esc(t)}</b><span>${esc(b)}</span>${act?`<button class="btn sm pri" data-a="${act}">Apri il catalogo</button>`:''}${'Notification' in window&&Notification.permission==='default'&&!ls.get('f28noNotif',0)?'<button class="lnk" data-a="notifOn" style="justify-self:start;font-size:13px">Avvisami anche fuori da Diaframe</button>':''}</div><button class="x" aria-label="Chiudi" onclick="this.parentNode.remove()">×</button>`;document.body.appendChild(e);setTimeout(()=>e.classList.add('on'),20);setTimeout(()=>{e.classList.remove('on');setTimeout(()=>e.remove(),500)},15000);
  try{if('Notification' in window&&Notification.permission==='granted')new Notification('Diaframe · '+t,{body:b,icon:IMGBASE+'logo-mark.png',tag:'diaframe-catalogo'})}catch(x){}}
 async function catPdfSync(files){if(CSYNC)return toast('Sto già sincronizzando un catalogo');
- try{if('Notification' in window&&Notification.permission==='default')Notification.requestPermission()}catch(x){}
  let L=files&&files.length?[...files]:[];
  if(!L.length&&typeof MAC==='function'&&MAC()&&FOLD&&FOLD.cataloghi&&FOLD.cataloghi.length){for(const x of FOLD.cataloghi){try{const f=await foldFile(x);f._fold=x;L.push(f)}catch(e){}}FOLD.cataloghi=[]}
  if(!L.length){const i=$('#catPdfFile');if(i)i.click();return}
@@ -2097,6 +2096,7 @@ document.addEventListener('click',async e=>{
  if(a==='catImp'){const i=$('#catFile');if(i)i.click();return}
  if(a==='catBr'){$('#dnote')&&$('#dnote').remove();return catBrowse()}
  if(a==='catSync')return catPdfSync();
+ if(a==='notifOn'){ls.set('f28noNotif',1);t.remove();try{Notification.requestPermission().then(r=>toast(r==='granted'?'Avvisi attivati':'Va bene: gli avvisi restano solo dentro Diaframe'))}catch(x){}return}
  if(a==='catSel'){CATF.k=t.dataset.v;return catBrowse()}
  if(a==='catOne')return catOne(t.dataset.v);
  if(a==='fPrez'){filt.prez=!filt.prez;return render()}
