@@ -1653,14 +1653,48 @@ function corner(a){const T=TINTE[a.tinta||'']||TINTE[''],id='c'+String(a.id).rep
 const heart=on=>`<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C1 8.6 3 5 6.4 5c2 0 3.3 1.1 4 2.3.3.5.9.5 1.2 0C12.3 6.1 13.6 5 15.6 5 19 5 21 8.6 19.6 11.8 17.5 16.4 12 21 12 21z" fill="${on?'currentColor':'none'}" stroke="currentColor" stroke-width="1.8"/></svg>`;
 /* ---------- home: facciata scorrevole ---------- */
 let homeT=null,homeI=0;
-function galleryWall(){const O=D.articoli.filter(a=>sezOf(a)==='opere');const P=O.filter(a=>a.foto);
- const L=[[160,150,210,290],[400,115,200,150],[400,295,200,165],[630,160,210,270]];const pal=[['#c65d3b','#e8b04a','#2f4b5c'],['#3d5a80','#98c1d9','#ee6c4d'],['#6b705c','#cb997e','#ffe8d6'],['#264653','#e9c46a','#f4a261']];
- let s='<svg viewBox="0 0 1000 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="hwall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#efe7da"/><stop offset="1" stop-color="#d9cdb9"/></linearGradient><linearGradient id="hgold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3d58a"/><stop offset=".45" stop-color="#b8892f"/><stop offset=".7" stop-color="#ecc96f"/><stop offset="1" stop-color="#7a5414"/></linearGradient><radialGradient id="hspot" cx=".5" cy="0" r="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><rect width="1000" height="600" fill="url(#hwall)"/><rect y="545" width="1000" height="55" fill="#b9a585"/><rect y="540" width="1000" height="6" fill="#efe6d6"/>';
- L.forEach(([x,y,w,hh])=>{s+=`<ellipse cx="${x+w/2}" cy="${y-30}" rx="${w*.7}" ry="${hh*.75}" fill="url(#hspot)"/>`});
- L.forEach(([x,y,w,hh],i)=>{const a=P[i],fw=i%2?14:18,c=pal[i];s+=`<rect x="${x+8}" y="${y+12}" width="${w}" height="${hh}" fill="#000" opacity=".18"/><rect x="${x}" y="${y}" width="${w}" height="${hh}" fill="url(#hgold)"/><rect x="${x+fw-2}" y="${y+fw-2}" width="${w-2*fw+4}" height="${hh-2*fw+4}" fill="#5a3d10" opacity=".5"/>`;
-  const ix=x+fw,iy=y+fw,iw=w-2*fw,ih=hh-2*fw;
-  if(a)s+=`<image href="${esc(a.foto)}" x="${ix}" y="${iy}" width="${iw}" height="${ih}" preserveAspectRatio="xMidYMid slice"/>`;
-  else s+=`<rect x="${ix}" y="${iy}" width="${iw}" height="${ih}" fill="${c[2]}"/><circle cx="${ix+iw*.68}" cy="${iy+ih*.32}" r="${Math.min(iw,ih)*.18}" fill="${c[1]}"/><path d="M${ix} ${iy+ih*.72} Q${ix+iw*.35} ${iy+ih*.45} ${ix+iw*.6} ${iy+ih*.68} T${ix+iw} ${iy+ih*.6} V${iy+ih} H${ix}Z" fill="${c[0]}"/>`});
+/* parete della Home: le opere cambiano da sole, un quadro alla volta, con dissolvenza */
+let GW={q:[],on:[],t:0,k:0};
+const gwShuffle=A=>{A=A.slice();for(let i=A.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[A[i],A[j]]=[A[j],A[i]]}return A};
+function gwNext(){const O=D.articoli.filter(a=>sezOf(a)==='opere'&&a.foto);if(O.length<=GW.on.filter(Boolean).length)return null;for(let n=0;n<O.length*2;n++){if(!GW.q.length)GW.q=gwShuffle(O.map(a=>a.id));const id=GW.q.shift();if(!GW.on.includes(id))return O.find(a=>a.id===id)}return null}
+function gwTick(){if(view!=='home'||document.hidden||!$('#modal').hidden)return;const w=document.querySelector('.hs2 svg');if(!w)return;const S=[...w.querySelectorAll('image[data-gw]')];if(!S.length)return;
+ const slot=S[GW.k++%S.length],a=gwNext();if(!a)return;const src=a.fotoT||a.foto,pre=new Image();
+ pre.onload=()=>{const n=slot.cloneNode();n.setAttribute('href',src);n.style.opacity='0';n.style.transition='opacity 1.4s ease';slot.after(n);GW.on[+slot.dataset.gw]=a.id;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{n.style.opacity='1'}));setTimeout(()=>{slot.remove()},1500)};pre.src=src}
+function galleryWall(){const O=D.articoli.filter(a=>sezOf(a)==='opere');const P=gwShuffle(O.filter(a=>a.foto)).slice(0,4);GW.on=P.map(a=>a.id);GW.q=gwShuffle(O.filter(a=>a.foto&&!GW.on.includes(a.id)).map(a=>a.id));
+ /* sala di museo: soffitto con binario e faretti, parete con luce calda, battiscopa, parquet con riflessi, panca, cartellini */
+ const L=[[150,170,200,270],[395,150,210,150],[395,330,210,140],[650,175,200,262]];const pal=[['#c65d3b','#e8b04a','#2f4b5c'],['#3d5a80','#98c1d9','#ee6c4d'],['#6b705c','#cb997e','#ffe8d6'],['#264653','#e9c46a','#f4a261']];
+ const FR=[{f:'url(#mGold)',w:16,m:0,in:'#6b4a14'},{f:'#1c1c1e',w:7,m:16,in:'#000'},{f:'#f4f2ee',w:7,m:16,in:'#cfcac2'},{f:'url(#mWood)',w:13,m:0,in:'#4a2f19'}];
+ let s=`<svg viewBox="0 0 1000 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>
+ <linearGradient id="mWall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9e4dc"/><stop offset=".7" stop-color="#ddd6ca"/><stop offset="1" stop-color="#cfc6b8"/></linearGradient>
+ <linearGradient id="mFloor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9c7a55"/><stop offset="1" stop-color="#6e5136"/></linearGradient>
+ <linearGradient id="mGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6dd95"/><stop offset=".35" stop-color="#c9973a"/><stop offset=".6" stop-color="#f0cf78"/><stop offset="1" stop-color="#7d5617"/></linearGradient>
+ <linearGradient id="mWood" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a7784a"/><stop offset=".5" stop-color="#7a4f2a"/><stop offset="1" stop-color="#4f3219"/></linearGradient>
+ <radialGradient id="mSpot" cx=".5" cy=".08" r=".9"><stop offset="0" stop-color="#fff6e0" stop-opacity=".85"/><stop offset=".45" stop-color="#fff3d6" stop-opacity=".28"/><stop offset="1" stop-color="#fff3d6" stop-opacity="0"/></radialGradient>
+ <linearGradient id="mBeam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff8e6" stop-opacity=".22"/><stop offset="1" stop-color="#fff8e6" stop-opacity="0"/></linearGradient>
+ <linearGradient id="mRefl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+ <filter id="mSh" x="-20%" y="-20%" width="140%" height="160%"><feGaussianBlur stdDeviation="7"/></filter>
+ <filter id="mGrain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="3"/><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncA type="table" tableValues="0 .07"/></feComponentTransfer><feComposite in2="SourceGraphic" operator="in"/></filter>
+ <clipPath id="mWallC"><rect y="37" width="1000" height="451"/></clipPath>
+ </defs>
+ <rect width="1000" height="600" fill="url(#mWall)"/><rect width="1000" height="490" fill="#888" filter="url(#mGrain)"/>
+ <rect width="1000" height="34" fill="#2b2b2d"/><rect y="34" width="1000" height="3" fill="#000" opacity=".25"/>`;
+ L.forEach(([x,y,w])=>{const cx=x+w/2;s+=`<g clip-path="url(#mWallC)"><path d="M${cx-70} 50 L${cx-w*.7} 470 L${cx+w*.7} 470 L${cx+70} 50Z" fill="url(#mBeam)"/><ellipse cx="${cx}" cy="${y+40}" rx="${w*.95}" ry="${230}" fill="url(#mSpot)"/></g><g transform="translate(${cx-60} 46)"><rect x="-4" y="0" width="8" height="12" fill="#2c2c2e"/><rect x="-11" y="10" width="22" height="26" rx="5" fill="#1d1d1f" transform="rotate(${cx<500?20:-20} 0 10)"/></g>`});
+ s+=`<rect x="60" y="44" width="880" height="5" rx="2" fill="#3a3a3c"/>`;
+ s+=`<rect y="488" width="1000" height="14" fill="#f3f0ea"/><rect y="501" width="1000" height="2" fill="#000" opacity=".12"/><rect y="503" width="1000" height="97" fill="url(#mFloor)"/>`;
+ for(let k=-12;k<=12;k++){const xb=500+k*95;s+=`<line x1="${500+k*34}" y1="503" x2="${xb}" y2="600" stroke="#000" stroke-opacity=".13" stroke-width="1.2"/>`}
+ [522,548,578].forEach(y=>{s+=`<line x1="0" y1="${y}" x2="1000" y2="${y}" stroke="#000" stroke-opacity=".08"/>`});
+ L.forEach(([x,y,w,hh],i)=>{const a=P[i],F=FR[i],c=pal[i];const ix=x+F.w+F.m,iy=y+F.w+F.m,iw=w-2*(F.w+F.m),ih=hh-2*(F.w+F.m);
+  s+=`<rect x="${x+6}" y="${y+14}" width="${w}" height="${hh}" fill="#000" opacity=".34" filter="url(#mSh)"/><rect x="${x}" y="${y}" width="${w}" height="${hh}" fill="${F.f}"/>`;
+  if(i===0)s+=`<rect x="${x+5}" y="${y+5}" width="${w-10}" height="${hh-10}" fill="none" stroke="#fff3c4" stroke-opacity=".55" stroke-width="2" stroke-dasharray="2 3"/>`;
+  if(F.m)s+=`<rect x="${x+F.w}" y="${y+F.w}" width="${w-2*F.w}" height="${hh-2*F.w}" fill="#fbfaf7"/><rect x="${ix-2}" y="${iy-2}" width="${iw+4}" height="${ih+4}" fill="#e7e3dc"/>`;
+  else s+=`<rect x="${ix-2}" y="${iy-2}" width="${iw+4}" height="${ih+4}" fill="${F.in}" opacity=".6"/>`;
+  if(a)s+=`<image data-gw="${i}" href="${esc(a.fotoT||a.foto)}" x="${ix}" y="${iy}" width="${iw}" height="${ih}" preserveAspectRatio="xMidYMid slice"/>`;
+  else s+=`<rect x="${ix}" y="${iy}" width="${iw}" height="${ih}" fill="${c[2]}"/><circle cx="${ix+iw*.68}" cy="${iy+ih*.32}" r="${Math.min(iw,ih)*.18}" fill="${c[1]}"/><path d="M${ix} ${iy+ih*.72} Q${ix+iw*.35} ${iy+ih*.45} ${ix+iw*.6} ${iy+ih*.68} T${ix+iw} ${iy+ih*.6} V${iy+ih} H${ix}Z" fill="${c[0]}"/>`;
+  s+=`<rect x="${ix}" y="${iy}" width="${iw}" height="${Math.min(ih,26)}" fill="#000" opacity=".1"/><polygon points="${ix},${iy+ih*.55} ${ix+iw*.45},${iy} ${ix+iw*.6},${iy} ${ix},${iy+ih*.75}" fill="#fff" opacity=".06"/>`;
+  const lx=i===1||i===2?x+w+12:x+w-34,ly=i===1?y+hh-22:i===2?y+hh-22:y+hh+16;s+=`<rect x="${lx+1}" y="${ly+2}" width="34" height="22" fill="#000" opacity=".12"/><rect x="${lx}" y="${ly}" width="34" height="22" fill="#fbfaf6"/><rect x="${lx+5}" y="${ly+6}" width="22" height="2.4" fill="#2d2d2d"/><rect x="${lx+5}" y="${ly+11}" width="17" height="1.8" fill="#8b8b8b"/><rect x="${lx+5}" y="${ly+15}" width="12" height="1.8" fill="#8b8b8b"/>`;
+  s+=`<g opacity=".5"><rect x="${x}" y="${503+(503-(y+hh))*.03}" width="${w}" height="${Math.min(60,hh*.22)}" fill="url(#mRefl)" transform="translate(0 4)"/></g>`});
+ s+=`<g><ellipse cx="500" cy="590" rx="190" ry="10" fill="#000" opacity=".28" filter="url(#mSh)"/><rect x="330" y="548" width="340" height="20" rx="5" fill="#2a2420"/><rect x="330" y="548" width="340" height="6" rx="3" fill="#4a4038"/><rect x="350" y="566" width="12" height="28" fill="#1a1715"/><rect x="638" y="566" width="12" height="28" fill="#1a1715"/></g>`;
  return s+'</svg>'}
 function vHome(){const O=D.articoli.filter(a=>sezOf(a)==='opere').length,M=D.articoli.filter(isMould).length;const ok=D.commesse.filter(c=>c.stato==='lavorazione'&&c.consegna&&dayDiff(c.consegna)>=0&&dayDiff(c.consegna)<=7).length;
  const S1=`<article class="hs hs1"><div class="hsv"><div class="hsst">${sticks(D.articoli.filter(isMould))}</div><div class="hsfr">${frameSVG(B,calc())}</div></div><div class="hst"><p class="hey">Banco di calcolo</p><h2>Crea la tua<br>cornice</h2><p class="hsub">Misure, asta, passepartout e vetro: ${window.GUEST?'l\'anteprima cambia mentre scegli':'anteprima e prezzo cambiano mentre scegli'}.${M?' '+pl(M,'asta disponibile.','aste disponibili.'):''}</p><div class="hcta"><a class="hbtn" href="#banco">Inizia</a><a class="hbtn ghost" href="#catalogo">Sfoglia le aste</a></div></div></article>`;
@@ -1671,7 +1705,7 @@ function vHome(){const O=D.articoli.filter(a=>sezOf(a)==='opere').length,M=D.art
 function homeGo(i,smooth=true){const t=$('#htrack');if(!t)return;homeI=(i+2)%2;t.scrollTo({left:t.children[homeI].offsetLeft-t.children[0].offsetLeft,behavior:smooth&&!RM()?'smooth':'auto'});document.querySelectorAll('.hdot').forEach((d,k)=>{d.classList.toggle('on',k===homeI);d.setAttribute('aria-selected',k===homeI)})}
 function homeFit(){const t=$('#htrack');if(!t)return;t.style.width='';t.style.width=Math.floor(t.getBoundingClientRect().width)+'px';homeGo(homeI,false)}
 addEventListener('resize',()=>{if(view==='home')homeFit()});
-function homeAfter(){clearInterval(homeT);if(view!=='home')return;const t=$('#htrack');if(!t)return;homeFit();let st=0;
+function homeAfter(){clearInterval(homeT);clearInterval(GW.t);if(view==='home')GW.t=setInterval(gwTick,RM()?9000:3500);if(view!=='home')return;const t=$('#htrack');if(!t)return;homeFit();let st=0;
  t.addEventListener('scroll',()=>{clearTimeout(st);st=setTimeout(()=>{const i=Math.round(t.scrollLeft/t.clientWidth);if(i!==homeI){homeI=i;document.querySelectorAll('.hdot').forEach((d,k)=>{d.classList.toggle('on',k===i);d.setAttribute('aria-selected',k===i)})}},80)},{passive:true});
  let pause=false;const sec=t.closest('.hero2');sec.addEventListener('mouseenter',()=>pause=true);sec.addEventListener('mouseleave',()=>pause=false);sec.addEventListener('focusin',()=>pause=true);
  if(!RM())homeT=setInterval(()=>{if(!pause&&!document.hidden&&view==='home'&&$('#modal').hidden)homeGo(homeI+1)},7000)}
