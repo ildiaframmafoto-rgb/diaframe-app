@@ -49,6 +49,8 @@ Il titolare è Antonio, che scrive in italiano: rispondi sempre in italiano, in 
 
 ## Regole
 
+- **Versione dei dati (`ts`)**: in `clienti`, `fornitori`, `articoli`, `commesse`, `ordini`, `carichi` Firebase accetta una modifica solo se `ts` è più alto di quello salvato (`firestore.rules`). L'app lo fa da sola con `setGuard` in `save()`; chi modifica i dati da fuori (console, REST) deve aumentare `ts`. Niente cache persistente di Firestore e niente conversioni automatiche all'avvio: un dispositivo con dati vecchi non deve mai riscriverli. Il recupero point-in-time (7 giorni) è attivo.
+
 - Per il ruolo `catalogo` **non devono mai comparire prezzi, costi, giacenze, fornitori, clienti o lavori**: né a schermo (CSS `html.guest`) né nei dati (`catProj` in `fb.js`).
 - Non committare mai dati in chiaro, password, la chiave Android (`*.jks`) o chiavi GitHub.
 - I secret Android sono nelle impostazioni del repository: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`.
