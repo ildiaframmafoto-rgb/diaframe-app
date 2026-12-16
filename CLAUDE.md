@@ -58,5 +58,6 @@ Il titolare è Antonio, che scrive in italiano: rispondi sempre in italiano, in 
 - Per il ruolo `catalogo` **non devono mai comparire prezzi, costi, giacenze, fornitori, clienti o lavori**: né a schermo (CSS `html.guest`) né nei dati (`catProj` in `fb.js`).
 - Non committare mai dati in chiaro, password, la chiave Android (`*.jks`) o chiavi GitHub.
 - I secret Android sono nelle impostazioni del repository: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`.
+- **Impostazioni → «Scarica Diaframe»** (`dlSect`): link fissi `releases/latest/download/…` per Mac, Windows, Android e il sito per iPhone; la versione si legge da GitHub, «Questo dispositivo» evidenziato, «Copia i link da mandare».
 - **Menù in alto**: solo Home, Banco, Lavori, Clienti, Articoli (`NAVMAIN`); le altre sezioni, Guida ed Esci stanno nella tendina «Menu» (`#navMenu`), che prende il nome della sezione aperta. Con 6 sezioni o meno (ruolo `catalogo`) restano tutte nella barra.
 - Stile grafico: impostazione Apple (barra traslucida, carattere di sistema, azzurro #0071e3, schede arrotondate) con alcuni movimenti alla Nike. Logo: `sorgenti/diaframe-completo/img/`.

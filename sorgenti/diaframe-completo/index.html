@@ -189,6 +189,15 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--soft)}
 .mthumb{width:38px;height:38px;object-fit:cover;border-radius:4px;flex:none}
 @media(max-width:600px){.efrow{grid-template-columns:1fr}}
 .sect p{color:var(--mute);font-size:13.5px;margin:6px 0 0}
+.dlg{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.dlc{display:flex;flex-direction:column;gap:10px;padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--card,transparent)}
+.dlc.me{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue)}
+.dlh{display:flex;align-items:center;gap:12px}.dlh>span:nth-child(2){display:flex;flex-direction:column;min-width:0;flex:1}
+.dlh small{color:var(--mute);font-size:12.5px}
+.dli{width:40px;height:40px;flex:none;border-radius:11px;display:grid;place-items:center;background:light-dark(rgba(0,0,0,.05),rgba(255,255,255,.08));color:var(--ink)}.dli svg{width:22px;height:22px}
+.dlc{position:relative}.dlme{position:absolute;top:-9px;right:14px;font-style:normal;font-size:11px;font-weight:600;color:#fff;background:var(--blue);border-radius:10px;padding:2px 9px;white-space:nowrap}
+.dlc p{margin:0!important;font-size:12.5px!important;flex:1}
+.dlc .btn{justify-content:center;text-align:center}
 @media(max-width:900px){.job{grid-template-columns:1fr}.sect{grid-template-columns:1fr;gap:10px}}
 @media(max-width:600px){.form,.g3{grid-template-columns:1fr 1fr}.sheet{padding:16px}}
 </style>
@@ -435,6 +444,22 @@ function frameSVG(b,k,ov,id){const f=frameParts(b,k,id||'p',ov),m=Math.max(f.W,f
 
 /* ---------- viste ---------- */
 const VIEWS=[['home','Home'],['banco','Banco di calcolo'],['catalogo','Catalogo aste'],['prova','Prova a parete'],['lavori','Lavori'],['clienti','Clienti'],['articoli','Articoli e aste'],['fornitori','Fornitori'],['ordini','Ordini fornitori'],['carico','Carico merce'],['fatture','Fatture'],['impostazioni','Impostazioni']];
+/* Impostazioni → «Scarica Diaframe»: link fissi all'ultima versione (GitHub releases/latest) */
+const DLREPO='ildiaframmafoto-rgb/diaframe-app',DLBASE='https://github.com/'+DLREPO+'/releases/latest/download/',DLSITE='https://ildiaframmafoto-rgb.github.io/diaframe-app/';
+const DLAPP=[['mac','Mac','Intel e Apple Silicon · file .dmg',DLBASE+'Diaframe-mac.dmg','La prima volta: clic destro sull\'icona → «Apri» → «Apri».'],
+ ['win','Windows','Windows 10 e 11 · file .exe',DLBASE+'Diaframe-Setup.exe','Se compare «Windows ha protetto il PC»: «Ulteriori informazioni» → «Esegui comunque».'],
+ ['android','Android','Telefono e tablet · file .apk',DLBASE+'Diaframe-android.apk','Apri il file scaricato e consenti l\'installazione da questa fonte.'],
+ ['ios','iPhone e iPad','Da Safari, senza installare nulla',DLSITE,'In Safari: Condividi → «Aggiungi alla schermata Home».']];
+let DLV=null;
+function dlMine(){const u=navigator.userAgent;return /iPhone|iPad|iPod/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1)?'ios':/Android/.test(u)?'android':/Mac/.test(u)?'mac':/Win/.test(u)?'win':''}
+function dlVerTxt(){return DLV&&DLV.v?`Ultima versione: <b>${esc(DLV.v)}</b>${DLV.d?' · pubblicata il '+esc(DLV.d):''}`:DLV?'Non riesco a leggere la versione: i link funzionano lo stesso.':'Controllo l\'ultima versione…'}
+function dlLoad(){if(DLV)return;DLV=false;fetch('https://api.github.com/repos/'+DLREPO+'/releases/latest',{headers:{Accept:'application/vnd.github+json'}}).then(r=>r.ok?r.json():null).then(j=>{DLV=j?{v:String(j.tag_name||'').replace(/^v/,''),d:j.published_at?new Date(j.published_at).toLocaleDateString('it-IT'):''}:{}}).catch(()=>{DLV={}}).then(()=>{const e=$('#dlVer');if(e)e.innerHTML=dlVerTxt()})}
+function dlSect(){dlLoad();const me=dlMine();
+ return `<div class="sect" id="dlSect"><div><h3>Scarica Diaframe</h3><p>Link sempre all'ultima versione: quando esce un aggiornamento puntano da soli a quella nuova.</p><p id="dlVer" style="margin-top:10px">${dlVerTxt()}</p></div><div><div class="dlg">${DLAPP.map(([k,n,sub,url,tip])=>`<div class="dlc${k===me?' me':''}">${k===me?'<em class="dlme">Questo dispositivo</em>':''}<div class="dlh"><span class="dli">${DLICO[k]}</span><span><b>${n}</b><small>${sub}</small></span></div><p>${tip}</p><a class="btn ${k===me?'pri':''}" href="${url}" target="_blank" rel="noopener"${k==='ios'?'':' download'}>${k==='ios'?'Apri il sito':'Scarica'}</a></div>`).join('')}</div><div class="tools" style="margin-top:12px"><button class="btn" data-a="dlCopy">Copia i link da mandare</button></div></div></div>`}
+const DLICO={mac:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 20h8M12 16v4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
+ win:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5l7.5-1v7H3zM12 4.3L21 3v8.5h-9zM3 13h7.5v7L3 19zM12 13h9v8l-9-1.3z" fill="currentColor"/></svg>',
+ android:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10.5 18.5h3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
+ ios:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 5h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="18.5" r="1" fill="currentColor"/></svg>'};
 /* menù in alto: sezioni principali + «Menu» a tendina con tutte le altre */
 const NAVMAIN=['home','banco','lavori','clienti','articoli'];let NAVOPEN=false;
 function nav(){const open=D.commesse.filter(c=>['lavorazione','pronto'].includes(c.stato)).length,low=D.articoli.filter(a=>+a.giac<+a.min).length;const n={lavori:open,ordini:low};const SH={banco:'Banco',catalogo:'Catalogo',articoli:'Articoli',ordini:'Ordini',prova:B.tipo==='tavolo'?'Prova da tavolo':'Prova a parete'};
@@ -932,6 +957,7 @@ function vImp(){
  return `<div class="head"><div><h1>Impostazioni</h1><p>Si salvano da sole quando esci da un campo.</p></div></div>
  <div class="sect"><div><h3>Il negozio</h3><p>Compare in testa a ricevute, preventivi, DDT e fatture.</p></div><div class="form">${fld('nome','Nome della ditta','text','full')}${fld('indirizzo','Indirizzo','text','full')}${fld('cap','CAP')}${fld('citta','Città')}${fld('prov','Provincia')}${fld('tel','Telefono')}${fld('email','Email')}${fld('piva','Partita IVA')}</div></div>
  <div class="sect"><div><h3>Calcolo prezzi</h3><p>Usati dal banco di calcolo. Lo sfrido si aggiunge alle aste; la superficie minima vale per vetri e cartoni.</p></div><div class="form">${fld('iva','IVA %','number')}${fld('ora','Prezzo manodopera € / ora','number')}${fld('minuti','Minuti di manodopera predefiniti','number')}${fld('arrot','Arrotondamento prezzo finale €','number')}${fld('sfrido','Sfrido aste %','number')}${fld('areaMin','Superficie minima mq','number')}${fld('pass','Passepartout predefinito cm','number')}${fld('ricarico','Ricarico sul costo se manca il listino %','number')}${fld('giorni','Giorni di consegna predefiniti','number')}</div></div>
+ ${dlSect()}
  <div class="sect"><div><h3>Sito e app dello studio</h3><p>Il sito Diaframe e le app per Windows, Mac e Android mostrano configuratore, catalogo, prova a parete e galleria, senza prezzi.</p></div><div><p style="margin:0 0 12px">Quando cambi aste, foto o opere, esporta il catalogo e caricalo nel pannello di amministrazione del sito, nella scheda «Catalogo».</p><div class="tools"><button class="btn pri" data-a="expSito">Esporta il catalogo per il sito</button><a class="btn" href="https://ildiaframmafoto-rgb.github.io/diaframe-app/#admin" target="_blank" rel="noopener">Apri l'amministrazione del sito</a></div></div></div>
  <div class="sect"><div><h3>Calendario delle consegne</h3><p>Usa il connettore Google Calendar del tuo account Claude.</p></div><div><label class="tgl"><input type="checkbox" data-a="calAuto" ${S.calAuto?'checked':''}><span>Metti in automatico nel calendario Google la consegna di ogni lavoro attivo, e aggiornala quando cambi la data</span></label></div></div>
  <div class="sect"><div><h3>Soggetti</h3><p>Uno per riga.</p></div><div class="form"><label class="f full"><span>Elenco soggetti</span><textarea id="s_sog" data-s="soggetti" style="min-height:160px">${esc(S.soggetti.join('\n'))}</textarea></label></div></div>
@@ -1969,6 +1995,7 @@ document.addEventListener('click',async e=>{
  if(a==='opDisp'){opRead();OP.disp=t.dataset.v==='1';t.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===t));return}
  if(a==='opDel'){const id=OP&&OP.id;if(!id)return;return ask('Eliminare questa opera dalla galleria?',async()=>{await del('articoli',id);close();toast('Opera eliminata');render()})}
  if(a==='expSito')return expSito();
+ if(a==='dlCopy'){const t='Scarica Diaframe (sempre l\'ultima versione)\n'+DLAPP.map(([k,n,,url])=>n+': '+url).join('\n');(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Link copiati: incollali in un messaggio'),()=>toast('Copia non riuscita'));return}
  if(a==='fmt'){B.base=+t.dataset.w;B.altezza=+t.dataset.h;saveB();return render()}
  if(a==='bft'){BF.t=t.dataset.v;const g=$('#bMoulds');if(g){g.innerHTML=mouldGrid();document.querySelectorAll('.swb').forEach(x=>x.classList.toggle('on',x.dataset.v===BF.t));return}return render()}
  if(a==='bStep'){const k=t.dataset.k,mn=k==='q'?1:0;B[k]=Math.max(mn,r2((+B[k]||0)+ +t.dataset.d));const e=t.parentNode.querySelector('input');if(e)e.value=B[k];return updBanco()}
