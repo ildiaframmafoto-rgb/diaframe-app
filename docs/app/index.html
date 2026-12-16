@@ -957,7 +957,7 @@ function mouldGrid(){
  L.sort((a,b)=>(b.cod===cur)-(a.cod===cur)||(!!b.foto-!!a.foto)||(b.pref?1:0)-(a.pref?1:0)||a.cod.localeCompare(b.cod));
  return L.length?L.slice(0,BLIM).map(a=>bTile('cornice',a,a.cod===cur)).join('')+(L.length>BLIM?`<button class="more" data-a="bMore" style="grid-column:1/-1">Mostra altre ${Math.min(24,L.length-BLIM)} cornici · ne restano ${L.length-BLIM}</button>`:''):'<p class="mute">Nessuna cornice con questi filtri.</p>'}
 let BLIM=24;
-function bBar(k){const a=isPronta()?art(B.pronta):art(curM('cornice'));return `<div class="cbi"><b>${nf(B.base,1)} × ${nf(B.altezza,1)} cm${isT()?' · da tavolo':''}</b><span>${a?esc(a.cod)+' · '+esc(cut(a.des,38)):'Nessuna cornice scelta'}</span></div><div class="cbp"><small>${k.q>1?k.q+' pezzi · ':''}IVA inclusa</small><b>${eur(k.lordo*k.q)}</b></div><div class="cbb">${prontaFoto()?'':`<a class="abtn ghost" href="#prova">${isT()?'Prova da tavolo':'Prova a parete'}</a>`}<button class="abtn" data-a="bAdd">Aggiungi a un lavoro</button><button class="abtn creq" data-a="fbReq">Chiedi al negozio</button></div>`}
+function bBar(k){const a=isPronta()?art(B.pronta):art(curM('cornice'));return `<div class="cbi"><b>${nf(B.base,1)} × ${nf(B.altezza,1)} cm${isT()?' · da tavolo':''}</b><span>${a?esc(a.cod)+' · '+esc(cut(a.des,38)):'Nessuna cornice scelta'}</span></div><div class="cbp"><small>${k.q>1?k.q+' pezzi · ':''}IVA inclusa</small><b>${eur(k.lordo*k.q)}</b></div><div class="cbb">${prontaFoto()?'':`<a class="abtn ghost" href="#prova">${isT()?'Prova da tavolo':'Prova a parete'}</a>`}${bEditJob()?`<button class="abtn" data-a="bUpd">Aggiorna lavoro n. ${esc(bEditJob().num)}</button>`:'<button class="abtn" data-a="bAdd">Aggiungi a un lavoro</button>'}<button class="abtn creq" data-a="fbReq">Chiedi al negozio</button></div>`}
 function bSum(k){return `<table class="brk sumt">${k.lines.filter(l=>l.a).map(l=>`<tr><td>${esc(l.c.n)} <span class="mute">${esc(l.a.cod)} · ${nf(l.q)} ${esc(l.um)}</span></td><td class="num">${eur(l.tot)}</td></tr>`).join('')}<tr><td>Manodopera ${nf(B.min,0)} min</td><td class="num">${eur(k.lav)}</td></tr><tr><td>Imponibile a pezzo</td><td class="num">${eur(k.netto)}</td></tr><tr><td>IVA ${k.iva}%</td><td class="num">${eur(k.lordo-k.netto)}</td></tr><tr class="t"><td>Totale${k.q>1?' · '+k.q+' pezzi':''}</td><td class="num">${eur(k.lordo*k.q)}</td></tr></table>`}
 function vBanco(){
  const k=calc();const cl=D.clienti.slice().sort((a,b)=>a.nome.localeCompare(b.nome));
@@ -970,6 +970,7 @@ function vBanco(){
  const extra=B.righe.filter(r=>!['cornice','pass','vetro','supporto'].includes((CATS[r.c]||{}).vis)).length;
  return `<div class="cfg">
  <div class="cfgH"><div><p class="eyebrow">Banco di calcolo</p><h1>Configura la cornice.</h1></div><button class="lnk" data-a="bReset">Ricomincia</button></div>
+ ${bEditBar()}
  ${tipoSeg()}
  ${empty()}
  <div class="cfgG"><div class="cfgL"><div id="bOut">${bOut(k)}</div><div class="cfgLa"${prontaFoto()?' hidden':''}><button class="lnk" data-a="img">${B.img?'Cambia la foto dell\'opera':'Metti la foto dell\'opera nell\'anteprima'}</button>${B.img?'<button class="lnk mute2" data-a="imgX">Togli foto</button>':''}</div></div>
@@ -1046,7 +1047,7 @@ function vJob(id){
  return `<div class="head"><div><p style="margin:0 0 6px"><a href="#lavori" style="color:var(--mute)">← Lavori</a></p><h1>Lavoro n. ${esc(c.num)} · ${esc(c.clienteNome||'Cliente al banco')}</h1></div><div class="tools"><button class="btn" data-a="doc" data-k="ricevuta">Ricevuta</button><button class="btn" data-a="doc" data-k="preventivo">Preventivo</button><button class="btn" data-a="doc" data-k="ddt">DDT</button>${c.fattura?`<button class="btn" data-a="doc" data-k="fattura">Fattura ${esc(c.fattura.num)}</button>`:`<button class="btn pri" data-a="fattura">Emetti fattura</button>`}</div></div>
  <div class="steps">${STATI.map(([s,l])=>`<button class="${c.stato===s?'on':''}" data-a="stato" data-v="${s}">${l}</button>`).join('')}</div>
  <div class="job"><div>
-  <div class="tbl"><table class="stack"><thead><tr><th>Descrizione</th><th class="num">Q.tà</th><th class="num">Prezzo</th><th class="num">IVA %</th><th class="num">Importo</th><th></th></tr></thead><tbody>${(c.righe||[]).map((r,i)=>`<tr class="ri"><td data-l="Descrizione"><input id="rd${i}" data-j="${i}" data-k="descr" value="${esc(r.descr)}" aria-label="Descrizione"></td><td data-l="Q.tà" style="width:80px"><input id="rq${i}" type="number" min="0" data-j="${i}" data-k="q" value="${esc(r.q)}" aria-label="Quantità"></td><td data-l="Prezzo" style="width:110px"><input id="rp${i}" type="number" step="0.01" data-j="${i}" data-k="prezzo" value="${esc(r.prezzo)}" aria-label="Prezzo"></td><td data-l="IVA %" style="width:74px"><input id="ri${i}" type="number" data-j="${i}" data-k="iva" value="${esc(r.iva)}" aria-label="IVA"></td><td data-l="Importo" class="num">${eur((+r.q||0)*(+r.prezzo||0))}</td><td><button class="x" data-a="rDel" data-i="${i}" aria-label="Togli riga">×</button></td></tr>`).join('')||'<tr><td colspan="6" class="empty">Nessuna riga. Calcola una cornice al banco oppure aggiungi una riga libera.</td></tr>'}</tbody></table></div>
+  <div class="tbl"><table class="stack"><thead><tr><th>Descrizione</th><th class="num">Q.tà</th><th class="num">Prezzo</th><th class="num">IVA %</th><th class="num">Importo</th><th></th></tr></thead><tbody>${(c.righe||[]).map((r,i)=>`<tr class="ri"><td data-l="Descrizione"><input id="rd${i}" data-j="${i}" data-k="descr" value="${esc(r.descr)}" aria-label="Descrizione"></td><td data-l="Q.tà" style="width:80px"><input id="rq${i}" type="number" min="0" data-j="${i}" data-k="q" value="${esc(r.q)}" aria-label="Quantità"></td><td data-l="Prezzo" style="width:110px"><input id="rp${i}" type="number" step="0.01" data-j="${i}" data-k="prezzo" value="${esc(r.prezzo)}" aria-label="Prezzo"></td><td data-l="IVA %" style="width:74px"><input id="ri${i}" type="number" data-j="${i}" data-k="iva" value="${esc(r.iva)}" aria-label="IVA"></td><td data-l="Importo" class="num">${eur((+r.q||0)*(+r.prezzo||0))}</td><td class="racts">${r.cfg||/ — /.test(r.descr||'')||/da tavolo pronta/.test(r.descr||'')?`<button class="btn sm redit" data-a="rEdit" data-i="${i}" title="Riapri questa cornice al banco con le stesse scelte">Modifica</button>`:''}<button class="x" data-a="rDel" data-i="${i}" aria-label="Togli riga">×</button></td></tr>`).join('')||'<tr><td colspan="6" class="empty">Nessuna riga. Calcola una cornice al banco oppure aggiungi una riga libera.</td></tr>'}</tbody></table></div>
   <div class="tools" style="margin-top:10px"><button class="btn sm" data-a="rAdd">+ Riga libera</button><button class="btn sm" data-a="toBanco">+ Cornice dal banco</button></div>
   <label class="f" style="margin-top:18px"><span>Note interne</span><textarea id="jNote" data-c="note">${esc(c.note)}</textarea></label>
  </div><div class="panel">
@@ -2266,7 +2267,36 @@ function addToJob(){
  <div class="foot" style="justify-content:flex-start"><button class="btn pri" data-a="addNew">Nuovo lavoro${B.cliente&&cli(B.cliente)?' per '+esc(cli(B.cliente).nome):''}</button></div>
  ${open.length?`<h3 style="margin:16px 0 8px">Oppure in un lavoro aperto</h3><div class="tbl"><table><tbody>${[...sug,...open.filter(c=>!sug.includes(c))].slice(0,12).map(c=>`<tr class="click" data-a="addTo" data-id="${esc(c.id)}"><td><b>n. ${esc(c.num)}</b></td><td>${esc(c.clienteNome||'Cliente al banco')}</td><td>${pill(c.stato)}</td></tr>`).join('')}</tbody></table></div>`:''}`);
 }
-function rowFromBanco(){const k=calc();return{descr:descr(B,k),soggetto:B.soggetto,q:k.q,prezzo:k.netto,iva:k.iva,materiali:k.lines.filter(l=>l.a).map(l=>({cod:l.a.cod,qta:l.q}))}}
+function rowFromBanco(){const k=calc();return{descr:descr(B,k),soggetto:B.soggetto,q:k.q,prezzo:k.netto,iva:k.iva,materiali:k.lines.filter(l=>l.a).map(l=>({cod:l.a.cod,qta:l.q})),cfg:bCfg()}}
+/* ---------- modifica di un lavoro: la riga torna al banco con la stessa configurazione ---------- */
+const BCFG=['tipo','tmode','pronta','base','altezza','orient','q','min','soggetto','titolo','pass','righe','tamb','listino'];
+function bCfg(){const o={};BCFG.forEach(k=>{if(B[k]!==undefined)o[k]=B[k]});return JSON.parse(JSON.stringify(o))}
+/* righe fatte prima di questa versione: la configurazione si ricava dalla descrizione */
+function cfgFromRow(r){const d=String(r.descr||''),o={q:+r.q||1,righe:[]};
+ const mt=d.match(/cornice da tavolo pronta (\S+)/);if(mt&&art(mt[1])){o.tipo='tavolo';o.tmode='pronta';o.pronta=mt[1];o.orient=/orizzontale/.test(d)?'o':'v';return o}
+ const mm=d.match(/(\d+(?:[.,]\d+)?)×(\d+(?:[.,]\d+)?) cm/);if(mm){o.base=+mm[1].replace(',','.');o.altezza=+mm[2].replace(',','.')}
+ o.tipo=/da tavolo/.test(d)?'tavolo':'parete';if(o.tipo==='tavolo')o.orient=/orizzontale/.test(d)?'o':'v';
+ const sg=(S.soggetti||[]).find(x=>d.startsWith(x+' '));if(sg)o.soggetto=sg;
+ const tail=d.split(' — ').slice(1).join(' — '),names=CATS.map((c,i)=>[c.n,i]).sort((a,b)=>b[0].length-a[0].length);
+ tail.split(', ').forEach(p=>{const f=names.find(([n])=>p.startsWith(n+' '));if(f){const cod=p.slice(f[0].length+1).trim();if(art(cod))o.righe.push({c:f[1],a:cod})}});
+ if(!o.righe.length)(r.materiali||[]).forEach(m=>{const a=art(m.cod);if(a){const c=CATS.findIndex(x=>x.vis==='cornice');o.righe.push({c:o.righe.length?CATS.findIndex(x=>x.n==='Vendita'):c,a:m.cod})}});
+ return o}
+function rowEdit(c,i){const r=(c.righe||[])[i];if(!r)return;const cfg=r.cfg||cfgFromRow(r);
+ if(!cfg.righe||!cfg.righe.length)if(!cfg.pronta)return toast('Questa riga è stata scritta a mano: non c\'è una cornice da riaprire al banco');
+ OPENP={cornice:false,pronta:false,pass:false,vetro:false,supporto:false};
+ B={...B,...JSON.parse(JSON.stringify(cfg)),cliente:c.cliente||'',img:null,edit:{j:c.id,i,num:c.num,d:r.descr||''},ts:Date.now()};
+ saveB();location.hash='banco';toast(r.cfg?'Modifica la cornice e premi «Aggiorna lavoro»':'Configurazione ricavata dalla descrizione: controllala, poi premi «Aggiorna lavoro»')}
+const bEditJob=()=>B.edit&&comm(B.edit.j);
+async function rowUpd(){const j=bEditJob();if(!j){B.edit=null;saveB();return render()}
+ const k=calc();if(!k.lines.some(l=>l.a))return toast('Scegli almeno un materiale');
+ const R=(j.righe||[]).slice();let i=R.findIndex(x=>(x.descr||'')===B.edit.d);if(i<0)i=B.edit.i<R.length?B.edit.i:-1;
+ const old=i>=0?R[i]:null,nr={...(old||{}),...rowFromBanco()};if(i>=0)R[i]=nr;else R.push(nr);
+ /* lavoro già in lavorazione: il magazzino si corregge con la differenza dei materiali */
+ if(j.scaricato){const dif={};(old&&old.materiali||[]).forEach(m=>dif[m.cod]=(dif[m.cod]||0)-m.qta*(+old.q||1));(nr.materiali||[]).forEach(m=>dif[m.cod]=(dif[m.cod]||0)+m.qta*(+nr.q||1));
+  for(const[cod,q]of Object.entries(dif)){if(Math.abs(q)<1e-9)continue;const a=art(cod);if(a)await save('articoli',{...a,giac:r2((+a.giac||0)-q)})}}
+ if(!await save('commesse',{...j,righe:R}))return;
+ const n=j.num;B.edit=null;saveB();location.hash='lavoro-'+j.id;toast('Lavoro n. '+n+' aggiornato'+(j.scaricato?' · magazzino corretto':''))}
+function bEditBar(){const j=bEditJob();if(!j)return '';return `<div class="bedit" role="status"><span>Stai modificando il <b>lavoro n. ${esc(j.num)}</b>${j.clienteNome?' · '+esc(j.clienteNome):''}. Cambia quello che serve e premi «Aggiorna lavoro».</span><button class="lnk" data-a="bEditX">Annulla modifica</button></div>`}
 
 document.addEventListener('click',async e=>{
  const t=e.target.closest('[data-a]');if(e.target.closest('.fabm')){$('#fabm').hidden=true}if(!t)return;const a=t.dataset.a,id=t.dataset.id;
@@ -2395,10 +2425,13 @@ document.addEventListener('click',async e=>{
  if(a==='bRow'){B.righe.push({c:2,a:CATDEF[2]});saveB();return render()}
  if(a==='bDel'){B.righe.splice(+t.dataset.i,1);saveB();return render()}
  if(a==='preset'){const P=[[0],[0,2,7],[0,2,12,7],[0,5,7],[0,22,4]][+t.dataset.i];const keep=(B.righe.find(r=>r.c===0)||{}).a||CATDEF[0];B.righe=P.map(c=>({c,a:c===0?keep:(art(CATDEF[c])?CATDEF[c]:'')}));saveB();return render()}
- if(a==='bReset'){OPENP={cornice:true,pronta:true,pass:true,vetro:true,supporto:true};B={...B,titolo:'',base:50,altezza:70,q:1,pass:B.tipo==='tavolo'?PASS_T:+S.pass||5,min:+S.minuti||20,righe:[{c:0,a:CATDEF[0]},{c:2,a:CATDEF[2]},{c:7,a:CATDEF[7]}],img:null};if(isT()){setFmtT(13,18);const s=supList()[0];if(s)B.righe.push({c:SUPCAT,a:s.cod})}saveB();return render()}
+ if(a==='bReset'){B.edit=null;OPENP={cornice:true,pronta:true,pass:true,vetro:true,supporto:true};B={...B,titolo:'',base:50,altezza:70,q:1,pass:B.tipo==='tavolo'?PASS_T:+S.pass||5,min:+S.minuti||20,righe:[{c:0,a:CATDEF[0]},{c:2,a:CATDEF[2]},{c:7,a:CATDEF[7]}],img:null};if(isT()){setFmtT(13,18);const s=supList()[0];if(s)B.righe.push({c:SUPCAT,a:s.cod})}saveB();return render()}
  if(a==='img')return $('#fileImg').click();
  if(a==='imgX'){B.img=null;saveB();return render()}
  if(a==='bAdd')return addToJob();
+ if(a==='bUpd')return rowUpd();
+ if(a==='bEditX'){const j=bEditJob();B.edit=null;saveB();if(j){location.hash='lavoro-'+j.id;return toast('Modifica annullata: il lavoro resta com\'era')}return render()}
+ if(a==='rEdit'){const c=job();if(c)return rowEdit(c,+t.dataset.i);return}
  if(a==='addNew'){const j=newJob(B.cliente);j.righe=[rowFromBanco()];await save('commesse',j);close();location.hash='lavoro-'+j.id;return toast('Lavoro n. '+j.num+' creato')}
  if(a==='addTo'){const j=comm(id);await save('commesse',{...j,righe:[...(j.righe||[]),rowFromBanco()]});close();location.hash='lavoro-'+j.id;return toast('Aggiunto al lavoro n. '+j.num)}
  if(a==='fStato'){filt.stato=t.dataset.v;return render()}
@@ -2720,6 +2753,8 @@ a{color:var(--blue)}
 .nav em{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--blue);color:#fff;font-size:11px;font-weight:600;line-height:1;vertical-align:middle;position:relative;top:-1px;margin-left:6px;font-variant-numeric:tabular-nums}
 .gbtn{border:0;background:none;color:var(--blue);font-size:12.5px;margin:0;padding:0 10px;min-height:52px;flex:none}
 .gbtn:hover{background:none;text-decoration:underline}
+.bedit{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:0 0 18px;padding:12px 16px;border-radius:14px;background:light-dark(rgba(0,113,227,.08),rgba(41,151,255,.14));border:1px solid light-dark(rgba(0,113,227,.25),rgba(41,151,255,.35));font-size:14px}
+.racts{white-space:nowrap;text-align:right}.racts .redit{margin-right:6px}
 /* ===== vista cliente: prezzi al pubblico, niente gestione ===== */
 html:not(.cli) .creq{display:none!important}
 html.cli [data-a=bAdd],html.cli .st:has(#bCli),html.cli .st.more,html.cli .hquick,html.cli .fab,html.cli [data-a=newOpera],html.cli .heart,html.cli .xg,html.cli .xh,html.cli .presets,html.cli [data-a=bRow],html.cli .mrow .x,html.cli .foot2 .fmute,html.cli .store,html.cli .low{display:none!important}
