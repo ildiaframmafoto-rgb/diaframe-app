@@ -751,7 +751,7 @@ function salaChips(sel,act,id){return `<div class="opsale" role="group" aria-lab
 function operaEdit(id){const a=id?D.articoli.find(x=>x.id===id):null;const d=a?opDims(a):{w:'',h:''};
  OP=a?{id:a.id,cod:a.cod,des:a.des||'',autore:a.autore||'',tecnica:a.tecnica||'',anno:a.anno||'',w:d.w||'',h:d.h||'',pr2:a.pr2||'',disp:+a.giac>0,foto:a.foto||'',cornice:a.operaCornice||'oro',sala:salaOf(a),cliente:a.operaCliente||'',note:a.note||''}:{des:'',autore:'',tecnica:'',anno:'',w:'',h:'',pr2:'',disp:true,foto:'',cornice:'oro',sala:'moderna',cliente:'',note:''};
  OP.crop={z:1,cx:.5,cy:.5};OP._img=null;OP.cropping=false;OP.auto=false;OP.free=true;
- if(OP.foto){const im=new Image();im.onload=()=>{if(OP&&im.width&&!OP._img){OP._img=im;OP.ar=im.width/im.height;opFotoUI()}};if(!isData(OP.foto))im.crossOrigin='anonymous';im.src=OP.foto}
+ if(OP.foto){const im=new Image();im.onload=()=>{if(OP&&im.width&&!OP._img){OP._img=im;OP.ar=im.width/im.height;opFotoUI()}};if(!isData(OP.foto)){im.crossOrigin='anonymous';im.onerror=()=>{if(im.crossOrigin){im.onerror=null;im.removeAttribute('crossorigin');im.src=OP.foto+''}}}im.src=OP.foto}
  const C=[['oro','Oro'],['nero','Nero'],['legno','Legno'],['bianco','Bianca'],['argento','Argento'],['none','Senza']];
  const cl=D.clienti.slice().sort((p,q)=>(p.nome||'').localeCompare(q.nome||''));
  modal(`<div class="opm"><div class="opv" id="opv">${museo(OP)}</div><form id="opf" class="opform" autocomplete="off">
@@ -811,7 +811,8 @@ async function opFile(f){if(!f||!OP)return;const heic=/hei[cf]/i.test((f.type||'
 function opRatio(){if(OP.free&&OP._img)return OP._img.width/OP._img.height;const w=opNum(OP.w),h=opNum(OP.h);return w>0&&h>0?w/h:(OP._img?OP._img.width/OP._img.height:1)}
 function opRect(){const im=OP._img,iw=im.width,ih=im.height,r=opRatio(),C=OP.crop;C.z=Math.max(1,Math.min(6,C.z||1));let cw,ch;if(iw/ih>r){ch=ih;cw=ih*r}else{cw=iw;ch=iw/r}cw/=C.z;ch/=C.z;
  let sx=Math.max(0,Math.min(iw-cw,C.cx*iw-cw/2)),sy=Math.max(0,Math.min(ih-ch,C.cy*ih-ch/2));C.cx=(sx+cw/2)/iw;C.cy=(sy+ch/2)/ih;return{sx,sy,cw,ch,iw,ih}}
-function opBake(){if(!OP||!OP._img)return;const R=opRect();let M=1400,q=.86,data='';
+function opBake(){try{return opBake0()}catch(e){toast('Per ritagliare questa foto caricala di nuovo dal dispositivo');return}}
+function opBake0(){if(!OP||!OP._img)return;const R=opRect();let M=1400,q=.86,data='';
  for(let k=0;k<12;k++){const sc=Math.min(1,M/Math.max(R.cw,R.ch)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(R.cw*sc));c.height=Math.max(1,Math.round(R.ch*sc));const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.imageSmoothingQuality='high';g.drawImage(OP._img,R.sx,R.sy,R.cw,R.ch,0,0,c.width,c.height);data=c.toDataURL('image/jpeg',q);if(data.length<450000)break;if(q>.62)q-=.08;else M=Math.round(M*.82)}
  OP.foto=data;OP.ar=R.cw/R.ch}
 function opCropOpen(){if(!OP||!OP._img)return;opRead();OP.free=false;OP.cropping=true;const v=$('#opv');if(!v)return;v.classList.add('crop');

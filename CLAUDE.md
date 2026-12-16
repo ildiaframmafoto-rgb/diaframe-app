@@ -51,6 +51,9 @@ Il titolare è Antonio, che scrive in italiano: rispondi sempre in italiano, in 
 
 - **Versione dei dati (`ts`)**: in `clienti`, `fornitori`, `articoli`, `commesse`, `ordini`, `carichi` Firebase accetta una modifica solo se `ts` è più alto di quello salvato (`firestore.rules`). L'app lo fa da sola con `setGuard` in `save()`; chi modifica i dati da fuori (console, REST) deve aumentare `ts`. Niente cache persistente di Firestore e niente conversioni automatiche all'avvio: un dispositivo con dati vecchi non deve mai riscriverli. Il recupero point-in-time (7 giorni) è attivo.
 
+- **Foto**: le foto degli articoli sono file WebP su Storage (`aste/<id>/…`), con miniatura in `fotoT`; nell'articolo resta solo il collegamento. `save()` carica da solo ogni foto nuova (`fotoUp`); «Accessi» → «Alleggerisci l'archivio» sposta quelle rimaste come testo. Non rimettere foto in data URL nei documenti.
+- **Fluidità**: elenchi a blocchi (`LIM`, `BLIM`), ricerca con attesa (`FT`), tendina clienti riempita all'apertura (`cliFill`), ridisegni di Firebase raggruppati (`fbRender`). Registro dei tempi di apertura in «Accessi».
+
 - Per il ruolo `catalogo` **non devono mai comparire prezzi, costi, giacenze, fornitori, clienti o lavori**: né a schermo (CSS `html.guest`) né nei dati (`catProj` in `fb.js`).
 - Non committare mai dati in chiaro, password, la chiave Android (`*.jks`) o chiavi GitHub.
 - I secret Android sono nelle impostazioni del repository: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`.
