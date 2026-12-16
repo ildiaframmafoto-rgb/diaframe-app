@@ -673,8 +673,12 @@ const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}
 const CATS=[
  {n:'Cornice',k:'asta',vis:'cornice'},{n:'Cornice ottagonale',k:'asta',x:1.1,vis:'cornice'},{n:'Vetro',k:'area',vis:'vetro'},{n:'Due vetri',k:'area',x:2,vis:'vetro'},{n:'Crilex',k:'area',vis:'vetro'},{n:'Specchio',k:'area',vis:'specchio'},{n:'Bisello',k:'perimEst'},{n:'Schienale',k:'area'},{n:'Pannello retro',k:'area'},{n:'Carta retro',k:'area'},{n:'Applicazione quadro',k:'pz'},{n:'Passepartout cartoncino',k:'area',vis:'pass'},{n:'Passepartout smussato',k:'area',vis:'pass'},{n:'Filetto passepartout',k:'perim',vis:'filetto'},{n:'Passepartout laccato',k:'asta',vis:'pass'},{n:'Passepartout grezzo',k:'asta',vis:'pass'},{n:'Rivestimento passepartout',k:'area',vis:'pass'},{n:'Slip',k:'perim',vis:'slip'},{n:'Cornice interna pass.',k:'perim',vis:'slip'},{n:'Distanziatore',k:'perim'},{n:'Rivestimento fondo',k:'area'},{n:'Intelaiatura',k:'asta'},{n:'Incollaggio stampa',k:'area'},{n:'Tensione',k:'pz'},{n:'Fregi angoli',k:'pz',x:4},{n:'Passepartout pronto',k:'pz',vis:'pass'},{n:'Cornice pronta',k:'pz',vis:'cornice'},{n:'Chop service',k:'asta'},{n:'Cornice a giorno',k:'pz',vis:'vetro'},{n:'Vendita',k:'pz'},{n:'Supporto da tavolo',k:'pz',vis:'supporto'}];
 const SUPCAT=30;
-const CATDEF=['881GOLD','881GOLD','V','V','PG70100','S','','Dos2430','43138G','436','','13P','9011','PenGOLD','PLO55','PS55','113','SLIPGOLD','312GOLD','','113','50G','H125','','DB100','PassTo3040','CF3040','881GOLD','G50X70','P531M',''];
-const catDef=c=>(S.catDef&&S.catDef[c]!=null&&S.catDef[c]!==''?S.catDef[c]:CATDEF[c]);
+const CATDEF=['881GOLD','881GOLD','V02','V02','PG70100','S','','Dos2430','43138G','436','','13P','9011','PenGOLD','PLO55','PS55','113','SLIPGOLD','312GOLD','','113','50G','H125','','DB100','PassTo3040','CF3040','881GOLD','G50X70','P531M',''];
+/* vetri del banco: solo lastre (a mq), non le cornici pronte «con vetro» */
+const isGlass=a=>!!a&&(a.sez==='vetro'||(sezOf(a)==='vetro'&&!['pz','mt'].includes(a.um||'')));
+/* materiale proposto: Settaggi, poi quello di fabbrica; se il codice di fabbrica non è in archivio si cerca l'articolo giusto */
+const DEFFIND={2:a=>isGlass(a)&&(/^v02$/i.test(a.cod)||/float\s*2\s*mm.*chiar/i.test(a.des+' '+a.cod)),3:a=>isGlass(a)&&(/^v02$/i.test(a.cod)||/float\s*2\s*mm.*chiar/i.test(a.des+' '+a.cod))};
+const catDef=c=>{if(S.catDef&&S.catDef[c]!=null&&S.catDef[c]!=='')return S.catDef[c];const f=CATDEF[c];if(f&&art(f))return f;const g=DEFFIND[c]&&D.articoli.find(DEFFIND[c]);return g?g.cod:f};
 const bStart=()=>(Array.isArray(S.bStart)&&S.bStart.length?S.bStart:[{c:0,a:catDef(0)},{c:2,a:catDef(2)},{c:7,a:catDef(7)}]).filter(r=>CATS[r.c]).map(r=>({c:+r.c,a:r.a||''}));
 const capF=t=>t?t.charAt(0).toUpperCase()+t.slice(1):'';
 const STATI=[['preventivo','Preventivo'],['lavorazione','In lavorazione'],['pronto','Pronto da ritirare'],['consegnato','Consegnato'],['annullato','Annullato']];
@@ -989,9 +993,10 @@ function vBanco(){
  const k=calc();const cl=D.clienti.slice().sort((a,b)=>a.nome.localeCompare(b.nome));
  const arts=D.articoli.slice().sort((a,b)=>a.cod.localeCompare(b.cod));
  const pass=D.articoli.filter(a=>/cartonc.*pass|smuss|pass tela|passepartout/i.test(a.des)&&!isMould(a));
- const glass=D.articoli.filter(a=>/vetro|crilex|plexi/i.test(a.des));
+ const glass=D.articoli.filter(isGlass);
  const tn=[...new Set(D.articoli.filter(isMould).map(a=>a.tinta||''))].sort();
- const cp=curM('pass'),cv=curM('vetro');
+ {const iv=rowOf('vetro');if(iv>=0&&B.righe[iv].a&&!art(B.righe[iv].a)){const d=catDef(B.righe[iv].c);if(d&&art(d)){B.righe[iv].a=d;saveB()}}}
+  const cp=curM('pass'),cv=curM('vetro');
  const isF=(w,h)=>(+B.base===w&&+B.altezza===h);
  const extra=B.righe.filter(r=>!['cornice','pass','vetro','supporto'].includes((CATS[r.c]||{}).vis)).length;
  return `<div class="cfg">
@@ -1402,7 +1407,7 @@ function vProva(){if(isT())return vProvaT();
  const k=calc(),f=frameParts(B,k,'x');
  const corn=D.articoli.filter(a=>a.um==='mt'&&+a.larg>=8&&!/per pass|listello|telaio|distanz/i.test(a.des));
  const pass=D.articoli.filter(a=>/cartonc.*pass|smusso|pass tela/i.test(a.des));
- const glass=D.articoli.filter(a=>/vetro|crilex/i.test(a.des));
+ const glass=D.articoli.filter(isGlass);
  const cur=v=>{const i=rowOf(v);return i>=0?B.righe[i].a:''};
  const card=(v,a,on)=>`<button class="mat-c ${on?'on':''}" data-a="arMat" data-v="${v}" data-cod="${esc(a?a.cod:'')}" aria-pressed="${on}">${a&&a.foto?`<img class="mthumb${v==='pronta'?' tp':''}" src="${fTh(a)}" alt="" loading="lazy" decoding="async">`:a?(v==='vetro'?`<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" fill="#cfe3ea"/><polygon points="0,26 26,0 34,0 0,34" fill="#fff" opacity="${/antiriflesso/i.test(a.des)?.2:.7}"/></svg>`:v==='pass'?`<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" fill="${passCol(a)}"/><rect x="11" y="10" width="18" height="20" fill="#efece6" stroke="#fff" stroke-width="1.2"/></svg>`:sw(a.tinta,v==='cornice'?a.larg:40)):'<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" fill="none" stroke="currentColor" stroke-opacity=".3"/><path d="M8 32 32 8" stroke="currentColor" stroke-width="2"/></svg>'}<span><b>${a?esc(a.cod):'Nessuno'}</b>${a?'<small>'+esc(a.des)+'<span class="pz"> · '+eur(unitShow(a,+B.listino))+'/'+esc(a.um)+'</span>'+'</small>':''}</span>${v==='cornice'&&hasProf(a)?`<span class="mprof">${profilo(a,1)}</span>`:''}</button>`;
  return `<div class="head"><div><h1>Prova a parete</h1><p>Fotografa la parete, indica una misura che conosci e la cornice compare nelle sue dimensioni reali. Cambia i materiali e la vedi cambiare subito.</p></div><div class="tools"><a class="btn" href="#banco">Apri nel banco</a></div></div>
@@ -1873,7 +1878,7 @@ const arKey=()=>isT()?'f28art':'f28ar';
 function arLoad(){AR=ls.get(arKey(),null)||{photo:null,w:0,h:0,a:null,b:null,ref:29.7,refSel:'a4l',pos:null,step:'misura'}}
 function vProvaT(){const k=calc(),f=framePartsT(B,k,'x');const pr=isPronta(),env=B.tamb||'scrivania',foto=env==='foto'&&AR.photo;
  const cur=v=>{const i=rowOf(v);return i>=0?B.righe[i].a:''};
- const corn=D.articoli.filter(isMould),pass=D.articoli.filter(a=>/cartonc.*pass|smusso|pass tela/i.test(a.des)),glass=D.articoli.filter(a=>/vetro|crilex/i.test(a.des));
+ const corn=D.articoli.filter(isMould),pass=D.articoli.filter(a=>/cartonc.*pass|smusso|pass tela/i.test(a.des)),glass=D.articoli.filter(isGlass);
  const card=(v,a,on,act)=>`<button class="mat-c ${on?'on':''}" data-a="${act||'arMat'}" data-v="${v}" data-cod="${esc(a?a.cod:'')}" aria-pressed="${on}">${a&&a.foto?`<img class="mthumb${v==='pronta'?' tp':''}" src="${fTh(a)}" alt="" loading="lazy" decoding="async">`:a?(v==='vetro'?`<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" fill="#cfe3ea"/><polygon points="0,26 26,0 34,0 0,34" fill="#fff" opacity=".7"/></svg>`:v==='pass'?`<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" fill="${passCol(a)}"/><rect x="11" y="10" width="18" height="20" fill="#efece6" stroke="#fff" stroke-width="1.2"/></svg>`:sw(a.tinta,v==='cornice'?a.larg:40)):'<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" fill="none" stroke="currentColor" stroke-opacity=".3"/><path d="M8 32 32 8" stroke="currentColor" stroke-width="2"/></svg>'}<span><b>${a?esc(a.cod):'Nessuno'}</b>${a?'<small>'+esc(a.des)+(v==='pronta'?' · '+esc(fmtDims(a).join('×'))+' cm':'')+'<span class="pz"> · '+eur(unitShow(a,+B.listino))+(v==='pronta'?'':'/'+esc(a.um))+'</span></small>':''}</span></button>`;
  const R=readyList();
  const PF=prontaFoto();
