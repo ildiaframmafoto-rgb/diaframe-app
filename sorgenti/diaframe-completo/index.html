@@ -460,6 +460,50 @@ function frameParts(b,k,id,ov){
  if(glass||mir){const ar2=glass&&/antiriflesso|museo|museum/i.test(glass.des);s+=`<rect x="${w}" y="${w}" width="${ow}" height="${oh}" fill="url(#gl${id})" opacity="${ar2?.25:1}"/><polygon points="${w},${w+oh*.5} ${w+ow*.38},${w} ${w+ow*.5},${w} ${w},${w+oh*.66}" fill="#fff" opacity="${ar2?.025:.09}"/><polygon points="${w+ow*.56},${w} ${w+ow*.6},${w} ${w},${w+oh*.72} ${w},${w+oh*.68}" fill="#fff" opacity="${ar2?.02:.07}"/>`}
  return{W,H,body:s};
 }
+/* ---------- confezione regalo realistica: carta vera (32 × 20 cm) e busta vera, alla misura della cornice ---------- */
+let GIFTANIM=null,GIFTVIEW=true;
+const giftOn=b=>!!(b.regalo&&(b.regalo.inc||b.regalo.bus));
+function giftSVG(b,k){
+ const g=b.regalo||{},inc=!!g.inc,bus=!!g.bus,PRf=b.tipo==='tavolo'&&b.tmode==='pronta';
+ let FW,FH,fbody;
+ let MW=2;
+ if(PRf){const a=art(b.pronta),d=a?fmtDims(a).map(Number):[13,18],o=b.orient==='o';FW=(o?Math.max(...d):Math.min(...d))+4;FH=(o?Math.min(...d):Math.max(...d))+4;fbody=a&&a.foto?`<image href="${esc(a.foto)}" width="${FW}" height="${FH}" preserveAspectRatio="xMidYMid meet"/>`:`<rect width="${FW}" height="${FH}" fill="#222"/>`}
+ else{const f=frameParts(b,k,'gf');FW=f.W;FH=f.H;fbody=f.body;const cr=b.righe.find(r=>CATS[r.c]&&CATS[r.c].vis==='cornice'&&art(r.a));MW=cr?Math.max((+art(cr.a).larg||30)/10,1.2):.6}
+ const el=GIFTANIM&&!RM()?(Date.now()-GIFTANIM.t)/1000:9,an=el<2.2?GIFTANIM.v:'',o_=v=>v+'s';
+ /* l'animazione parte da quando il pacco compare, anche se il banco si ridisegna */
+ if(an)queueMicrotask(()=>{const v=document.querySelector('.gstage svg');try{v&&v.setCurrentTime((Date.now()-GIFTANIM.t)/1000)}catch(x){}});
+ const s=0.45,PW=FW+2*s,PH=FH+2*s,T=Math.min(4.5,Math.max(1.6,Math.min(PW,PH)*.06)),dx=T*.62,dy=-T*.42;
+ const bW=Math.max(PW*1.12,24),bH=bW*1.456,bx=(PW-bW)/2+dx*.3,by=Math.min(PH*.36,PH-4);
+ const x0=Math.min(0,bus?bx:0)-3,x1=Math.max(PW+dx,bus?bx+bW:0)+3,y0=Math.min(dy,bus?by:0)-3,y1=Math.max(PH,bus?by+bH:0)+2.5;
+ const P=`<pattern id="gpP" patternUnits="userSpaceOnUse" width="32.04" height="20.02" patternTransform="rotate(-0.5)"><image href="${IMGBASE}carta.webp" width="32.04" height="20.02" preserveAspectRatio="none"/></pattern><pattern id="gpC" patternUnits="userSpaceOnUse" width="46" height="46"><image href="${IMGBASE}pieghe.webp" width="46" height="46"/></pattern>`;
+ const front=`<rect x="0" y="0" width="${PW}" height="${PH}" rx=".22"/>`;
+ const rightF=`${PW},0 ${PW+dx},${dy} ${PW+dx},${PH+dy} ${PW},${PH}`,topF=`0,0 ${dx},${dy} ${PW+dx},${dy} ${PW},0`;
+ const ew=Math.min(1.4,Math.min(PW,PH)*.08);
+ const pkg=`<g filter="url(#gpS)">
+  <polygon points="${topF}" fill="url(#gpP)"/><polygon points="${topF}" fill="#fff" opacity=".2"/><polygon points="${topF}" fill="url(#gpC)" opacity=".45" style="mix-blend-mode:overlay"/>
+  <polygon points="${rightF}" fill="url(#gpP)"/><polygon points="${rightF}" fill="#000" opacity=".34"/><polygon points="${rightF}" fill="url(#gpC)" opacity=".5" style="mix-blend-mode:overlay"/>
+  <polygon points="${PW},0 ${PW+dx},${dy} ${PW+dx*.5},${dy*.5+T*.9}" fill="#fff" opacity=".13"/><polygon points="${PW},${PH} ${PW+dx},${PH+dy} ${PW+dx*.5},${PH+dy*.5-T*.9}" fill="#000" opacity=".16"/>
+  <line x1="${PW+dx*.5}" y1="${dy*.5+T*.9}" x2="${PW+dx*.5}" y2="${PH+dy*.5-T*.9}" stroke="#000" stroke-opacity=".28" stroke-width=".07"/><line x1="${PW+dx*.5+.06}" y1="${dy*.5+T*.9}" x2="${PW+dx*.5+.06}" y2="${PH+dy*.5-T*.9}" stroke="#fff" stroke-opacity=".22" stroke-width=".05"/>
+  <polygon points="${PW-.15},${PH*.5-2.4} ${PW+dx+.15},${PH*.5-2.4+dy} ${PW+dx+.15},${PH*.5+2.4+dy} ${PW-.15},${PH*.5+2.4}" fill="#f4f7fa" opacity=".38" stroke="#fff" stroke-opacity=".5" stroke-width=".04"/>
+  <g>${front.replace('/>',' fill="url(#gpP)"/>')}${front.replace('/>',' fill="url(#gpC)" opacity=".42" style="mix-blend-mode:overlay"/>')}${front.replace('/>',' fill="url(#gpL)"/>')}
+  <rect x="0" y="0" width="${PW}" height="${ew}" fill="url(#gpT)"/><rect x="0" y="0" width="${ew}" height="${PH}" fill="url(#gpLe)"/><rect x="${PW-ew}" y="0" width="${ew}" height="${PH}" fill="url(#gpR)"/><rect x="0" y="${PH-ew}" width="${PW}" height="${ew}" fill="url(#gpB)"/>
+  ${(()=>{const x=s+MW,y=s+MW,w=PW-2*x,h=PH-2*y;if(w<2||h<2)return '';return `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#000" opacity=".045"/><g filter="url(#gpBl)"><path d="M${x} ${y+h}V${y}H${x+w}" fill="none" stroke="#000" stroke-opacity=".3" stroke-width=".28"/><path d="M${x+w} ${y}V${y+h}H${x}" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width=".22"/><path d="M${s*.5} ${PH-s*.5}V${s*.5}H${PW-s*.5}" fill="none" stroke="#fff" stroke-opacity=".18" stroke-width=".5"/></g>`})()}
+  ${front.replace('/>',' fill="url(#gpSp)"/>')}
+  <path d="M.18 .06H${PW-.12}" stroke="#fff" stroke-opacity=".55" stroke-width=".08"/><path d="M.06 .2V${PH-.2}" stroke="#fff" stroke-opacity=".22" stroke-width=".06"/></g></g>`;
+ const grads=`<linearGradient id="gpL" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".13"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".16"/></linearGradient>
+  <linearGradient id="gpSp" x1="0" y1="0" x2="1" y2=".6"><stop offset=".28" stop-color="#fff" stop-opacity="0"/><stop offset=".4" stop-color="#fff" stop-opacity=".1"/><stop offset=".52" stop-color="#fff" stop-opacity="0"/></linearGradient>
+  <linearGradient id="gpT" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".2"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+  <linearGradient id="gpLe" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".1"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+  <linearGradient id="gpR" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".22"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient>
+  <linearGradient id="gpB" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".26"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient>
+  <filter id="gpS" x="-20%" y="-20%" width="150%" height="150%"><feDropShadow dx=".35" dy=".9" stdDeviation=".9" flood-color="#000" flood-opacity=".32"/></filter>
+  <filter id="gpBl" x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation=".22"/></filter>
+  <filter id="gpBS" x="-20%" y="-10%" width="140%" height="130%"><feDropShadow dx=".2" dy=".6" stdDeviation=".8" flood-color="#000" flood-opacity=".25"/></filter>
+  <clipPath id="gpW"><rect x="-1" y="${dy-1}" width="${an==='inc'?0:PW+dx+2}" height="${PH-dy+2}">${an==='inc'?`<animate attributeName="width" from="0" to="${PW+dx+2}" dur="1.25s" begin="${o_(.15)}" fill="freeze" calcMode="spline" keyTimes="0;1" keySplines=".6 0 .25 1"/>`:''}</rect></clipPath>`;
+ const sweep=an==='inc'?`<rect y="${dy}" width=".5" height="${PH-dy}" fill="#fff" opacity="0"><animate attributeName="x" from="-1" to="${PW+dx}" dur="1.25s" begin="${o_(.15)}" fill="freeze" calcMode="spline" keyTimes="0;1" keySplines=".6 0 .25 1"/><animate attributeName="opacity" values="0;.5;.5;0" keyTimes="0;.1;.85;1" dur="1.25s" begin="${o_(.15)}" fill="freeze"/></rect>`:'';
+ const inner=inc?`<g transform="translate(${s} ${s})">${an==='inc'?fbody:''}</g><g clip-path="url(#gpW)">${pkg}</g>${sweep}`:`<g transform="translate(${s} ${s})" filter="url(#gpS)">${fbody}</g>`;
+ const bag=bus?`<g filter="url(#gpBS)"><g transform="translate(${bx} ${by})"><g${an?` transform="translate(0 ${bH+8})"`:''}>${an?`<animateTransform attributeName="transform" type="translate" from="0 ${bH+8}" to="0 0" dur=".75s" begin="${o_(an==='inc'?1.35:.1)}" fill="freeze" calcMode="spline" keyTimes="0;1" keySplines=".2 .8 .2 1"/>`:''}<image href="${IMGBASE}busta.webp" width="${bW}" height="${bH}" preserveAspectRatio="none"/></g></g></g>`:'';
+ return `<svg viewBox="${x0} ${y0} ${x1-x0} ${y1-y0}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Anteprima della confezione regalo"><defs>${P}${grads}</defs>${inner}${bag}</svg>`}
 function frameSVG(b,k,ov,id){const f=frameParts(b,k,id||'p',ov),m=Math.max(f.W,f.H)*0.14;return `<svg viewBox="${-m} ${-m} ${f.W+2*m} ${f.H+2*m}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Anteprima cornice">${f.body}</svg>`}
 
 /* ---------- viste ---------- */
@@ -668,8 +712,9 @@ function vBanco(){
  </div>`;
 }
 function mq(l){if(!l||!l.a)return '&nbsp;';return `${nf(l.q)} ${esc(l.um)} × ${eur(l.pu)} = <b>${eur(l.tot)}</b>${+l.a.giac<l.q*(+B.q||1)?' · <span class="low">giacenza '+nf(l.a.giac)+'</span>':''}`}
-function bOut(k){
- return `<div class="stage${prontaFoto()?' pstage':isT()?' tstage':''}">${prontaFoto()?fotoProdotto(art(B.pronta)):isT()?tableScene(framePartsT(B,k,'t'),'',1):frameSVG(B,k)}</div>
+function bOut(k){const gv=giftOn(B);
+ if(gv&&GIFTVIEW)return `<div class="stage gstage">${giftSVG(B,k)}<button class="gview" data-a="giftView">Vedi la cornice</button></div><div class="meas"><span>Confezione regalo · <b>${[B.regalo.inc&&'incarto',B.regalo.bus&&'busta'].filter(Boolean).join(' e ')}</b></span><span>Lato lungo con la cornice <b>${nf(k.reg&&k.reg.L||0,0)} cm</b></span></div>`;
+ return `<div class="stage${prontaFoto()?' pstage':isT()?' tstage':''}">${prontaFoto()?fotoProdotto(art(B.pronta)):isT()?tableScene(framePartsT(B,k,'t'),'',1):frameSVG(B,k)}${gv?'<button class="gview" data-a="giftView">Vedi il regalo</button>':''}</div>
  <div class="meas"><span>Luce <b>${nf(B.base,1)} × ${nf(B.altezza,1)} cm</b></span>${k.Bo!==+B.base?`<span>Con passepartout <b>${nf(k.Bo,1)} × ${nf(k.Ho,1)} cm</b></span>`:''}</div>`}
 function updBanco(){saveB();const k=calc();const o=$('#bOut');if(o)o.innerHTML=bOut(k);const la=$('.cfgLa');if(la)la.hidden=prontaFoto();const s=$('#bSum');if(s)s.innerHTML=bSum(k);const r=$('#bBar');if(r)r.innerHTML=bBar(k);k.lines.forEach((l,i)=>{const e=$('#mq'+i);if(e)e.innerHTML=mq(l)})}
 
@@ -2091,7 +2136,8 @@ document.addEventListener('click',async e=>{
  if(a==='bReset'){B.edit=null;OPENP={cornice:true,pronta:true,pass:true,vetro:true,supporto:true};B={...B,titolo:'',base:50,altezza:70,q:1,pass:B.tipo==='tavolo'?PASS_T:+S.pass||5,min:+S.minuti||20,righe:bStart(),regalo:null,img:null};if(isT()){setFmtT(13,18);const s=supList()[0];if(s)B.righe.push({c:SUPCAT,a:s.cod})}saveB();return render()}
  if(a==='img')return $('#fileImg').click();
  if(a==='imgX'){B.img=null;saveB();return render()}
- if(a==='regT'){const v=t.dataset.v;B.regalo={...(B.regalo||{}),[v]:!(B.regalo||{})[v]};saveB();return render()}
+ if(a==='regT'){const v=t.dataset.v;B.regalo={...(B.regalo||{}),[v]:!(B.regalo||{})[v]};if(B.regalo[v]){GIFTANIM={v,t:Date.now()};GIFTVIEW=true}saveB();render();const st=$('.stage');if(st&&B.regalo[v]&&st.getBoundingClientRect().bottom<80)st.scrollIntoView({behavior:RM()?'auto':'smooth',block:'center'});return}
+ if(a==='giftView'){GIFTVIEW=!GIFTVIEW;const o=$('#bOut');if(o)o.innerHTML=bOut(calc());return}
  if(a==='rReg')return regJobOpen();
  if(a==='rRegOk')return regJobAdd();
  if(a==='sbAdd'){S.bStart=[...bStart(),{c:2,a:''}];await saveS();return render()}
@@ -2425,6 +2471,9 @@ a{color:var(--blue)}
 .nav em{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--blue);color:#fff;font-size:11px;font-weight:600;line-height:1;vertical-align:middle;position:relative;top:-1px;margin-left:6px;font-variant-numeric:tabular-nums}
 .gbtn{border:0;background:none;color:var(--blue);font-size:12.5px;margin:0;padding:0 10px;min-height:52px;flex:none}
 .gbtn:hover{background:none;text-decoration:underline}
+.gstage{background:radial-gradient(120% 90% at 50% 30%,light-dark(#f6f5f3,#303030),light-dark(#e4e2de,#1e1e1e))}
+.gview{position:absolute;right:12px;top:12px;z-index:2;border:0;border-radius:20px;padding:7px 14px;font:inherit;font-size:13px;font-weight:600;background:light-dark(rgba(255,255,255,.85),rgba(30,30,30,.8));color:var(--ink);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 2px 10px rgba(0,0,0,.12);cursor:pointer}
+.gview:hover{background:light-dark(#fff,#333)}
 .seth{font-size:28px;margin:34px 0 4px;letter-spacing:-.01em}
 .sbl{display:flex;flex-direction:column;gap:8px}.sbr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr) auto;gap:8px;align-items:center}
 .sbd{margin-top:16px}.sbd summary{cursor:pointer;color:var(--blue);font-size:14px;margin-bottom:10px}
