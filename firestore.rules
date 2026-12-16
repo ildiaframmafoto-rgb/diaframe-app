@@ -9,6 +9,8 @@ service cloud.firestore {
     function admin() { return haRuolo() && scheda().ruolo == 'admin'; }
     function completo() { return haRuolo() && scheda().ruolo in ['admin', 'completo']; }
     function catalogo() { return haRuolo() && scheda().ruolo in ['admin', 'completo', 'catalogo']; }
+    function cliente() { return haRuolo() && scheda().ruolo == 'cliente'; }
+    function vetrina() { return haRuolo() && scheda().ruolo in ['admin', 'completo', 'cliente']; }
     function nessunAdmin() { return !exists(/databases/$(database)/documents/sistema/admin); }
 
     // Nome utente → indirizzo di accesso (serve prima di entrare, non contiene dati).
@@ -35,7 +37,19 @@ service cloud.firestore {
     match /catalogo/{id} { allow read: if catalogo(); allow write: if completo(); }
     match /catalogo_info/{id} { allow read: if catalogo(); allow write: if completo(); }
     // Banco di calcolo personale di ogni persona.
-    match /banchi/{uid} { allow read, write: if catalogo() && request.auth.uid == uid; }
+    match /banchi/{uid} { allow read, write: if (catalogo() || cliente()) && request.auth.uid == uid; }
+    // Vista cliente: solo articoli in vendita con il prezzo al pubblico (niente costi, fornitori, quantità).
+    match /vetrina/{id} { allow read: if vetrina(); allow write: if completo(); }
+    match /vetrina_info/{id} { allow read: if vetrina(); allow write: if completo(); }
+    // I lavori di ogni cliente, in copia ridotta: li legge solo il cliente collegato a quella scheda.
+    match /miei/{cid} { allow read: if completo() || (cliente() && scheda().cli == cid); allow write: if completo(); }
+    // Richieste dei clienti allo studio: il cliente crea e rilegge solo le sue, lo studio le gestisce.
+    match /richieste/{id} {
+      allow read: if completo() || (cliente() && resource.data.uid == request.auth.uid);
+      allow create: if cliente() && request.resource.data.uid == request.auth.uid && request.resource.data.cli == scheda().cli
+                    && request.resource.data.stato == 'nuova' && request.resource.data.msg is string && request.resource.data.msg.size() <= 1000;
+      allow update, delete: if completo();
+    }
     // Archivio completo: prezzi, clienti, lavori, fornitori, magazzino.
     // Una modifica è accettata solo se porta una versione (ts) più nuova di quella salvata:
     // così un dispositivo con dati vecchi o con la versione vecchia del programma non può sovrascrivere nulla.

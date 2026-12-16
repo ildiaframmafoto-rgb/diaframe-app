@@ -45,7 +45,8 @@ Il titolare è Antonio, che scrive in italiano: rispondi sempre in italiano, in 
 ## Archivio e permessi
 
 - I dati stanno su **Firebase** (Firestore). Accesso con nome utente → `login/{utente}` dà l'indirizzo interno `…@utenti.diaframe.app`.
-- Ruoli in `ruoli/{uid}`: `admin` (tutto + «Accessi»), `completo` (prezzi, clienti, lavori, magazzino), `catalogo` (solo configuratore, catalogo, prova a parete e galleria, **senza prezzi**), `revocato`.
+- Ruoli in `ruoli/{uid}`: `admin` (tutto + «Accessi»), `completo` (prezzi, clienti, lavori, magazzino), `catalogo` (solo configuratore, catalogo, prova a parete e galleria, **senza prezzi**), `cliente` (con `cli` = id della scheda in Clienti: catalogo, configuratore, prova a parete e galleria **con il prezzo al pubblico**, più «I miei lavori» e «Chiedi al negozio»), `revocato`.
+- **Vista cliente**: legge solo `vetrina/` (articoli con giacenza > 0, prezzo e non «da prezzare»; `pr2` = Listino 2 IVA inclusa, `giac` sempre 1, niente costi/fornitori/quantità), `vetrina_info/studio` (dati del negozio e impostazioni di calcolo), `miei/{cli}` (copia ridotta dei suoi lavori) e le sue `richieste/`. `fb.js` aggiorna vetrina (`vetSync`) a ogni salvataggio di un articolo e `miei` (`miSync`) a ogni salvataggio di un lavoro; «Aggiorna catalogo pubblico» in Accessi rigenera tutto (`vetAll`). Le richieste arrivano nella pagina «Richieste» (studio), «Apri al banco» le carica nel banco con il cliente già scelto.
 - Chi ha il ruolo `catalogo` legge solo `catalogo/` e `catalogo_info/`: copie senza prezzi che `fb.js` aggiorna a ogni salvataggio di un articolo. Le regole in `firestore.rules` impediscono il resto: se aggiungi collezioni, aggiornale.
 
 ## Regole
