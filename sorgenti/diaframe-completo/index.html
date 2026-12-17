@@ -813,6 +813,7 @@ function vJob(id){
   ${calBox(c)}
   <table class="totals" style="margin-top:16px"><tr><td>Imponibile</td><td class="num">${eur(t.imp)}</td></tr>${t.sc?`<tr><td>Sconto</td><td class="num">− ${eur(t.sc)}</td></tr>`:''}<tr><td>IVA</td><td class="num">${eur(t.iva)}</td></tr><tr class="t"><td>Totale</td><td class="num">${eur(t.tot)}</td></tr><tr><td>Acconto</td><td class="num">${eur(c.acconto)}</td></tr><tr><td><b>Saldo</b></td><td class="num"><b>${eur(t.saldo)}</b></td></tr></table>
   ${k&&k.tel?`<p class="mute" style="font-size:13.5px">Tel. ${esc(k.tel)}${k.note?' · '+esc(k.note):''}</p>`:''}
+  ${c.stato==='pronto'||(c.wa||[]).length?`<div class="wabox"><p>${(c.wa||[]).length?'Avvisato su WhatsApp il '+waWhen(c.wa[c.wa.length-1])+((c.wa.length>1)?` <span class="mute">(${c.wa.length} volte)</span>`:''):'Cliente non ancora avvisato su WhatsApp'}</p>${c.stato==='pronto'?`<button class="btn sm" data-a="waSend">${(c.wa||[]).length?'Rimanda su WhatsApp':'Avvisa su WhatsApp'}</button>`:''}</div>`:''}
   <p class="mute" style="font-size:13px">${c.scaricato?'Materiali già scaricati dal magazzino.':'I materiali vengono scaricati dal magazzino quando il lavoro passa in lavorazione.'}</p>
   <button class="btn del sm" data-a="jDel">Elimina lavoro</button>
  </div></div>`;
@@ -2031,8 +2032,16 @@ function showDoc(kind,c,name){
 
 /* ---------- azioni ---------- */
 function job(){return comm(view.slice(7))}
+/* WhatsApp: al passaggio a «Pronto da ritirare» si apre WhatsApp con il messaggio già scritto; si preme solo Invia */
+function waNum(t){let d=String(t||'').replace(/[^\d+]/g,'');if(d.startsWith('+'))d=d.slice(1);else if(d.startsWith('00'))d=d.slice(2);else if(/^3\d{8,9}$/.test(d)||/^0\d{5,10}$/.test(d))d='39'+d;return /^\d{8,15}$/.test(d)?d:''}
+function waMsg(c){const k=cli(c.cliente),t=tot(c),nm=clean(k&&k.nome||c.clienteNome||'');return `Buongiorno${nm?' '+nm:''}, il suo lavoro è pronto da ritirare presso ${clean(S.nome)||'Il Diaframma'}.${t.saldo>0.005?' Le ricordiamo il saldo di '+eur(t.saldo)+'.':''} A presto!`}
+function waOpen(c){const k=cli(c.cliente),n=waNum(k&&k.tel);if(!n){toast(k?'Il cliente non ha un numero valido: aggiungilo nella sua scheda per avvisarlo su WhatsApp':'Scegli il cliente per avvisarlo su WhatsApp');return false}
+ window.open('https://wa.me/'+n+'?text='+encodeURIComponent(waMsg(c)),'_blank','noopener');return true}
+const waLog=c=>[...(c.wa||[]),Date.now()].slice(-10);
+const waWhen=x=>{const d=new Date(x);return d.toLocaleDateString('it-IT',{day:'2-digit',month:'2-digit'})+' alle '+d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})};
 async function setStato(c,s){
  const n={...c,stato:s};
+ if(s==='pronto'&&c.stato!=='pronto'&&waOpen(c))n.wa=waLog(c);
  if(s==='lavorazione'&&!c.scaricato){const use={};(c.righe||[]).forEach(r=>(r.materiali||[]).forEach(m=>use[m.cod]=(use[m.cod]||0)+m.qta*(+r.q||1)));for(const[cod,q]of Object.entries(use)){const a=art(cod);if(a)await save('articoli',{...a,giac:r2((+a.giac||0)-q)})}n.scaricato=true;if(Object.keys(use).length)toast('Materiali scaricati dal magazzino')}
  if(s==='consegnato'&&!c.ddt)n.ddt={num:Math.max(0,...D.commesse.map(x=>x.ddt?+x.ddt.num:0))+1,data:today()};
  await save('commesse',n);render();
@@ -2237,6 +2246,7 @@ document.addEventListener('click',async e=>{
  if(a==='newJob'){const j=newJob('');await save('commesse',j);location.hash='lavoro-'+j.id;return}
  if(a==='openJob'){location.hash='lavoro-'+id;return}
  if(a==='stato'){const c=job();if(c)return setStato(c,t.dataset.v);return}
+ if(a==='waSend'){const c=job();if(c&&waOpen(c)){save('commesse',{...c,wa:waLog(c)}).then(render)}return}
  if(a==='rAdd'){const c=job();await save('commesse',{...c,righe:[...(c.righe||[]),{descr:'',q:1,prezzo:0,iva:+S.iva||22,materiali:[]}]});return render()}
  if(a==='rDel'){const c=job();const R=c.righe.slice();R.splice(+t.dataset.i,1);await save('commesse',{...c,righe:R});return render()}
  if(a==='toBanco'){const c=job();B.cliente=c.cliente;const k=cli(c.cliente);if(k)B.listino=+k.listino||2;saveB();location.hash='banco';return}
@@ -2598,6 +2608,7 @@ html.cli .gcard{cursor:default}
 .nmb.on::after{transform:scaleX(1)}
 #navMenu{position:fixed;z-index:60;min-width:230px;max-height:calc(100vh - 80px);overflow:auto;padding:6px;border-radius:14px;background:light-dark(rgba(255,255,255,.94),rgba(44,44,46,.94));-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);box-shadow:0 12px 40px rgba(0,0,0,.18),0 0 0 .5px light-dark(rgba(0,0,0,.12),rgba(255,255,255,.14));animation:nmIn .2s cubic-bezier(.2,.8,.2,1)}
 #navMenu[hidden]{display:none}
+.wabox{margin:12px 0;padding:10px 12px;border-radius:12px;background:light-dark(#f0faf3,#16261b);border:1px solid light-dark(#cdeed6,#24452e);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.wabox p{margin:0;font-size:13.5px}
 #navMenu .svb span{display:flex;flex-direction:column;gap:1px}#navMenu .svb small{font-size:11.5px;color:var(--mute,#6e6e73);display:flex;align-items:center;gap:5px}#navMenu .svb small::before{content:'';width:7px;height:7px;border-radius:50%;background:#30d158}#navMenu .svb small.run::before{background:#ff9f0a}#navMenu .svb small.err::before{background:#ff3b30}
 @keyframes nmIn{from{opacity:0;transform:translateY(-6px) scale(.98)}to{opacity:1;transform:none}}
 #navMenu a,#navMenu .gbtn{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;box-sizing:border-box;padding:9px 12px;min-height:38px;margin:0;border:0;border-radius:9px;background:none;font:inherit;font-size:14px;color:var(--ink);text-decoration:none;text-align:left;cursor:pointer}
