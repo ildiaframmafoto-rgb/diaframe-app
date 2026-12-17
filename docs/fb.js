@@ -314,6 +314,8 @@ document.addEventListener('click', async e => {
   if (a === 'fbCatAll') { toast('Aggiorno catalogo e vetrina…'); try { const n = await catAll(); let v = 0; try { v = await vetAll(); } catch (x) {} toast('Catalogo aggiornato: ' + n + ' articoli · vetrina clienti: ' + v); } catch (x) { toast('Non riuscito'); } return; }
   if (a === 'fbReq' || a === 'fbReqA') return fbReqOpen(a === 'fbReq' ? 'banco' : 'asta', t.dataset.cod);
   if (a === 'fbReqSend') return fbReqSend(t);
+  if (a === 'fbPw') return fbPwOpen();
+  if (a === 'fbPwSave') return fbPwSave(t);
   if (a === 'fbRqBanco' || a === 'fbRqDone' || a === 'fbRqDel') {
     const r = RICH.find(z => z.id === t.dataset.id); if (!r) return; const ref = F.doc(fs, 'richieste/' + r.id);
     if (a === 'fbRqDel') return ask('Eliminare la richiesta «' + r.titolo + '»?', async () => { try { await F.deleteDoc(ref); toast('Richiesta eliminata'); } catch (x) { toast('Non riuscito'); } });
@@ -424,6 +426,36 @@ function fbReqOpen(kind, cod) {
   <label class="f"><span>Messaggio (facoltativo)</span><textarea id="rqMsg" rows="3" maxlength="${window.OSPITE ? 500 : 1000}" placeholder="Es. vorrei passare sabato mattina, o preferisco un colore più scuro…"></textarea></label>
   ${window.OSPITE ? `<label class="rqok"><input type="checkbox" id="rqOk"> Acconsento a essere ricontattato da ${esc(S.nome || 'lo studio')} su questa richiesta. Nome e telefono servono solo a questo e non vengono usati per altro.</label>` : ''}
   <div class="foot"><button class="btn" data-a="close">Annulla</button><button class="btn pri" data-a="fbReqSend">Invia la richiesta</button></div>`);
+}
+/* Cambia la propria password: chiede quella attuale (Firebase la vuole per sicurezza) e la nuova, almeno 10 caratteri */
+function fbPwOpen() {
+  if (!FB_USER || FB_USER.isAnonymous) return;
+  if (typeof navClose === 'function') navClose();
+  modal(`<header><h2>Cambia password</h2><button class="x" data-a="close" aria-label="Chiudi">×</button></header>
+  <p class="mute" style="margin-top:0">Accesso di <b>${esc(FB_ME && FB_ME.u || '')}</b>. Usa almeno 10 caratteri, meglio una frase facile da ricordare (es. «cornice-blu-del-1985»).</p>
+  <div class="form" style="grid-template-columns:1fr"><label class="f"><span>Password attuale</span><input id="pwOld" type="password" autocomplete="current-password"></label>
+  <label class="f"><span>Nuova password</span><input id="pwNew" type="password" autocomplete="new-password" minlength="10"></label>
+  <label class="f"><span>Ripeti la nuova password</span><input id="pwNew2" type="password" autocomplete="new-password" minlength="10"></label></div>
+  <div class="foot"><button class="btn" data-a="close">Annulla</button><button class="btn pri" data-a="fbPwSave">Cambia password</button></div>`);
+  setTimeout(() => { const i = $('#pwOld'); i && i.focus(); }, 50);
+}
+async function fbPwSave(btn) {
+  const o = $('#pwOld').value, n = $('#pwNew').value, n2 = $('#pwNew2').value;
+  if (!o) return toast('Scrivi la password attuale');
+  if (n.length < 10) return toast('La nuova password deve avere almeno 10 caratteri');
+  if (n !== n2) return toast('Le due password nuove non sono uguali');
+  if (n === o) return toast('La nuova password deve essere diversa da quella attuale');
+  btn.disabled = true;
+  const { U } = FBX;
+  try {
+    await U.reauthenticateWithCredential(FB_USER, U.EmailAuthProvider.credential(FB_USER.email, o));
+    await U.updatePassword(FB_USER, n);
+    close(); toast('Password cambiata. Dalla prossima volta usa quella nuova su tutti i dispositivi');
+  } catch (e) {
+    btn.disabled = false;
+    const c = e && e.code || '';
+    toast(/wrong-password|invalid-credential|invalid-login/.test(c) ? 'La password attuale non è giusta' : /too-many-requests/.test(c) ? 'Troppi tentativi: riprova fra qualche minuto' : /weak-password/.test(c) ? 'Password troppo debole: allungala' : 'Non riuscito: riprova');
+  }
 }
 async function fbReqSend(btn) {
   if (window.OSPITE) return fbReqOspite(btn);

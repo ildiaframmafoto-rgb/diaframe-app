@@ -19,7 +19,7 @@ R("anteprima e prezzo cambiano mentre scegli","${window.GUEST?'l\\'anteprima cam
 R("' · '+eur(unitShow(a,+B.listino))+'/'+esc(a.um)","'<span class=\"pz\"> · '+eur(unitShow(a,+B.listino))+'/'+esc(a.um)+'</span>'")
 R("${v==='cornice'&&+a.larg?nf(a.larg,0)+' mm · ':''}${eur(unitShow(a,+B.listino))}/${esc(a.um)}","${v==='cornice'&&+a.larg?nf(a.larg,0)+' mm':''}<span class=\"pz\">${v==='cornice'&&+a.larg?' · ':''}${eur(unitShow(a,+B.listino))}/${esc(a.um)}</span>")
 R("<span class=\"tp\">${eur(unitShow(a,+B.listino))}/${esc(a.um)}${on?","<span class=\"tp\"><span class=\"pz\">${eur(unitShow(a,+B.listino))}/${esc(a.um)}</span>${on?")
-R("'<button class=\"gbtn\" data-a=\"guide\">Guida</button>'","(window.GUEST?'':'<button class=\"gbtn\" data-a=\"guide\">Guida</button>')+'<button class=\"gbtn\" data-a=\"gOut\">'+(window.OSPITE?'Accedi':'Esci')+'</button>'")
+R("'<button class=\"gbtn\" data-a=\"guide\">Guida</button>'","(window.GUEST?'':'<button class=\"gbtn\" data-a=\"guide\">Guida</button>')+(window.OSPITE||mode!=='db'?'':'<button class=\"gbtn\" data-a=\"fbPw\">Cambia password</button>')+'<button class=\"gbtn\" data-a=\"gOut\">'+(window.OSPITE?'Accedi':'Esci')+'</button>'")
 # il collegamento a Claude non serve: lo sostituisce fb.js
 R("async function connect(){","async function connectClaude(){")
 R("t.textContent=mode==='db'?'Archivio cloud sincronizzato':","t.textContent=mode==='guest'?'':mode==='db'?'Archivio sincronizzato':")
