@@ -149,7 +149,8 @@ const CAT_K = ['cod', 'des', 'um', 'larg', 'tinta', 'stile', 'essenza', 'sez', '
 function catProj(a) { const o = {}; CAT_K.forEach(k => { if (a[k] != null && a[k] !== '') o[k] = a[k]; }); o.sez = sezOf(a); if (o.sez === 'opere') o.giac = +a.giac > 0 ? 1 : 0; return o; }
 function catSync(a) { if (mode !== 'db' || !FBX || !a || !a.id) return; FBX.F.setDoc(FBX.F.doc(FBX.fs, 'catalogo/' + a.id), JSON.parse(JSON.stringify(catProj(a)))).catch(() => {}); vetSync(a); pubSync(a); }
 /* ---------- «Prova una cornice» senza accesso: solo aste e opere disponibili in negozio, senza prezzi né quantità ---------- */
-const pubOk = a => a && +a.giac > 0;
+/* le aste senza prezzo (né Listino 2) non si mostrano agli ospiti; «da prezzare» vuol dire solo che manca il Listino 1 */
+const pubOk = a => a && +a.giac > 0 && (sezOf(a) !== 'cornici' || l2Iva(a) > 0);
 /* prezzo al pubblico (Listino 2 IVA inclusa) solo se l'asta ha un prezzo: serve per la forbice indicativa al banco e per le opere in galleria */
 function pubProj(a) { const o = catProj(a); delete o.pref; o.giac = 1; if (vetOk(a)) { o.pr2 = l2Iva(a); o.l2iva = true; if (+a.iva) o.iva = +a.iva; } return o; }
 function pubSync(a) { if (mode !== 'db' || !FBX || !a || !a.id) return; const r = FBX.F.doc(FBX.fs, 'pubblico/' + a.id); (pubOk(a) ? FBX.F.setDoc(r, JSON.parse(JSON.stringify(pubProj(a)))) : FBX.F.deleteDoc(r)).catch(() => {}); }
@@ -159,7 +160,7 @@ function catDel(id) { if (mode !== 'db' || !FBX) return; FBX.F.deleteDoc(FBX.F.d
 
 /* ---------- vista cliente: vetrina con i prezzi al pubblico (solo articoli con giacenza) e lavori del cliente ----------
    Nessun costo, fornitore o quantità: «giac» vale sempre 1 (vuol dire solo «in vendita»). */
-const vetOk = a => a && +a.giac > 0 && !a.daPrezzare && l2Iva(a) > 0;
+const vetOk = a => a && +a.giac > 0 && l2Iva(a) > 0;
 function vetProj(a) { const o = catProj(a); o.giac = 1; o.pr2 = l2Iva(a); o.l2iva = true; if (+a.iva) o.iva = +a.iva; return JSON.parse(JSON.stringify(o)); }
 function vetSync(a) { if (mode !== 'db' || !FBX || !a || !a.id) return; const r = FBX.F.doc(FBX.fs, 'vetrina/' + a.id); (vetOk(a) ? FBX.F.setDoc(r, vetProj(a)) : FBX.F.deleteDoc(r)).catch(() => {}); }
 const VET_S = ['nome', 'indirizzo', 'cap', 'citta', 'prov', 'tel', 'email', 'pass', 'sfrido', 'areaMin', 'soggetti', 'tinte', 'esciTutti', 'iva', 'ora', 'minuti', 'arrot', 'giorni', 'regS1', 'regS2', 'regInc', 'regBus', 'bStart', 'catDef'];
