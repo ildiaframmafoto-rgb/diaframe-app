@@ -1632,7 +1632,7 @@ function obPick(list,used){const fr=list.filter(x=>!used.has(x.m.cod));const L=f
  const need=k=>!P.some(x=>!!x.pass===k);[true,false].forEach(k=>{if(P.length>=2&&need(k)){const alt=L.find(x=>!!x.pass===k&&!P.some(y=>y.m.cod===x.m.cod));if(alt)P[P.length-1]=alt}});
  return P}
 function obWhy(x,a){const R=[];const dm=obDims(a);
- if(x.eco&&x.har>.45)R.push(`Riprende il ${obNome(x.eco.lab)} dell'opera`);else R.push({oro:'L\'oro scalda e dà importanza',argento:'L\'argento accompagna i toni freddi',nero:'Il nero stacca l\'opera dalla parete',bianco:'Il bianco lascia parlare l\'opera',avorio:'L\'avorio è caldo e discreto',legno:'Il legno resta naturale e caldo'}[x.f]||'Colore in armonia con l\'opera');
+ if(x.eco&&x.har>.45)R.push(`Riprende il colore ${obNome(x.eco.lab)} dell'opera`);else R.push({oro:'L\'oro scalda e dà importanza',argento:'L\'argento accompagna i toni freddi',nero:'Il nero stacca l\'opera dalla parete',bianco:'Il bianco lascia parlare l\'opera',avorio:'L\'avorio è caldo e discreto',legno:'Il legno resta naturale e caldo'}[x.f]||'Colore in armonia con l\'opera');
  R.push(`Profilo da ${nf(+x.m.larg||30,0)} mm, in proporzione con ${cmTxt(dm.w)} × ${cmTxt(dm.h)} cm`);
  R.push(x.pass?`Passepartout ${obNome(x.plab)} da ${nf(x.pcm,1)} cm per dare respiro`:obTec(a)==='tela'?'Senza passepartout, come si usa per le tele':'Senza passepartout, più essenziale');
  R.push(x.glass?'Con vetro, protegge la carta':'Senza vetro: la superficie si vede piena');return R}
