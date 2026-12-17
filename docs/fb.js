@@ -100,6 +100,8 @@ function fbStart() {
   BANCO_DOC = 'banchi/' + FB_USER.uid;
   document.documentElement.classList.toggle('guest', FB_ROLE === 'catalogo' || FB_ROLE === 'ospite');
   document.documentElement.classList.toggle('ospite', FB_ROLE === 'ospite');
+  /* «Altri materiali» del banco: solo l'amministratore */
+  window.ADMIN = FB_ROLE === 'admin';
   window.OSPITE = FB_ROLE === 'ospite';
   document.documentElement.classList.toggle('cli', FB_ROLE === 'cliente');
   window.CLI = FB_ROLE === 'cliente';
