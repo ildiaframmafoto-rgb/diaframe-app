@@ -1092,7 +1092,7 @@ function render(){regTinte();/* le conversioni una tantum (foto dei cataloghi, L
  m.insertAdjacentHTML('beforeend',footer());
  if(view==='prova')arAfter();
  homeAfter();
- if(!guide.done&&!ls.get('f28guide',0)&&$('#modal').hidden){guide.done=1;setTimeout(()=>{if($('#modal').hidden)guide(0)},350)}
+ if(!guide.done&&!window.GUEST&&!window.CLI&&!ls.get('f28guide',0)&&$('#modal').hidden){guide.done=1;setTimeout(()=>{if($('#modal').hidden)guide(0)},350)}
  if(aid){const e=document.getElementById(aid);if(e){e.focus();try{if(sel!=null)e.setSelectionRange(sel,sel)}catch(x){}}}
  const mo=m.querySelector('button.more[data-a=more]');if(mo&&'IntersectionObserver' in window){const io=new IntersectionObserver(es=>{if(es.some(x=>x.isIntersecting)){io.disconnect();const y=scrollY;LIM+=80;render();scrollTo(0,y)}},{rootMargin:'600px'});io.observe(mo)}
 }
@@ -1150,7 +1150,9 @@ function mouldGrid(){
 let BLIM=24;
 /* senza accesso: solo una forbice indicativa (±10%, arrotondata ai 5 €), mai il prezzo esatto */
 function ospForbice(t){if(!(t>0))return null;let a=Math.floor(t*.9/5)*5,b=Math.ceil(t*1.1/5)*5;if(a<5)a=5;if(b<=a)b=a+5;return[a,b]}
-function ospPrezzo(k){const f=ospForbice(k.lordo*k.q);return `<div class="ospr">${f?`<small>Prezzo indicativo${k.q>1?' · '+k.q+' pezzi':''}</small><b>da ${f[0]} a ${f[1]} €</b><small>confermato in negozio</small>`:'<small>Prezzo</small><b>su richiesta</b>'}</div>`}
+/* se un materiale scelto non ha prezzo (asta «da prezzare»), niente forbice: il totale sarebbe sbagliato */
+const ospSenzaPrezzo=()=>[...(B.righe||[]).map(r=>r.a),isPronta()?B.pronta:null].some(id=>{const a=id&&art(id);return a&&!(+a.pr2>0)});
+function ospPrezzo(k){if(!isPronta()&&!art(curM('cornice')))return '<div class="ospr"><small>Prezzo indicativo</small><b>scegli la cornice</b></div>';const f=ospSenzaPrezzo()?null:ospForbice(k.lordo*k.q);return `<div class="ospr">${f?`<small>Prezzo indicativo${k.q>1?' · '+k.q+' pezzi':''}</small><b>da ${f[0]} a ${f[1]} €</b><small>confermato in negozio</small>`:'<small>Prezzo</small><b>su richiesta</b>'}</div>`}
 function bBar(k){const a=isPronta()?art(B.pronta):art(curM('cornice'));return `<div class="cbi"><b>${nf(B.base,1)} × ${nf(B.altezza,1)} cm${isT()?' · da tavolo':''}</b><span>${a?esc(a.cod)+' · '+esc(cut(a.des,38)):'Nessuna cornice scelta'}</span></div><div class="cbp"><small>${k.q>1?k.q+' pezzi · ':''}IVA inclusa</small><b>${eur(k.lordo*k.q)}</b></div>${window.OSPITE?ospPrezzo(k):''}<div class="cbb">${prontaFoto()?'':`<a class="abtn ghost" href="#prova">${isT()?'Prova da tavolo':'Prova a parete'}</a>`}${bEditJob()?`<button class="abtn" data-a="bUpd">Aggiorna lavoro n. ${esc(bEditJob().num)}</button>`:'<button class="abtn" data-a="bAdd">Aggiungi a un lavoro</button>'}<button class="abtn creq" data-a="fbReq">Chiedi al negozio</button></div>`}
 function bSum(k){return `<table class="brk sumt">${k.lines.filter(l=>l.a).map(l=>`<tr><td>${esc(l.c.n)} <span class="mute">${esc(l.a.cod)} · ${nf(l.q)} ${esc(l.um)}</span></td><td class="num">${eur(l.tot)}</td></tr>`).join('')}<tr><td>Manodopera ${nf(B.min,0)} min</td><td class="num">${eur(k.lav)}</td></tr>${k.reg&&k.reg.tot?`<tr><td>${capF(regTxt(k.reg))} <span class="mute">IVA incl.</span></td><td class="num">${eur(k.reg.tot)}</td></tr>`:''}<tr><td>Imponibile a pezzo</td><td class="num">${eur(k.netto)}</td></tr><tr><td>IVA ${k.iva}%</td><td class="num">${eur(k.lordo-k.netto)}</td></tr><tr class="t"><td>Totale${k.q>1?' · '+k.q+' pezzi':''}</td><td class="num">${eur(k.lordo*k.q)}</td></tr></table>`}
 function vBanco(){
