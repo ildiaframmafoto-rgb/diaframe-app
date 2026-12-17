@@ -2586,7 +2586,7 @@ a{color:var(--blue)}
 .bedit{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:0 0 18px;padding:12px 16px;border-radius:14px;background:light-dark(rgba(0,113,227,.08),rgba(41,151,255,.14));border:1px solid light-dark(rgba(0,113,227,.25),rgba(41,151,255,.35));font-size:14px}
 .racts{white-space:nowrap;text-align:right}.racts .redit{margin-right:6px}
 /* ===== vista cliente: prezzi al pubblico, niente gestione ===== */
-html:not(.cli) .creq{display:none!important}
+html:not(.cli):not(.ospite) .creq{display:none!important}
 html.cli [data-a=bAdd],html.cli .st:has(#bCli),html.cli .st.more,html.cli .hquick,html.cli .fab,html.cli [data-a=newOpera],html.cli .heart,html.cli .xg,html.cli .xh,html.cli .presets,html.cli [data-a=bRow],html.cli .mrow .x,html.cli .foot2 .fmute,html.cli .store,html.cli .low{display:none!important}
 html.cli .gcard{cursor:default}
 .rqg,.mig{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px;margin-bottom:28px}

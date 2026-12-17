@@ -19,7 +19,7 @@ R("anteprima e prezzo cambiano mentre scegli","${window.GUEST?'l\\'anteprima cam
 R("' · '+eur(unitShow(a,+B.listino))+'/'+esc(a.um)","'<span class=\"pz\"> · '+eur(unitShow(a,+B.listino))+'/'+esc(a.um)+'</span>'")
 R("${v==='cornice'&&+a.larg?nf(a.larg,0)+' mm · ':''}${eur(unitShow(a,+B.listino))}/${esc(a.um)}","${v==='cornice'&&+a.larg?nf(a.larg,0)+' mm':''}<span class=\"pz\">${v==='cornice'&&+a.larg?' · ':''}${eur(unitShow(a,+B.listino))}/${esc(a.um)}</span>")
 R("<span class=\"tp\">${eur(unitShow(a,+B.listino))}/${esc(a.um)}${on?","<span class=\"tp\"><span class=\"pz\">${eur(unitShow(a,+B.listino))}/${esc(a.um)}</span>${on?")
-R("'<button class=\"gbtn\" data-a=\"guide\">Guida</button>'","(window.GUEST?'':'<button class=\"gbtn\" data-a=\"guide\">Guida</button>')+'<button class=\"gbtn\" data-a=\"gOut\">Esci</button>'")
+R("'<button class=\"gbtn\" data-a=\"guide\">Guida</button>'","(window.GUEST?'':'<button class=\"gbtn\" data-a=\"guide\">Guida</button>')+'<button class=\"gbtn\" data-a=\"gOut\">'+(window.OSPITE?'Accedi':'Esci')+'</button>'")
 # il collegamento a Claude non serve: lo sostituisce fb.js
 R("async function connect(){","async function connectClaude(){")
 R("t.textContent=mode==='db'?'Archivio cloud sincronizzato':","t.textContent=mode==='guest'?'':mode==='db'?'Archivio sincronizzato':")
@@ -38,6 +38,7 @@ html.guest .pz,html.guest .cbp,html.guest #bBar .abtn:not(.ghost),html.guest .st
 html.guest .gcard{cursor:default}
 html.guest .cbar{grid-template-columns:minmax(0,1fr) auto}
 html.guest .store{display:none}
+html.ospite #bBar .abtn.creq{display:inline-flex!important}
 #glog{position:fixed;inset:0;z-index:900;background:radial-gradient(ellipse at 50% 35%,#18181a,#000 70%);display:grid;place-items:center;padding:20px;overflow:auto}
 #glf{width:min(400px,100%);color:#f5f5f7;text-align:center;font-family:var(--sf)}
 .glm{width:96px;height:96px;display:block;margin:0 auto 14px}.glw{height:30px;display:block;margin:0 auto 26px}
@@ -50,6 +51,10 @@ html.guest .store{display:none}
 .gle{color:#ff6961;min-height:20px;font-size:14px;margin:4px 0 10px}
 #glb{width:100%;border:0;border-radius:980px;background:#2997ff;color:#fff;font:600 16px var(--sf);padding:13px;cursor:pointer}
 #glb[disabled]{opacity:.6}
+#glprova{width:100%;margin-top:12px;border:1px solid #424245;border-radius:18px;background:transparent;color:#f5f5f7;font:600 16px var(--sf);padding:12px 14px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+#glprova small{font:400 12.5px var(--sf);color:#a1a1a6}#glprova:hover{border-color:#86868b}#glprova[disabled]{opacity:.6}
+.rqok{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:var(--mute);margin:10px 0 0}.rqok input{margin-top:3px}
+.rqo{font-size:12px;padding:1px 7px;border-radius:980px;background:light-dark(#fff4e5,#3a2a12);color:light-dark(#a05a00,#ffb340)}
 /* Accessi: modulo che si adatta al telefono */
 .accf{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 14px;align-items:end}
 .accf .f{min-width:0}.accf .f span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

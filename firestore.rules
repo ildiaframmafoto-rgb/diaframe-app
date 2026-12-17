@@ -11,6 +11,8 @@ service cloud.firestore {
     function catalogo() { return haRuolo() && scheda().ruolo in ['admin', 'completo', 'catalogo']; }
     function cliente() { return haRuolo() && scheda().ruolo == 'cliente'; }
     function vetrina() { return haRuolo() && scheda().ruolo in ['admin', 'completo', 'cliente']; }
+    // Chi entra con «Prova una cornice» (senza account): nessun ruolo, legge solo le copie pubbliche.
+    function ospite() { return request.auth != null && request.auth.token.firebase.sign_in_provider == 'anonymous'; }
     function nessunAdmin() { return !exists(/databases/$(database)/documents/sistema/admin); }
 
     // Nome utente → indirizzo di accesso (serve prima di entrare, non contiene dati).
@@ -36,6 +38,20 @@ service cloud.firestore {
     // Catalogo senza prezzi, per chi ha solo il catalogo.
     match /catalogo/{id} { allow read: if catalogo(); allow write: if completo(); }
     match /catalogo_info/{id} { allow read: if catalogo(); allow write: if completo(); }
+    // «Prova una cornice» senza accesso: solo aste e opere disponibili, senza prezzi, costi, giacenze o fornitori.
+    match /pubblico/{id} { allow read: if ospite() || completo(); allow write: if completo(); }
+    match /pubblico_info/{id} { allow read: if ospite() || completo(); allow write: if completo(); }
+    // Contatore delle richieste senza accesso: massimo 3 al giorno per dispositivo.
+    match /limiti/{uid} {
+      allow get: if ospite() && request.auth.uid == uid;
+      allow create: if ospite() && request.auth.uid == uid && request.resource.data.keys().hasOnly(['n', 't'])
+                    && request.resource.data.n == 1 && request.resource.data.t == request.time;
+      allow update: if ospite() && request.auth.uid == uid && request.resource.data.keys().hasOnly(['n', 't']) && (
+          (request.time < resource.data.t + duration.value(1, 'd') && request.resource.data.n == resource.data.n + 1
+            && request.resource.data.n <= 3 && request.resource.data.t == resource.data.t)
+          || (request.time >= resource.data.t + duration.value(1, 'd') && request.resource.data.n == 1 && request.resource.data.t == request.time));
+      allow list, delete: if false;
+    }
     // Banco di calcolo personale di ogni persona.
     match /banchi/{uid} { allow read, write: if (catalogo() || cliente()) && request.auth.uid == uid; }
     // Vista cliente: solo articoli in vendita con il prezzo al pubblico (niente costi, fornitori, quantità).
@@ -43,11 +59,27 @@ service cloud.firestore {
     match /vetrina_info/{id} { allow read: if vetrina(); allow write: if completo(); }
     // I lavori di ogni cliente, in copia ridotta: li legge solo il cliente collegato a quella scheda.
     match /miei/{cid} { allow read: if completo() || (cliente() && scheda().cli == cid); allow write: if completo(); }
+    // Richiesta senza accesso: solo i campi previsti, con nome, telefono e consenso, e il contatore aumentato nello stesso invio.
+    function richiestaOspite() {
+      let d = request.resource.data;
+      let L = /databases/$(database)/documents/limiti/$(request.auth.uid);
+      return ospite() && d.keys().hasOnly(['tipo', 'titolo', 'righe', 'banco', 'cod', 'totale', 'msg', 'nome', 'tel', 'uid', 'ospite', 'consenso', 'creato', 'stato'])
+        && d.uid == request.auth.uid && d.ospite == true && d.consenso == true && d.stato == 'nuova' && d.totale == 0
+        && d.tipo in ['banco', 'asta'] && d.creato is int
+        && d.titolo is string && d.titolo.size() <= 120 && d.righe is list && d.righe.size() <= 12
+        && d.msg is string && d.msg.size() <= 500
+        && d.nome is string && d.nome.size() >= 2 && d.nome.size() <= 60
+        && d.tel is string && d.tel.matches('^[+]?[0-9 ]{6,20}$')
+        && (!('banco' in d) || (d.banco is map && d.banco.size() <= 25))
+        && (!('cod' in d) || (d.cod is string && d.cod.size() <= 60))
+        && existsAfter(L) && (!exists(L) || getAfter(L).data.n != get(L).data.n || getAfter(L).data.t != get(L).data.t);
+    }
     // Richieste dei clienti allo studio: il cliente crea e rilegge solo le sue, lo studio le gestisce.
     match /richieste/{id} {
       allow read: if completo() || (cliente() && resource.data.uid == request.auth.uid);
       allow create: if cliente() && request.resource.data.uid == request.auth.uid && request.resource.data.cli == scheda().cli
-                    && request.resource.data.stato == 'nuova' && request.resource.data.msg is string && request.resource.data.msg.size() <= 1000;
+                    && request.resource.data.stato == 'nuova' && request.resource.data.msg is string && request.resource.data.msg.size() <= 1000
+                    || richiestaOspite();
       allow update, delete: if completo();
     }
     // Archivio completo: prezzi, clienti, lavori, fornitori, magazzino.
