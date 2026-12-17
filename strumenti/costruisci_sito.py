@@ -37,8 +37,11 @@ html.site [data-a=calPush],html.site [data-a=calAll],html.site [data-a=calDel],h
 html.guest .pz,html.guest .cbp,html.guest #bBar .abtn:not(.ghost),html.guest .st:has(#bSum),html.guest .st:has(#bCli),html.guest .mq,html.guest .cprice,html.guest .gpr,html.guest .arSum>div:last-child,html.guest .hquick,html.guest .fab,html.guest [data-a=newOpera],html.guest .heart,html.guest .xg,html.guest .xh,html.guest .presets,html.guest [data-a=bRow],html.guest .mrow .x,html.guest .gsold,html.guest .foot2 .fmute{display:none!important}
 html.guest .gcard{cursor:default}
 html.guest .cbar{grid-template-columns:minmax(0,1fr) auto}
+html.ospite .cbar{grid-template-columns:minmax(0,1fr) auto auto}
 html.guest .store{display:none}
 html.ospite #bBar .abtn.creq{display:inline-flex!important}
+.ospr{display:none}html.ospite .ospr{display:flex;flex-direction:column;align-items:flex-end;line-height:1.15;white-space:nowrap}html.ospite .ospr small{font-size:11.5px;color:var(--mute)}html.ospite .ospr b{font-size:19px;letter-spacing:-.01em}
+html.ospite .gpr{display:block!important}
 #glog{position:fixed;inset:0;z-index:900;background:radial-gradient(ellipse at 50% 35%,#18181a,#000 70%);display:grid;place-items:center;padding:20px;overflow:auto}
 #glf{width:min(400px,100%);color:#f5f5f7;text-align:center;font-family:var(--sf)}
 .glm{width:96px;height:96px;display:block;margin:0 auto 14px}.glw{height:30px;display:block;margin:0 auto 26px}

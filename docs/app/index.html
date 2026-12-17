@@ -425,10 +425,11 @@ function catProj(a) { const o = {}; CAT_K.forEach(k => { if (a[k] != null && a[k
 function catSync(a) { if (mode !== 'db' || !FBX || !a || !a.id) return; FBX.F.setDoc(FBX.F.doc(FBX.fs, 'catalogo/' + a.id), JSON.parse(JSON.stringify(catProj(a)))).catch(() => {}); vetSync(a); pubSync(a); }
 /* ---------- «Prova una cornice» senza accesso: solo aste e opere disponibili in negozio, senza prezzi né quantità ---------- */
 const pubOk = a => a && +a.giac > 0;
-function pubProj(a) { const o = catProj(a); delete o.pref; o.giac = 1; return o; }
+/* prezzo al pubblico (Listino 2 IVA inclusa) solo se l'asta ha un prezzo: serve per la forbice indicativa al banco e per le opere in galleria */
+function pubProj(a) { const o = catProj(a); delete o.pref; o.giac = 1; if (vetOk(a)) { o.pr2 = l2Iva(a); o.l2iva = true; if (+a.iva) o.iva = +a.iva; } return o; }
 function pubSync(a) { if (mode !== 'db' || !FBX || !a || !a.id) return; const r = FBX.F.doc(FBX.fs, 'pubblico/' + a.id); (pubOk(a) ? FBX.F.setDoc(r, JSON.parse(JSON.stringify(pubProj(a)))) : FBX.F.deleteDoc(r)).catch(() => {}); }
-const PUB_S = ['nome', 'indirizzo', 'cap', 'citta', 'prov', 'tel', 'email', 'pass', 'sfrido', 'areaMin', 'soggetti', 'tinte', 'regS1', 'regS2', 'bStart', 'catDef'];
-function pubInfo() { if (mode !== 'db' || !FBX) return; const o = {}; PUB_S.forEach(k => { if (S[k] != null) o[k] = S[k]; }); FBX.F.setDoc(FBX.F.doc(FBX.fs, 'pubblico_info/studio'), JSON.parse(JSON.stringify(o))).catch(() => {}); }
+const PUB_S = () => VET_S.filter(k => k !== 'esciTutti');
+function pubInfo() { if (mode !== 'db' || !FBX) return; const o = {}; PUB_S().forEach(k => { if (S[k] != null) o[k] = S[k]; }); FBX.F.setDoc(FBX.F.doc(FBX.fs, 'pubblico_info/studio'), JSON.parse(JSON.stringify(o))).catch(() => {}); }
 function catDel(id) { if (mode !== 'db' || !FBX) return; FBX.F.deleteDoc(FBX.F.doc(FBX.fs, 'catalogo/' + id)).catch(() => {}); FBX.F.deleteDoc(FBX.F.doc(FBX.fs, 'vetrina/' + id)).catch(() => {}); FBX.F.deleteDoc(FBX.F.doc(FBX.fs, 'pubblico/' + id)).catch(() => {}); }
 
 /* ---------- vista cliente: vetrina con i prezzi al pubblico (solo articoli con giacenza) e lavori del cliente ----------
@@ -1147,7 +1148,10 @@ function mouldGrid(){
  L.sort((a,b)=>(b.cod===cur)-(a.cod===cur)||(!!b.foto-!!a.foto)||(b.pref?1:0)-(a.pref?1:0)||a.cod.localeCompare(b.cod));
  return L.length?L.slice(0,BLIM).map(a=>bTile('cornice',a,a.cod===cur)).join('')+(L.length>BLIM?`<button class="more" data-a="bMore" style="grid-column:1/-1">Mostra altre ${Math.min(24,L.length-BLIM)} cornici · ne restano ${L.length-BLIM}</button>`:''):'<p class="mute">Nessuna cornice con questi filtri.</p>'}
 let BLIM=24;
-function bBar(k){const a=isPronta()?art(B.pronta):art(curM('cornice'));return `<div class="cbi"><b>${nf(B.base,1)} × ${nf(B.altezza,1)} cm${isT()?' · da tavolo':''}</b><span>${a?esc(a.cod)+' · '+esc(cut(a.des,38)):'Nessuna cornice scelta'}</span></div><div class="cbp"><small>${k.q>1?k.q+' pezzi · ':''}IVA inclusa</small><b>${eur(k.lordo*k.q)}</b></div><div class="cbb">${prontaFoto()?'':`<a class="abtn ghost" href="#prova">${isT()?'Prova da tavolo':'Prova a parete'}</a>`}${bEditJob()?`<button class="abtn" data-a="bUpd">Aggiorna lavoro n. ${esc(bEditJob().num)}</button>`:'<button class="abtn" data-a="bAdd">Aggiungi a un lavoro</button>'}<button class="abtn creq" data-a="fbReq">Chiedi al negozio</button></div>`}
+/* senza accesso: solo una forbice indicativa (±10%, arrotondata ai 5 €), mai il prezzo esatto */
+function ospForbice(t){if(!(t>0))return null;let a=Math.floor(t*.9/5)*5,b=Math.ceil(t*1.1/5)*5;if(a<5)a=5;if(b<=a)b=a+5;return[a,b]}
+function ospPrezzo(k){const f=ospForbice(k.lordo*k.q);return `<div class="ospr">${f?`<small>Prezzo indicativo${k.q>1?' · '+k.q+' pezzi':''}</small><b>da ${f[0]} a ${f[1]} €</b><small>confermato in negozio</small>`:'<small>Prezzo</small><b>su richiesta</b>'}</div>`}
+function bBar(k){const a=isPronta()?art(B.pronta):art(curM('cornice'));return `<div class="cbi"><b>${nf(B.base,1)} × ${nf(B.altezza,1)} cm${isT()?' · da tavolo':''}</b><span>${a?esc(a.cod)+' · '+esc(cut(a.des,38)):'Nessuna cornice scelta'}</span></div><div class="cbp"><small>${k.q>1?k.q+' pezzi · ':''}IVA inclusa</small><b>${eur(k.lordo*k.q)}</b></div>${window.OSPITE?ospPrezzo(k):''}<div class="cbb">${prontaFoto()?'':`<a class="abtn ghost" href="#prova">${isT()?'Prova da tavolo':'Prova a parete'}</a>`}${bEditJob()?`<button class="abtn" data-a="bUpd">Aggiorna lavoro n. ${esc(bEditJob().num)}</button>`:'<button class="abtn" data-a="bAdd">Aggiungi a un lavoro</button>'}<button class="abtn creq" data-a="fbReq">Chiedi al negozio</button></div>`}
 function bSum(k){return `<table class="brk sumt">${k.lines.filter(l=>l.a).map(l=>`<tr><td>${esc(l.c.n)} <span class="mute">${esc(l.a.cod)} · ${nf(l.q)} ${esc(l.um)}</span></td><td class="num">${eur(l.tot)}</td></tr>`).join('')}<tr><td>Manodopera ${nf(B.min,0)} min</td><td class="num">${eur(k.lav)}</td></tr>${k.reg&&k.reg.tot?`<tr><td>${capF(regTxt(k.reg))} <span class="mute">IVA incl.</span></td><td class="num">${eur(k.reg.tot)}</td></tr>`:''}<tr><td>Imponibile a pezzo</td><td class="num">${eur(k.netto)}</td></tr><tr><td>IVA ${k.iva}%</td><td class="num">${eur(k.lordo-k.netto)}</td></tr><tr class="t"><td>Totale${k.q>1?' · '+k.q+' pezzi':''}</td><td class="num">${eur(k.lordo*k.q)}</td></tr></table>`}
 function vBanco(){
  const k=calc();const cl=D.clienti.slice().sort((a,b)=>a.nome.localeCompare(b.nome));
@@ -3384,8 +3388,11 @@ html.site [data-a=calPush],html.site [data-a=calAll],html.site [data-a=calDel],h
 html.guest .pz,html.guest .cbp,html.guest #bBar .abtn:not(.ghost),html.guest .st:has(#bSum),html.guest .st:has(#bCli),html.guest .mq,html.guest .cprice,html.guest .gpr,html.guest .arSum>div:last-child,html.guest .hquick,html.guest .fab,html.guest [data-a=newOpera],html.guest .heart,html.guest .xg,html.guest .xh,html.guest .presets,html.guest [data-a=bRow],html.guest .mrow .x,html.guest .gsold,html.guest .foot2 .fmute{display:none!important}
 html.guest .gcard{cursor:default}
 html.guest .cbar{grid-template-columns:minmax(0,1fr) auto}
+html.ospite .cbar{grid-template-columns:minmax(0,1fr) auto auto}
 html.guest .store{display:none}
 html.ospite #bBar .abtn.creq{display:inline-flex!important}
+.ospr{display:none}html.ospite .ospr{display:flex;flex-direction:column;align-items:flex-end;line-height:1.15;white-space:nowrap}html.ospite .ospr small{font-size:11.5px;color:var(--mute)}html.ospite .ospr b{font-size:19px;letter-spacing:-.01em}
+html.ospite .gpr{display:block!important}
 #glog{position:fixed;inset:0;z-index:900;background:radial-gradient(ellipse at 50% 35%,#18181a,#000 70%);display:grid;place-items:center;padding:20px;overflow:auto}
 #glf{width:min(400px,100%);color:#f5f5f7;text-align:center;font-family:var(--sf)}
 .glm{width:96px;height:96px;display:block;margin:0 auto 14px}.glw{height:30px;display:block;margin:0 auto 26px}
