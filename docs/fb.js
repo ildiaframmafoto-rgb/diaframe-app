@@ -408,7 +408,7 @@ async function fbReqOspite(btn) {
   } catch (x) { btn.disabled = false; toast('Invio non riuscito: riprova fra poco'); }
 }
 /* richiesta dal configuratore («banco») o da un'asta del catalogo («asta») */
-function fbReqOpen(kind, cod) {
+function fbReqOpen(kind, cod, extra) {
   if (!window.CLI && !window.OSPITE) return;
   let it;
   if (kind === 'banco') {
@@ -420,6 +420,7 @@ function fbReqOpen(kind, cod) {
     const a = art(cod); if (!a) return;
     it = { tipo: 'asta', cod: a.cod, titolo: 'Asta ' + a.cod, righe: [cut(a.des || '', 80) + (+a.larg ? ' · ' + nf(a.larg, 0) + ' mm' : '')], totale: 0 };
   }
+  if (extra && extra.titolo) it.titolo = cut(extra.titolo, 120);
   if (window.OSPITE) it.totale = 0;
   FB_RQ = it;
   modal(`<header><h2>Chiedi al negozio</h2><button class="x" data-a="close" aria-label="Chiudi">×</button></header>

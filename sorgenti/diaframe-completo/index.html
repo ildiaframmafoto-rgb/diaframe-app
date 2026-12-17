@@ -886,7 +886,8 @@ function museo(o,big,port){const ow=opNum(o.w)||50,oh=opNum(o.h)||(o.ar?Math.rou
  const VW=port?600:1000,VH=port?1200:700,FL=port?980:600,cx=port?VW/2:430;
  const s=port?Math.min(3.4,VW*.8/fw,(FL-150)/(150+fh/2)):Math.min(3,640/fw,520/(150+fh/2));
  const W=fw*s,H=fh*s,cy=FL-150*s,x=cx-W/2,y=cy-H/2;
- const fr=o.cornice==='none'?0:Math.max(6,Math.min(30,5*s)),X=x-fr,Y=y-fr,FW=W+2*fr,FH=H+2*fr;
+ /* Banco delle opere: cornice vera dal magazzino (o.prop) con passepartout in scala */
+ const PRo=o.prop,pcx=PRo&&PRo.pass?PRo.pcm*s:0,fr=PRo?Math.max(2,(+PRo.m.larg||30)/10*s):o.cornice==='none'?0:Math.max(6,Math.min(30,5*s)),X=x-fr-pcx,Y=y-fr-pcx,FW=W+2*(fr+pcx),FH=H+2*(fr+pcx);
  const fg={oro:['#f3d58a','#b8892f','#ecc96f','#7a5414'],nero:['#4a4a4c','#121214','#2c2c2e','#000'],legno:['#c99a6b','#7a4b26','#a8754a','#4a2b14'],bianco:['#ffffff','#d9d6d0','#f4f2ee','#b9b5ad'],argento:['#f2f3f5','#9ea2a8','#e1e3e6','#5b5e64']}[o.cornice]||['#f3d58a','#b8892f','#ecc96f','#7a5414'];
  /* panca: 120 × 45 cm */
  const bw=120*s,bh=45*s,bx=cx-bw/2,by=FL+10-bh;
@@ -929,8 +930,8 @@ function museo(o,big,port){const ow=opNum(o.w)||50,oh=opNum(o.h)||(o.ar?Math.rou
  <g data-k="light">${beam}<ellipse cx="${cx}" cy="${cy}" rx="${FW/2+(k==='buia'?90:170)}" ry="${FH/2+(k==='buia'?90:170)}" fill="url(#m_s)"/></g>
  <g data-k="bench"><ellipse cx="${cx}" cy="${FL+12}" rx="${bw*.62}" ry="10" fill="#000" opacity=".22" filter="url(#m_sh)"/>${bench}</g>
  <g data-k="art" style="transform-origin:${cx}px ${cy}px"><rect x="${X+8}" y="${Y+14}" width="${FW}" height="${FH}" fill="#000" opacity="${dk?.6:.35}" filter="url(#m_sh)"/>
- ${fr?`<rect x="${X}" y="${Y}" width="${FW}" height="${FH}" fill="url(#m_fr)"/><rect x="${x-2}" y="${y-2}" width="${W+4}" height="${H+4}" fill="#000" opacity=".25"/>`:''}
- ${img}${fr?`<rect x="${X+1}" y="${Y+1}" width="${FW-2}" height="${FH-2}" fill="none" stroke="#fff" stroke-opacity=".25"/>`:''}${lamp}</g>
+ ${PRo?obFrame(X,Y,FW,FH,fr,pcx,PRo,'mo'):fr?`<rect x="${X}" y="${Y}" width="${FW}" height="${FH}" fill="url(#m_fr)"/><rect x="${x-2}" y="${y-2}" width="${W+4}" height="${H+4}" fill="#000" opacity=".25"/>`:''}
+ ${img}${PRo?obGloss(X,Y,FW,FH,fr,PRo):fr?`<rect x="${X+1}" y="${Y+1}" width="${FW-2}" height="${FH-2}" fill="none" stroke="#fff" stroke-opacity=".25"/>`:''}${lamp}</g>
  <g data-k="label">${lab}</g><rect width="${VW}" height="${VH}" fill="url(#m_v)" pointer-events="none"/></svg>`}
 
 const ARC=new Map();
@@ -965,7 +966,7 @@ function operaEdit(id){const a=id?D.articoli.find(x=>x.id===id):null;const d=a?o
  </form></div>`,true);document.getElementById('sheet').classList.add('opsheet')}
 
 function operaView(id){const a=D.articoli.find(x=>x.id===id);if(!a)return;if(a.foto&&!+a.operaAR&&!ARC.has(a.foto))return fotoRatio(a.foto).then(()=>operaView(id));if(ofMobile())return operaFull(a);const d=opDims(a);const sala=VSALA||salaOf(a);
- modal(`<div class="opshow" id="opshow">${museo(opO(a,sala),true)}</div>${salaChips(sala,'opViewSala',a.id)}<div class="tools" style="justify-content:space-between;margin-top:14px"><div><b>${esc(a.des||'')}</b><div class="mute">${esc([a.autore,a.tecnica,d.w&&d.h?nf(d.w,0)+' × '+nf(d.h,0)+' cm':''].filter(Boolean).join(' · '))}</div></div><div class="tools">${window.GUEST?'':`<button class="btn" data-a="ofEdit" data-id="${esc(a.id)}">Modifica</button>`}<button class="btn" data-a="close">Chiudi</button></div></div>`,true);document.getElementById('sheet').classList.add('opsheet')}
+ modal(`<div class="opshow" id="opshow">${museo(opO(a,sala),true)}</div>${salaChips(sala,'opViewSala',a.id)}<div class="tools" style="justify-content:space-between;margin-top:14px"><div><b>${esc(a.des||'')}</b><div class="mute">${esc([a.autore,a.tecnica,d.w&&d.h?nf(d.w,0)+' × '+nf(d.h,0)+' cm':''].filter(Boolean).join(' · '))}</div></div><div class="tools"><button class="btn pri" data-a="obOpen" data-id="${esc(a.id)}">Componi la cornice</button>${window.GUEST?'':`<button class="btn" data-a="ofEdit" data-id="${esc(a.id)}">Modifica</button>`}<button class="btn" data-a="close">Chiudi</button></div></div>`,true);document.getElementById('sheet').classList.add('opsheet')}
 
 document.addEventListener('submit',e=>{if(e.target.id==='opf'){e.preventDefault();e.stopImmediatePropagation();opSave()}},true);
 document.addEventListener('input',e=>{if(e.target.id==='opZ'&&OP){OP.crop.z=+e.target.value;return opCropDraw()}
@@ -1070,7 +1071,7 @@ function ofP(){const s=$('#ofs');return s?Math.min(1,s.scrollTop/Math.max(1,s.sc
 function operaFull(a){const old=$('#opfull');if(old)old.remove();const d=opDims(a),sala=VSALA||salaOf(a);
  const o=opO(a,sala);
  const el=document.createElement('div');el.id='opfull';el.className='opfull';el.setAttribute('role','dialog');el.setAttribute('aria-label',a.des||'Opera');
- el.innerHTML=`<div class="ofstage" id="ofst">${museo(o,true,true)}</div><div class="ofscroll" id="ofs"><div class="ofspace"></div></div><p class="ofhint" id="ofh">Scorri con il dito per entrare nella sala</p><button class="ofx" data-a="ofClose" aria-label="Chiudi">×</button><div class="ofbar" id="ofb">${salaChips(sala,'ofSala',a.id)}${window.GUEST?'':`<button class="ofedit" data-a="ofEdit" data-id="${esc(a.id)}">Modifica l’opera</button>`}</div>`;
+ el.innerHTML=`<div class="ofstage" id="ofst">${museo(o,true,true)}</div><div class="ofscroll" id="ofs"><div class="ofspace"></div></div><p class="ofhint" id="ofh">Scorri con il dito per entrare nella sala</p><button class="ofx" data-a="ofClose" aria-label="Chiudi">×</button><div class="ofbar" id="ofb">${salaChips(sala,'ofSala',a.id)}<button class="ofedit obgo" data-a="obOpen" data-id="${esc(a.id)}">Componi la cornice</button>${window.GUEST?'':`<button class="ofedit" data-a="ofEdit" data-id="${esc(a.id)}">Modifica l’opera</button>`}</div>`;
  document.body.appendChild(el);document.documentElement.classList.add('oflock');
  const s=$('#ofs');s.addEventListener('scroll',()=>ofApply(ofP()),{passive:true});ofApply(0);ofChip();
  if(matchMedia('(prefers-reduced-motion: reduce)').matches)requestAnimationFrame(()=>{s.scrollTop=s.scrollHeight})}
@@ -1078,6 +1079,108 @@ function ofClose(){const e=$('#opfull');if(e)e.remove();document.documentElement
 function ofChip(){const c=document.querySelector('#ofb .opsale button.on');if(c)c.scrollIntoView({inline:'center',block:'nearest'})}
 function ofSala(id,v){VSALA=v;const a=D.articoli.find(x=>x.id===id);if(!a)return;const d=opDims(a);const st=$('#ofst');if(st)st.innerHTML=museo(opO(a,v),true,true);document.querySelectorAll('#ofb [data-a=ofSala]').forEach(b=>b.classList.toggle('on',b.dataset.v===v));ofApply(ofP())}
 addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#opfull'))ofClose()});
+/* ---------- Banco delle opere: si apre dalla Galleria («Componi la cornice»), a tutto schermo nella sala del museo.
+   Diaframe legge i colori della foto dell'opera (dentro il browser, niente esce dallo studio) e li confronta con tinta,
+   larghezza e stile delle aste in magazzino: propone le 4 combinazioni migliori, con e senza passepartout.
+   Il vetro lo decide la tecnica. «Altre proposte» mostra le 4 successive. ---------- */
+let OB=null;const OBPAL=new Map();
+const obHex=h=>{h=String(h||'#888').replace('#','');if(h.length===3)h=h.split('').map(c=>c+c).join('');const n=parseInt(h,16)||0;return[n>>16&255,n>>8&255,n&255]};
+function obLab([r,g,b]){const f=v=>{v/=255;return v>.04045?((v+.055)/1.055)**2.4:v/12.92};let R=f(r),G=f(g),B2=f(b);
+ let x=(R*.4124+G*.3576+B2*.1805)/.95047,y=R*.2126+G*.7152+B2*.0722,z=(R*.0193+G*.1192+B2*.9505)/1.08883;const q=t=>t>.008856?Math.cbrt(t):7.787*t+16/116;
+ x=q(x);y=q(y);z=q(z);return[116*y-16,500*(x-y),200*(y-z)]}
+const obDE=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2]);
+/* colori principali della foto: 5 gruppi di colore con il loro peso */
+function obPalette(src){if(!src)return Promise.resolve(null);if(OBPAL.has(src))return Promise.resolve(OBPAL.get(src));
+ return new Promise(res=>{const im=new Image();if(!/^data:/.test(src))im.crossOrigin='anonymous';let done=false;const end=v=>{if(done)return;done=true;OBPAL.set(src,v);res(v)};setTimeout(()=>end(null),9000);
+  im.onload=()=>{try{const N=48,c=document.createElement('canvas'),r=im.width/im.height;c.width=r>=1?N:Math.max(8,Math.round(N*r));c.height=r>=1?Math.max(8,Math.round(N/r)):N;const x=c.getContext('2d');x.drawImage(im,0,0,c.width,c.height);
+   const d=x.getImageData(0,0,c.width,c.height).data,P=[];for(let i=0;i<d.length;i+=4)if(d[i+3]>200)P.push([d[i],d[i+1],d[i+2]]);if(!P.length)return end(null);
+   let C=[0,.2,.45,.7,.95].map(f=>P[Math.min(P.length-1,Math.floor(f*P.length))].slice());let A=[];
+   for(let it=0;it<9;it++){const S2=C.map(()=>[0,0,0,0]);A=P.map(p=>{let bi=0,bd=1e9;C.forEach((c2,j)=>{const dd=(p[0]-c2[0])**2+(p[1]-c2[1])**2+(p[2]-c2[2])**2;if(dd<bd){bd=dd;bi=j}});const s=S2[bi];s[0]+=p[0];s[1]+=p[1];s[2]+=p[2];s[3]++;return bi});C=C.map((c2,j)=>S2[j][3]?[S2[j][0]/S2[j][3],S2[j][1]/S2[j][3],S2[j][2]/S2[j][3]]:c2)}
+   const W=C.map((c2,j)=>A.filter(a=>a===j).length/P.length);
+   const cols=C.map((rgb,j)=>({rgb,lab:obLab(rgb),w:W[j]})).filter(c2=>c2.w>.02).sort((a,b)=>b.w-a.w);
+   const L=cols.reduce((t,c2)=>t+c2.lab[0]*c2.w,0),ch=cols.reduce((t,c2)=>t+Math.hypot(c2.lab[1],c2.lab[2])*c2.w,0),warm=cols.reduce((t,c2)=>t+(c2.lab[2]+c2.lab[1]*.5)*c2.w,0);
+   const Ls=cols.map(c2=>c2.lab[0]);end({cols,L,chroma:ch,warm:warm>6,contrast:Math.max(...Ls)-Math.min(...Ls)})}catch(e){end(null)}};
+  im.onerror=()=>end(null);im.src=src})}
+/* nome semplice di un colore (dalla tabella dei nomi dei colori del catalogo) */
+function obNome(lab){let best='',bd=1e9;Object.entries(CNOMI).forEach(([k,h])=>{const d=obDE(lab,obLab(obHex(h)));if(d<bd){bd=d;best=k}});return best.replace('_',' ')}
+const obTec=o=>{const t=String(o.tecnica||'').toLowerCase();return /olio|acrilic|tela|scultur|mista/.test(t)?'tela':/foto|stampa|serigraf|litograf/.test(t)?'moderna':/acquerell|pastell|carbonc|incision|carta|matita|china/.test(t)?'carta':''};
+const obMouldCol=m=>{const t=m.tinta||'';if(t&&TINTE[t])return TINTE[t][0];const g=tGuess(m.des||'');return g?g.c:TINTE[''][0]};
+const obFam=m=>{if(m.tinta&&TINTE[m.tinta])return m.tinta;const d=(m.des||'').toLowerCase();return /\boro|gold|dorat/.test(d)?'oro':/argent|silver/.test(d)?'argento':/\bner|black/.test(d)?'nero':/bianc|white/.test(d)?'bianco':/avorio|panna|crema/.test(d)?'avorio':/noce|rovere|legno|natur|tiglio|ciliegio/.test(d)?'legno':''};
+const obPassList=()=>D.articoli.filter(a=>/cartonc.*pass|smuss|pass tela|passepartout/i.test(a.des||'')&&!isMould(a)&&+a.giac>0&&l2Iva(a)>0);
+const OBSTUDIO=()=>!window.GUEST&&!window.CLI;
+const obGlass=o=>{if(obTec(o)==='tela')return null;const c=catDef(2),a=c&&art(c);return a&&isGlass(a)?a:(D.articoli.find(x=>isGlass(x)&&(OBSTUDIO()||l2Iva(x)>0))||null)};
+function obDims(a){const d=opDims(a);let w=+d.w||0,h=+d.h||0;if(!w||!h){const ar=+a.operaAR||ARC.get(a.foto)||0;if(w&&ar)h=r2(w/ar);else if(h&&ar)w=r2(h*ar);else{w=w||50;h=h||70}}return{w,h}}
+/* le proposte: ogni asta disponibile riceve un punteggio (colori, famiglia, proporzione, stile), poi con e senza passepartout */
+function obRank(a,pal){const o=a,dm=obDims(a),lng=Math.max(dm.w,dm.h),tec=obTec(o),warm=pal?pal.warm:true,L=pal?pal.L:60;
+ const ideal=Math.max(15,Math.min(80,lng*.75));
+ const fam={oro:(warm?.8:.45)+(tec==='tela'?.15:0)-(tec==='moderna'?.2:0),argento:(warm?.4:.75)+(tec==='moderna'?.1:0),nero:.55+(L>55?.2:0)+(tec==='moderna'?.2:0)-(L<30?.2:0),bianco:(L>65?.7:.35)+(tec==='moderna'?.1:0),avorio:(L>55&&warm?.7:.45),legno:(warm&&(!pal||pal.chroma<40)?.75:.5),'':.5};
+ const M=D.articoli.filter(m=>isMould(m)&&+m.giac>0&&l2Iva(m)>0);
+ const mould=M.map(m=>{const lab=obLab(obHex(obMouldCol(m)));let har=.35,eco=null;
+  if(pal){pal.cols.forEach(c=>{const v=Math.pow(c.w,.3)*Math.exp(-obDE(lab,c.lab)/22);if(v>har){har=v;eco=c}})}
+  const w=+m.larg||30,wid=Math.exp(-(((w-ideal)/(ideal*.55))**2)),st=String(m.stile||'').toLowerCase();
+  const sty=tec==='tela'&&/classic|barocc|oro/.test(st)?1:tec==='moderna'&&/modern|laccat/.test(st)?1:st?.5:.55;
+  const f=obFam(m);return{m,lab,eco,f,har,wid,score:.38*har+.26*(fam[f]??.5)+.26*wid+.1*sty+(m.foto?.04:0)}}).sort((x,y)=>y.score-x.score).slice(0,16);
+ const PL=obPassList().map(p=>{const lab=obLab(obHex(passCol(p)));const lt=pal?pal.cols.slice().sort((x,y)=>y.lab[0]-x.lab[0])[0]:null;
+  const sc=(lt?.6*Math.exp(-obDE(lab,lt.lab)/30):.3)+(lab[0]>80?.4:lab[0]<25&&L<40?.3:0);return{p,lab,score:sc}}).sort((x,y)=>y.score-x.score);
+ const pcm=Math.max(4,Math.min(10,Math.round(Math.min(dm.w,dm.h)*.14*2)/2)),glass=obGlass(o);
+ const out=[];mould.forEach(x=>{out.push({...x,pass:null,pcm:0,glass,tot:x.score+(tec==='tela'?.08:0)});
+  const pb=PL.find(y=>obDE(y.lab,x.lab)>18);if(pb)out.push({...x,pass:pb.p,plab:pb.lab,pcm,glass,tot:x.score+(tec==='carta'||tec==='moderna'?.1:tec==='tela'?-.12:0)+.06*pb.score,score2:pb.score})});
+ return out.sort((x,y)=>y.tot-x.tot)}
+/* 4 alla volta: aste tutte diverse, famiglie varie, almeno una con e una senza passepartout */
+function obPick(list,used){const fr=list.filter(x=>!used.has(x.m.cod));const L=fr.length>=4||!used.size?fr:list;const out=[],fam={};
+ for(const x of L){if(out.some(y=>y.m.cod===x.m.cod))continue;x.rk=x.tot-(fam[x.f]||0)*.12;out.push(x);fam[x.f]=(fam[x.f]||0)+1;if(out.length>=8)break}
+ out.sort((x,y)=>y.rk-x.rk);const P=out.slice(0,4);
+ const need=k=>!P.some(x=>!!x.pass===k);[true,false].forEach(k=>{if(P.length>=2&&need(k)){const alt=L.find(x=>!!x.pass===k&&!P.some(y=>y.m.cod===x.m.cod));if(alt)P[P.length-1]=alt}});
+ return P}
+function obWhy(x,a){const R=[];const dm=obDims(a);
+ if(x.eco&&x.har>.45)R.push(`Riprende il ${obNome(x.eco.lab)} dell'opera`);else R.push({oro:'L\'oro scalda e dà importanza',argento:'L\'argento accompagna i toni freddi',nero:'Il nero stacca l\'opera dalla parete',bianco:'Il bianco lascia parlare l\'opera',avorio:'L\'avorio è caldo e discreto',legno:'Il legno resta naturale e caldo'}[x.f]||'Colore in armonia con l\'opera');
+ R.push(`Profilo da ${nf(+x.m.larg||30,0)} mm, in proporzione con ${cmTxt(dm.w)} × ${cmTxt(dm.h)} cm`);
+ R.push(x.pass?`Passepartout ${obNome(x.plab)} da ${nf(x.pcm,1)} cm per dare respiro`:obTec(a)==='tela'?'Senza passepartout, come si usa per le tele':'Senza passepartout, più essenziale');
+ R.push(x.glass?'Con vetro, protegge la carta':'Senza vetro: la superficie si vede piena');return R}
+/* materiali e prezzo della proposta, con lo stesso calcolo del banco */
+function obRighe(x,a){const R=bStart().filter(r=>{const v=(CATS[r.c]||{}).vis;return v!=='cornice'&&v!=='vetro'&&v!=='pass'&&r.a&&art(r.a)});
+ const L=[{c:0,a:x.m.cod}];if(x.pass)L.push({c:x.pass.um==='pz'?25:12,a:x.pass.cod});if(x.glass)L.push({c:/crilex/i.test(x.glass.des)?4:2,a:x.glass.cod});
+ const ven=obOperaPr(a)>0?[{c:29,a:a.cod}]:[];return[...L,...R,...ven]}
+const obSogg=a=>{const t=String(a.tecnica||'').toLowerCase();return (S.soggetti||[]).find(z=>t&&(t.includes(z.toLowerCase())||z.toLowerCase().includes(t.split(' ')[0])))||(obTec(a)==='tela'?((S.soggetti||[]).find(z=>/dipint|tela|olio/i.test(z))||B.soggetto):B.soggetto)};
+const obOperaPr=a=>+a.giac>0?l2Iva(a):0;
+function obB(x,a){const dm=obDims(a);return{...B,edit:null,tipo:'parete',tmode:undefined,pronta:undefined,base:dm.w,altezza:dm.h,q:1,pass:x.pass?x.pcm:(+S.pass||5),passMode:'sim',regalo:null,listino:2,titolo:a.des||'',soggetto:obSogg(a),righe:obRighe(x,a),img:a.foto||null}}
+function obPrezzo(x,a){const k=calc(obB(x,a)),t=r2(k.lordo);const mis=k.lines.some(l=>l.a&&!(l.pu>0));
+ if(window.OSPITE){const f=mis?null:ospForbice(t);return f?`<b>da ${f[0]} a ${f[1]} €</b><small>${obOperaPr(a)?'opera e cornice · ':''}prezzo indicativo, confermato in negozio</small>`:'<b>Prezzo su richiesta</b>'}
+ return `<b>${eur(t)}</b><small>${obOperaPr(a)?'opera e cornice':'solo cornice'} · IVA inclusa</small>`}
+/* cornice vera (foto dell'asta o colore), passepartout e vetro intorno a un riquadro */
+function obFrame(X,Y,FW,FH,fr,pc,x,id){let s='';const m=x.m;
+ if(fr){if(m.foto)s+=photoMould(X,Y,FW,FH,fr,m,id);else{const T=TINTE[obFam(m)]||[obMouldCol(m),mixC(obMouldCol(m),'#ffffff',.3),mixC(obMouldCol(m),'#000000',.35)];const sd=(p,f)=>`<polygon points="${p}" fill="${f}"/>`,t=fr;
+  s+=sd(`${X},${Y} ${X+FW},${Y} ${X+FW-t},${Y+t} ${X+t},${Y+t}`,T[1])+sd(`${X},${Y} ${X+t},${Y+t} ${X+t},${Y+FH-t} ${X},${Y+FH}`,T[0])+sd(`${X+FW},${Y} ${X+FW},${Y+FH} ${X+FW-t},${Y+FH-t} ${X+FW-t},${Y+t}`,T[2]||T[0])+sd(`${X},${Y+FH} ${X+t},${Y+FH-t} ${X+FW-t},${Y+FH-t} ${X+FW},${Y+FH}`,T[2]||T[0])}}
+ if(pc&&x.pass){const px=X+fr,py=Y+fr,pw=FW-2*fr,ph=FH-2*fr;s+=`<rect x="${px}" y="${py}" width="${pw}" height="${ph}" fill="${passCol(x.pass)}"/><rect x="${px+pc-1.2}" y="${py+pc-1.2}" width="${pw-2*pc+2.4}" height="${ph-2*pc+2.4}" fill="#fff" opacity=".75"/>`}
+ else if(fr)s+=`<rect x="${X+fr}" y="${Y+fr}" width="${FW-2*fr}" height="${FH-2*fr}" fill="#000" opacity=".3"/>`;
+ return s}
+function obGloss(X,Y,FW,FH,fr,x){return x.glass?`<polygon points="${X+fr},${Y+fr} ${X+fr+(FW-2*fr)*.42},${Y+fr} ${X+fr},${Y+fr+(FH-2*fr)*.42}" fill="#fff" opacity=".10"/>`:''}
+/* miniatura della proposta: l'opera incorniciata sul colore della parete della sala */
+function obMini(a,x,id,sala){const dm=obDims(a),ar=+a.operaAR||ARC.get(a.foto)||0;let fw=dm.w,fh=dm.h;if(a.foto&&ar>0){const L=Math.max(fw,fh);if(ar>=1){fw=L;fh=L/ar}else{fh=L;fw=L*ar}}
+ const fcm=(+x.m.larg||30)/10,pc=x.pass?x.pcm:0,TW=fw+2*(pc+fcm),TH=fh+2*(pc+fcm),s=Math.min(210/TW,140/TH),W=fw*s,H=fh*s,fr=Math.max(2,fcm*s),p=pc*s,FW=W+2*(p+fr),FH=H+2*(p+fr),X=(260-FW)/2,Y=(175-FH)/2;
+ const SA=SALE.find(z=>z[0]===sala)||SALE[0];
+ return `<svg viewBox="0 0 260 175" aria-hidden="true"><defs><filter id="obsh${id}" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="5"/></filter></defs><rect width="260" height="175" fill="${SA[2][1]}"/><rect x="${X+4}" y="${Y+7}" width="${FW}" height="${FH}" fill="#000" opacity=".25" filter="url(#obsh${id})"/>${obFrame(X,Y,FW,FH,fr,p,x,id)}${a.foto?`<image href="${esc(a.foto)}" x="${X+fr+p}" y="${Y+fr+p}" width="${W}" height="${H}" preserveAspectRatio="xMidYMid slice"/>`:`<rect x="${X+fr+p}" y="${Y+fr+p}" width="${W}" height="${H}" fill="#efe9df"/>`}${obGloss(X,Y,FW,FH,fr,x)}</svg>`}
+async function obOpen(id){const a=D.articoli.find(x=>x.id===id);if(!a)return;close();if(typeof ofClose==='function')ofClose();
+ if(a.foto&&!+a.operaAR&&!ARC.has(a.foto))await fotoRatio(a.foto).catch(()=>{});
+ OB={id,sel:0,used:new Set(),list:null,P:[],sala:VSALA||salaOf(a)};obShow('<div class="obwait"><span class="spin"></span><p>Sto studiando i colori dell\'opera e le aste in magazzino…</p></div>');
+ const pal=await obPalette(a.fotoT||a.foto);if(!OB||OB.id!==id)return;OB.pal=pal;OB.list=obRank(a,pal);obNext();obDraw()}
+function obNext(){if(!OB)return;OB.P=obPick(OB.list,OB.used);if(!OB.P.length)return;OB.P.forEach(x=>OB.used.add(x.m.cod));if(OB.used.size>=new Set(OB.list.map(x=>x.m.cod)).size)OB.used=new Set(OB.P.map(x=>x.m.cod));OB.sel=0}
+function obShow(inner){let el=$('#obank');if(!el){el=document.createElement('div');el.id='obank';el.className='obank';el.setAttribute('role','dialog');el.setAttribute('aria-label','Banco delle opere');document.body.appendChild(el);document.documentElement.classList.add('oflock')}
+ const a=OB&&D.articoli.find(x=>x.id===OB.id);el.innerHTML=`<header class="obh"><div><small>Banco delle opere</small><b>${esc(a?a.des||a.cod:'')}</b>${a&&a.autore?`<span>${esc(a.autore)}</span>`:''}</div><button class="ofx" data-a="obClose" aria-label="Chiudi">×</button></header>${inner}`}
+function obDraw(){if(!OB)return;const a=D.articoli.find(x=>x.id===OB.id);if(!a)return obClose();const P=OB.P;
+ if(!P.length)return obShow('<div class="obwait"><p>In magazzino non ci sono cornici disponibili per questa opera.</p><button class="btn" data-a="obClose">Chiudi</button></div>');
+ const x=P[OB.sel]||P[0],o={...opO(a,OB.sala),prop:x,prezzoLab:''};
+ const act=OBSTUDIO()?`<button class="btn" data-a="obBanco">Apri al banco</button><button class="btn pri" data-a="obJob">Aggiungi a un lavoro</button>`:`<button class="btn pri" data-a="obAsk">Chiedi al negozio</button>`;
+ obShow(`<div class="obg"><div class="obstage"><div class="obsv">${museo(o,true)}</div>${salaChips(OB.sala,'obSala')}</div>
+ <div class="obside"><p class="obint">${OB.pal?'Ho letto i colori dell\'opera':'Non riesco a leggere i colori della foto: scelgo in base a tecnica e misure'}: ecco i 4 abbinamenti migliori con le aste disponibili.</p>
+ <div class="obl">${P.map((y,i)=>`<button class="obc ${i===OB.sel?'on':''}" data-a="obPick" data-i="${i}" aria-pressed="${i===OB.sel}"><span class="obm">${obMini(a,y,'ob'+i,OB.sala)}</span><span class="obt"><b>${esc(y.m.cod)}</b><small>${esc(cut(y.m.des||'',46))}</small><em>${y.pass?'Con passepartout':'Senza passepartout'}${y.glass?' · vetro':''}</em></span><span class="obp">${obPrezzo(y,a)}</span></button>`).join('')}</div>
+ <div class="obwhy"><h3>Perché la proposta ${OB.sel+1}</h3><ul>${obWhy(x,a).map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div>
+ <div class="obact"><button class="btn ghost" data-a="obMore">Altre proposte</button>${act}</div></div></div>`)}
+function obClose(){const e=$('#obank');if(e)e.remove();if(!$('#opfull'))document.documentElement.classList.remove('oflock');OB=null}
+/* la proposta scelta va nel banco (con l'opera come «Vendita» se è disponibile e ha un prezzo) */
+function obApply(){if(!OB)return null;const a=D.articoli.find(x=>x.id===OB.id),x=OB.P[OB.sel];if(!a||!x)return null;B=obB(x,a);OPENP={};saveB();return{a,x}}
+addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#obank'))obClose()});
+
 const ofMobile=()=>matchMedia('(max-width: 760px)').matches;
 function vFornitori(){
  const q=filt.q.toLowerCase();const L=D.fornitori.filter(f=>!q||(f.ditta+' '+f.citta+' '+f.note).toLowerCase().includes(q)).sort((a,b)=>a.ditta.localeCompare(b.ditta));
@@ -2166,6 +2269,14 @@ document.addEventListener('click',async e=>{
  if(a==='goGal'){filt.sez='opere';location.hash='articoli';return}
  if(a==='newOpera')return operaEdit();
  if(a==='opera')return operaView(t.dataset.id);
+ if(a==='obOpen')return obOpen(t.dataset.id);
+ if(a==='obClose')return obClose();
+ if(a==='obPick'){if(OB){OB.sel=+t.dataset.i;obDraw()}return}
+ if(a==='obMore'){obNext();return obDraw()}
+ if(a==='obSala'){if(OB){OB.sala=t.dataset.v;VSALA=t.dataset.v;obDraw()}return}
+ if(a==='obBanco'){if(!obApply())return;obClose();if(location.hash!=='#banco')location.hash='banco';else render();return toast('Proposta caricata al banco')}
+ if(a==='obJob'){if(!obApply())return;obClose();render();return addToJob()}
+ if(a==='obAsk'){const r=obApply();if(!r)return;obClose();render();if(typeof fbReqOpen==='function')return fbReqOpen('banco',null,{titolo:'Opera «'+cut(r.a.des||r.a.cod,60)+'» con cornice '+r.x.m.cod});return}
  if(a==='dupOpen'){const id=t.dataset.id;close();ofClose&&ofClose();const x=D.articoli.find(y=>y.id===id);if(!x)return;return sezOf(x)==='opere'?operaEdit(id):edit('articoli',id)}
  if(a==='dupOk'){DUPOK=true;const f=$('#ef');if(f)f.requestSubmit();return}
  if(a==='dupArch')return dupArchive();
@@ -2736,6 +2847,23 @@ tr.click:hover td{background:light-dark(#fafafc,#232325)}
 .gm{display:flex;flex-direction:column;min-width:0}.gm b{font-size:15px}.gm small,.gtc,.gms{color:var(--mute);font-size:13.5px}
 .gp{font-weight:600;font-size:14px;white-space:nowrap}.gst{font-size:12.5px;padding:4px 10px;border-radius:980px;background:rgba(52,199,89,.14);color:#248a3d;white-space:nowrap}.gst.sold{background:rgba(255,59,48,.12);color:#c9342b}
 @media(max-width:760px){.grow{grid-template-columns:60px minmax(0,1fr) auto;gap:12px}.gth{width:60px;height:60px}.gtc,.gms{display:none}.gst{grid-column:3}.gp{grid-column:3;grid-row:1}}
+.obank{position:fixed;inset:0;z-index:1001;background:#f5f5f7;color:#1d1d1f;display:flex;flex-direction:column;overflow:auto;-webkit-overflow-scrolling:touch}
+.obh{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(12px + env(safe-area-inset-top)) 20px 12px;background:rgba(245,245,247,.85);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);position:sticky;top:0;z-index:3;border-bottom:1px solid rgba(0,0,0,.08)}
+.obh div{display:flex;flex-direction:column;min-width:0}.obh small{color:#0071e3;font-weight:600;font-size:12px;letter-spacing:.02em;text-transform:uppercase}.obh b{font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.obh span{color:#6e6e73;font-size:13px}.obh .ofx{position:static;flex:none}
+.obg{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(320px,1fr);gap:22px;padding:20px;flex:1}
+.obstage{display:flex;flex-direction:column;gap:10px;min-width:0;position:sticky;top:84px;align-self:start}.obsv{border-radius:18px;overflow:hidden;background:#111;aspect-ratio:10/7;box-shadow:0 10px 30px rgba(0,0,0,.12)}.obsv svg{display:block;width:100%;height:100%}
+.obside{display:flex;flex-direction:column;gap:14px;min-width:0}.obint{margin:0;color:#6e6e73;font-size:14px}
+.obl{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.obc{display:flex;flex-direction:column;text-align:left;border:2px solid transparent;border-radius:16px;background:#fff;padding:0;overflow:hidden;font:inherit;color:inherit;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.06);transition:transform .2s,border-color .2s}
+.obc:hover{transform:translateY(-2px)}.obc.on{border-color:#0071e3}.obm svg{display:block;width:100%;aspect-ratio:260/175}
+.obt{display:flex;flex-direction:column;padding:10px 12px 4px;gap:2px}.obt small{color:#6e6e73;font-size:12px;line-height:1.3}.obt em{font-style:normal;font-size:12px;color:#0071e3;font-weight:600}
+.obp{display:flex;flex-direction:column;padding:2px 12px 12px}.obp b{font-size:16px}.obp small{color:#6e6e73;font-size:11.5px}
+.obwhy{background:#fff;border-radius:16px;padding:14px 16px}.obwhy h3{margin:0 0 6px;font-size:15px}.obwhy ul{margin:0;padding-left:18px;color:#3a3a3c;font-size:14px;line-height:1.5}
+.obact{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;position:sticky;bottom:0;padding:10px 0 calc(10px + env(safe-area-inset-bottom));background:linear-gradient(transparent,#f5f5f7 30%)}
+.obwait{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:40px;text-align:center;color:#6e6e73}
+.obwait .spin{width:34px;height:34px;border-radius:50%;border:3px solid #d2d2d7;border-top-color:#0071e3;animation:obspin .9s linear infinite}@keyframes obspin{to{transform:rotate(360deg)}}
+.ofbar .obgo{background:#0071e3;color:#fff}
+@media(max-width:860px){.obstage{position:static}.obstage .opsale{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px}.obstage .opsale button{flex:none}.obg{grid-template-columns:1fr;padding:12px;gap:14px}.obsv{aspect-ratio:4/3}.obl{gap:10px}.obt{padding:8px 10px 2px}.obp{padding:2px 10px 10px}.obh b{font-size:16px}.obact .btn{flex:1}}
 .opfull{position:fixed;inset:0;z-index:1000;background:#111}
 html.oflock,html.oflock body{overflow:hidden}
 .ofstage{position:absolute;inset:0}.ofstage svg{display:block;width:100%;height:100%}.ofstage g[data-k]{transform-box:view-box;will-change:transform,opacity}
