@@ -56,6 +56,7 @@ html.ospite .gpr{display:block!important}
 #glb[disabled]{opacity:.6}
 #glprova{width:100%;margin-top:12px;border:1px solid #424245;border-radius:18px;background:transparent;color:#f5f5f7;font:600 16px var(--sf);padding:12px 14px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
 #glprova small{font:400 12.5px var(--sf);color:#a1a1a6}#glprova:hover{border-color:#86868b}#glprova[disabled]{opacity:.6}
+.rqinf{margin:8px 0 0;font-size:12.5px;color:var(--mute)}.rqinf summary{cursor:pointer;color:var(--blue,#0071e3);font-size:13px}.rqinf div{max-height:220px;overflow:auto;margin-top:6px;padding:10px 12px;border-radius:10px;background:light-dark(#f5f5f7,#1c1c1e)}.rqinf p{margin:0 0 7px}
 .rqok{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:var(--mute);margin:10px 0 0}.rqok input{margin-top:3px}
 .rqo{font-size:12px;padding:1px 7px;border-radius:980px;background:light-dark(#fff4e5,#3a2a12);color:light-dark(#a05a00,#ffb340)}
 /* Accessi: modulo che si adatta al telefono */

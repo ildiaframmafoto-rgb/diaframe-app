@@ -418,7 +418,7 @@ function fbStart() {
     return render();
   }
   mode = 'db'; setStore();
-  F.onSnapshot(F.collection(fs, 'richieste'), s => { RICH = s.docs.map(d => ({ ...d.data(), id: d.id })); window.RICH_N = RICH.filter(r => r.stato === 'nuova').length; fbRender(); }, () => {});
+  F.onSnapshot(F.collection(fs, 'richieste'), s => { RICH = s.docs.map(d => ({ ...d.data(), id: d.id })); window.RICH_N = RICH.filter(r => r.stato === 'nuova').length; rqPulisci(); fbRender(); }, () => {});
   COLS.forEach(c => db.collection(c).onSnapshot(s => { if (s.fromCache && loaded[c]) return; D[c] = s.docs.map(d => noCat({ ...d.data(), id: d.id })); if (!s.fromCache) loaded[c] = 1; fbTempo(); fbRender(); }, () => toast('Errore archivio: ' + c)));
   db.doc(BANCO_DOC).onSnapshot(s => { if (!s.exists) return; const d = s.data(); if (d.dev !== DEV && (+d.ts || 0) > (+B.ts || 0)) { B = { ...d, righe: (d.righe || []).map(r => ({ ...r })) }; ls.set('f28banco', B); if (view === 'banco' || view === 'prova') render(); } }, () => {});
   db.doc('config/studio').onSnapshot(s => { if (s.exists) S = { ...DEF, ...s.data() }; loaded.S = 1; fbCheckOut(); render(); }, () => {});
@@ -434,7 +434,7 @@ const pubOk = a => a && +a.giac > 0;
 /* prezzo al pubblico (Listino 2 IVA inclusa) solo se l'asta ha un prezzo: serve per la forbice indicativa al banco e per le opere in galleria */
 function pubProj(a) { const o = catProj(a); delete o.pref; o.giac = 1; if (vetOk(a)) { o.pr2 = l2Iva(a); o.l2iva = true; if (+a.iva) o.iva = +a.iva; } return o; }
 function pubSync(a) { if (mode !== 'db' || !FBX || !a || !a.id) return; const r = FBX.F.doc(FBX.fs, 'pubblico/' + a.id); (pubOk(a) ? FBX.F.setDoc(r, JSON.parse(JSON.stringify(pubProj(a)))) : FBX.F.deleteDoc(r)).catch(() => {}); }
-const PUB_S = () => VET_S.filter(k => k !== 'esciTutti');
+const PUB_S = () => VET_S.filter(k => k !== 'esciTutti').concat('piva');
 function pubInfo() { if (mode !== 'db' || !FBX) return; const o = {}; PUB_S().forEach(k => { if (S[k] != null) o[k] = S[k]; }); FBX.F.setDoc(FBX.F.doc(FBX.fs, 'pubblico_info/studio'), JSON.parse(JSON.stringify(o))).catch(() => {}); }
 function catDel(id) { if (mode !== 'db' || !FBX) return; FBX.F.deleteDoc(FBX.F.doc(FBX.fs, 'catalogo/' + id)).catch(() => {}); FBX.F.deleteDoc(FBX.F.doc(FBX.fs, 'vetrina/' + id)).catch(() => {}); FBX.F.deleteDoc(FBX.F.doc(FBX.fs, 'pubblico/' + id)).catch(() => {}); }
 
@@ -705,8 +705,25 @@ function fbReqOpen(kind, cod) {
   <div class="rq" style="margin-bottom:14px"><div class="rqh"><b>${esc(it.titolo)}</b></div><ul class="rql">${it.righe.map(x => `<li>${esc(x)}</li>`).join('')}</ul>${it.totale ? `<p class="rqt"><b>${eur(it.totale)}</b> <span class="mute">IVA inclusa</span></p>` : ''}</div>
   ${window.OSPITE ? `<div class="form" style="grid-template-columns:1fr 1fr;margin-bottom:10px"><label class="f"><span>Nome e cognome</span><input id="rqNome" maxlength="60" autocomplete="name" required></label><label class="f"><span>Telefono</span><input id="rqTel" type="tel" maxlength="20" autocomplete="tel" inputmode="tel" required></label></div>` : ''}
   <label class="f"><span>Messaggio (facoltativo)</span><textarea id="rqMsg" rows="3" maxlength="${window.OSPITE ? 500 : 1000}" placeholder="Es. vorrei passare sabato mattina, o preferisco un colore più scuro…"></textarea></label>
-  ${window.OSPITE ? `<label class="rqok"><input type="checkbox" id="rqOk"> Acconsento a essere ricontattato da ${esc(S.nome || 'lo studio')} su questa richiesta. Nome e telefono servono solo a questo e non vengono usati per altro.</label>` : ''}
+  ${window.OSPITE ? `<label class="rqok"><input type="checkbox" id="rqOk"> Ho letto l'informativa e acconsento a essere ricontattato dallo Studio Fotografico Il Diaframma su questa richiesta. Nome e telefono servono solo a questo.</label>${rqInformativa()}` : ''}
   <div class="foot"><button class="btn" data-a="close">Annulla</button><button class="btn pri" data-a="fbReqSend">Invia la richiesta</button></div>`);
+}
+/* Privacy: le richieste senza accesso (nome e telefono) si cancellano da sole dopo 12 mesi, come dice l'informativa */
+const RQ_GIORNI = 365; let RQ_PUL = 0;
+function rqPulisci() {
+  if (Date.now() - RQ_PUL < 36e5 || !FBX) return; RQ_PUL = Date.now();
+  const lim = Date.now() - RQ_GIORNI * 864e5;
+  RICH.filter(r => r.ospite && +r.creato && +r.creato < lim).forEach(r => FBX.F.deleteDoc(FBX.F.doc(FBX.fs, 'richieste/' + r.id)).catch(() => {}));
+}
+function rqInformativa() {
+  const T = 'Studio Fotografico Il Diaframma', ind = [S.indirizzo, [S.cap, S.citta, S.prov ? '(' + S.prov + ')' : ''].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+  return `<details class="rqinf"><summary>Leggi l'informativa sulla privacy</summary><div>
+  <p><b>Chi tratta i dati.</b> ${esc(T)}${ind ? ', ' + esc(ind) : ''}${S.piva ? ', P.IVA ' + esc(S.piva) : ''}${S.email ? ', ' + esc(S.email) : ''}${S.tel ? ', tel. ' + esc(S.tel) : ''}.</p>
+  <p><b>Quali dati.</b> Nome, telefono, il messaggio e la cornice che hai configurato.</p>
+  <p><b>Perché.</b> Solo per risponderti e prepararti un preventivo (base: la tua richiesta e il tuo consenso, art. 6.1 a e b del Regolamento UE 2016/679). Non li usiamo per pubblicità e non li cediamo a nessuno.</p>
+  <p><b>Dove e per quanto.</b> Sono conservati sui server protetti di Google Firebase, che li tratta per nostro conto con le garanzie previste dal Regolamento; il sito usa reCAPTCHA di Google per bloccare i robot. Le richieste si cancellano da sole dopo 12 mesi.</p>
+  <p><b>I tuoi diritti.</b> Puoi chiedere in ogni momento di vedere, correggere o cancellare i tuoi dati e ritirare il consenso, scrivendo o telefonando ai recapiti qui sopra. Puoi anche rivolgerti al Garante per la protezione dei dati personali (www.garanteprivacy.it).</p>
+  <p><b>Se non li dai.</b> Senza nome e telefono non possiamo ricontattarti.</p></div></details>`;
 }
 /* Cambia la propria password: chiede quella attuale (Firebase la vuole per sicurezza) e la nuova, almeno 10 caratteri */
 function fbPwOpen() {
@@ -3447,6 +3464,7 @@ html.ospite .gpr{display:block!important}
 #glb[disabled]{opacity:.6}
 #glprova{width:100%;margin-top:12px;border:1px solid #424245;border-radius:18px;background:transparent;color:#f5f5f7;font:600 16px var(--sf);padding:12px 14px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
 #glprova small{font:400 12.5px var(--sf);color:#a1a1a6}#glprova:hover{border-color:#86868b}#glprova[disabled]{opacity:.6}
+.rqinf{margin:8px 0 0;font-size:12.5px;color:var(--mute)}.rqinf summary{cursor:pointer;color:var(--blue,#0071e3);font-size:13px}.rqinf div{max-height:220px;overflow:auto;margin-top:6px;padding:10px 12px;border-radius:10px;background:light-dark(#f5f5f7,#1c1c1e)}.rqinf p{margin:0 0 7px}
 .rqok{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:var(--mute);margin:10px 0 0}.rqok input{margin-top:3px}
 .rqo{font-size:12px;padding:1px 7px;border-radius:980px;background:light-dark(#fff4e5,#3a2a12);color:light-dark(#a05a00,#ffb340)}
 /* Accessi: modulo che si adatta al telefono */
