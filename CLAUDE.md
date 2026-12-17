@@ -53,6 +53,7 @@ Il titolare è Antonio, che scrive in italiano: rispondi sempre in italiano, in 
 
 ## Regole
 
+- **App Check** (reCAPTCHA Enterprise, chiave pubblica `DIAFRAME_APPCHECK` in `docs/firebase-config.js`, dominio `ildiaframmafoto-rgb.github.io`): `fbLoad` lo avvia prima di Firestore. Registrato il 17/12/2026 in sola osservazione; renderlo obbligatorio (Firebase → App Check → API) solo dopo aver visto che le richieste delle app risultano «verificate». Le app Mac/PC/Android caricano il sito, quindi usano lo stesso dominio.
 - **Versione dei dati (`ts`)**: in `clienti`, `fornitori`, `articoli`, `commesse`, `ordini`, `carichi` Firebase accetta una modifica solo se `ts` è più alto di quello salvato (`firestore.rules`). L'app lo fa da sola con `setGuard` in `save()`; chi modifica i dati da fuori (console, REST) deve aumentare `ts`. Niente cache persistente di Firestore e niente conversioni automatiche all'avvio: un dispositivo con dati vecchi non deve mai riscriverli. Il recupero point-in-time (7 giorni) è attivo.
 
 - **Foto**: le foto degli articoli sono file WebP su Storage (`aste/<id>/…`), con miniatura in `fotoT`; nell'articolo resta solo il collegamento. `save()` carica da solo ogni foto nuova (`fotoUp`); «Accessi» → «Alleggerisci l'archivio» sposta quelle rimaste come testo. Non rimettere foto in data URL nei documenti.

@@ -13,6 +13,12 @@ async function fbLoad() {
   if (!cfg || !cfg.apiKey) throw new Error('config');
   const [A, U, F] = await Promise.all([import(FBV + 'firebase-app.js'), import(FBV + 'firebase-auth.js'), import(FBV + 'firebase-firestore.js')]);
   const app = A.initializeApp(cfg);
+  /* App Check: Firebase riconosce solo le richieste che arrivano dal vero sito di Diaframe (reCAPTCHA invisibile, nessun clic) */
+  const ACK = window.DIAFRAME_APPCHECK;
+  if (ACK && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && location.protocol === 'https:') {
+    try { const C = await import(FBV + 'firebase-app-check.js'); C.initializeAppCheck(app, { provider: new C.ReCaptchaEnterpriseProvider(ACK), isTokenAutoRefreshEnabled: true }); }
+    catch (e) { console.warn('App Check non attivo', e); }
+  }
   let fs;
   /* niente copia salvata sul dispositivo: un telefono o un Mac rimasto spento giorni non deve mai riscrivere dati vecchi */
   try { fs = F.initializeFirestore(app, { localCache: F.memoryLocalCache() }); }

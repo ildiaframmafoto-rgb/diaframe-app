@@ -7,3 +7,5 @@ window.DIAFRAME_FB = {
   messagingSenderId: "500866128432",
   appId: "1:500866128432:web:dd0849183ad9b1158eebf5"
 };
+/* Chiave pubblica di App Check (reCAPTCHA Enterprise, valida solo per ildiaframmafoto-rgb.github.io). */
+window.DIAFRAME_APPCHECK = "6LeLAkouAAAAAIIuWSoC5s_9gyFo9oiY0vacpwFD";
