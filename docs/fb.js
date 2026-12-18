@@ -117,7 +117,7 @@ function fbStart() {
   if (FB_ROLE === 'ospite') {
     /* senza accesso: solo le aste disponibili, senza prezzi, costi, giacenze, fornitori, clienti o lavori; il banco resta sul dispositivo */
     mode = 'guest'; setStore(); B.listino = 2; B.cliente = '';
-    F.onSnapshot(F.collection(fs, 'pubblico'), s => { D.articoli = s.docs.map(d => noCat({ ...d.data(), id: d.id })); fbRender(); }, () => toast('Catalogo non disponibile'));
+    F.onSnapshot(F.collection(fs, 'pubblico'), s => { D.articoli = s.docs.map(d => noCat({ ...d.data(), id: d.id })); window.PUBLOAD = 1; fbRender(); }, () => toast('Catalogo non disponibile'));
     F.onSnapshot(F.doc(fs, 'pubblico_info/studio'), s => { if (s.exists()) { S = { ...DEF, ...s.data() }; render(); } }, () => {});
     try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {}
     return render();
@@ -131,7 +131,7 @@ function fbStart() {
   }
   if (FB_ROLE === 'cliente') {
     mode = 'guest'; setStore(); B.listino = 2; B.cliente = '';
-    F.onSnapshot(F.collection(fs, 'vetrina'), s => { D.articoli = s.docs.map(d => noCat({ ...d.data(), id: d.id })); fbRender(); }, () => toast('Catalogo non disponibile'));
+    F.onSnapshot(F.collection(fs, 'vetrina'), s => { D.articoli = s.docs.map(d => noCat({ ...d.data(), id: d.id })); window.PUBLOAD = 1; fbRender(); }, () => toast('Catalogo non disponibile'));
     F.onSnapshot(F.doc(fs, 'vetrina_info/studio'), s => { if (s.exists()) { S = { ...DEF, ...s.data() }; fbCheckOut(); render(); } }, () => {});
     if (FB_ME.cli) F.onSnapshot(F.doc(fs, 'miei/' + FB_ME.cli), s => { MIEI = s.exists() ? (s.data().lavori || []) : []; if (view === 'miei') render(); }, () => {});
     F.onSnapshot(F.query(F.collection(fs, 'richieste'), F.where('uid', '==', FB_USER.uid)), s => { RICH = s.docs.map(d => ({ ...d.data(), id: d.id })); if (view === 'miei') render(); }, () => {});
@@ -148,7 +148,11 @@ function fbStart() {
 
 /* ---------- catalogo pubblico, senza prezzi, per chi ha solo il catalogo ---------- */
 const CAT_K = ['cod', 'des', 'um', 'larg', 'tinta', 'stile', 'essenza', 'sez', 'autore', 'tecnica', 'misure', 'nuovo', 'fotoAR', 'foto', 'pref', 'anno', 'operaW', 'operaH', 'operaCornice', 'operaParete', 'operaSala', 'fotoCat', 'operaAR', 'fotoT', 'profFoto', 'profH', 'profB', 'fotoSeam'];
-function catProj(a) { const o = {}; CAT_K.forEach(k => { if (a[k] != null && a[k] !== '') o[k] = a[k]; }); o.sez = sezOf(a); if (o.sez === 'opere') o.giac = +a.giac > 0 ? 1 : 0; return o; }
+/* nelle copie pubbliche (catalogo, vetrina, pubblico) la descrizione non nomina i fornitori */
+const FORN_GEN = /^(cornici|cornice|srl|s\.r\.l\.?|spa|s\.p\.a\.?|snc|sas|trade|group|italia|di|e|&)$/i;
+function fornParole() { const w = new Set(['incom', 'paglia', 'salvadori', 'mascagni', 'pozzi', 'vetrotecni', 'nielsen', 'larson', 'roma moulding']); (D.fornitori || []).forEach(f => [f.sigla, f.ditta].forEach(x => String(x || '').split(/\s+/).forEach(p => { p = p.replace(/[^\p{L}\p{N}'-]/gu, ''); if (p.length >= 4 && !FORN_GEN.test(p)) w.add(p.toLowerCase()); }))); return [...w]; }
+function senzaForn(t) { let s = String(t || ''); fornParole().forEach(p => { s = s.replace(new RegExp('(^|[^\\p{L}])' + p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?=$|[^\\p{L}])', 'giu'), '$1'); }); return s.replace(/\(\s*\)/g, '').replace(/\s+([,.)])/g, '$1').replace(/\(\s+/g, '(').replace(/\s{2,}/g, ' ').trim(); }
+function catProj(a) { const o = {}; CAT_K.forEach(k => { if (a[k] != null && a[k] !== '') o[k] = a[k]; }); if (o.des && sezOf(a) !== 'opere') o.des = senzaForn(o.des) || o.cod; o.sez = sezOf(a); if (o.sez === 'opere') o.giac = +a.giac > 0 ? 1 : 0; return o; }
 function catSync(a) { if (mode !== 'db' || !FBX || !a || !a.id) return; FBX.F.setDoc(FBX.F.doc(FBX.fs, 'catalogo/' + a.id), JSON.parse(JSON.stringify(catProj(a)))).catch(() => {}); vetSync(a); pubSync(a); }
 /* ---------- «Prova una cornice» senza accesso: solo aste e opere disponibili in negozio, senza prezzi né quantità ---------- */
 /* le aste senza prezzo (né Listino 2) non si mostrano agli ospiti; «da prezzare» vuol dire solo che manca il Listino 1 */
@@ -381,7 +385,7 @@ const MI_ST = { preventivo: 'Preventivo', lavorazione: 'In lavorazione', pronto:
 function vMiei() {
   const nome = FB_ME && (FB_ME.cliNome || FB_ME.nome) || '';
   const R0 = [...RICH].sort((a, b) => (+b.creato || 0) - (+a.creato || 0));
-  return `<div class="head"><div><h1>I miei lavori</h1><p>${nome ? 'Ciao ' + esc(nome.split(' ')[0]) + '. ' : ''}Qui vedi i lavori che hai allo studio ${esc(S.nome || '')} e a che punto sono.</p></div><div class="tools"><a class="btn pri" href="#banco">Configura una cornice</a></div></div>
+  return `<div class="head"><div><h1>I miei lavori</h1><p>${nome ? 'Ciao ' + esc(nome.split(' ')[0]) + '. ' : ''}Qui vedi i lavori che hai allo studio Il Diaframma e a che punto sono.</p></div><div class="tools"><a class="btn pri" href="#banco">Configura una cornice</a></div></div>
   ${MIEI.length ? `<div class="mig">${MIEI.map(j => `<article class="mij ${j.stato}"><div class="rqh"><b>Lavoro n. ${esc(j.num)}</b><span class="rqs ${j.stato}">${MI_ST[j.stato] || esc(j.stato)}</span></div>
     <p class="mute rqm">Ricevuto il ${fbD(j.ricevuto)}${j.stato !== 'consegnato' && j.consegna ? ' · consegna prevista il <b>' + fbD(j.consegna) + '</b>' : ''}</p>
     ${(j.righe || []).length ? `<ul class="rql">${j.righe.map(r => `<li>${r.q > 1 ? r.q + ' × ' : ''}${esc(r.d)}</li>`).join('')}</ul>` : ''}${(j.righe || []).some(r => r.viz) ? `<p><button class="btn sm" data-a="fbMiDet" data-n="${esc(j.num)}">Anteprime da vicino</button></p>` : ''}
@@ -425,11 +429,11 @@ function fbReqOpen(kind, cod, extra) {
   if (window.OSPITE) it.totale = 0;
   FB_RQ = it;
   modal(`<header><h2>Chiedi al negozio</h2><button class="x" data-a="close" aria-label="Chiudi">×</button></header>
-  <p class="mute" style="margin-top:0">La richiesta arriva allo studio ${esc(S.nome || '')}, che ti risponde${S.tel ? ' (oppure chiama il ' + esc(S.tel) + ')' : ''}.</p>
+  <p class="mute" style="margin-top:0">La richiesta arriva allo studio Il Diaframma, che ti risponde${S.tel ? ' (oppure chiama il ' + esc(S.tel) + ')' : ''}.</p>
   <div class="rq" style="margin-bottom:14px"><div class="rqh"><b>${esc(it.titolo)}</b></div><ul class="rql">${it.righe.map(x => `<li>${esc(x)}</li>`).join('')}</ul>${it.totale ? `<p class="rqt"><b>${eur(it.totale)}</b> <span class="mute">IVA inclusa</span></p>` : ''}</div>
   ${window.OSPITE ? `<div class="form" style="grid-template-columns:1fr 1fr;margin-bottom:10px"><label class="f"><span>Nome e cognome</span><input id="rqNome" maxlength="60" autocomplete="name" required></label><label class="f"><span>Telefono</span><input id="rqTel" type="tel" maxlength="20" autocomplete="tel" inputmode="tel" required></label></div>` : ''}
   <label class="f"><span>Messaggio (facoltativo)</span><textarea id="rqMsg" rows="3" maxlength="${window.OSPITE ? 500 : 1000}" placeholder="Es. vorrei passare sabato mattina, o preferisco un colore più scuro…"></textarea></label>
-  ${window.OSPITE ? `<label class="rqok"><input type="checkbox" id="rqOk"> Ho letto l'informativa e acconsento a essere ricontattato dallo Studio Fotografico Il Diaframma su questa richiesta. Nome e telefono servono solo a questo.</label>${rqInformativa()}` : ''}
+  ${window.OSPITE ? `<label class="rqok"><input type="checkbox" id="rqOk"> Ho letto l'informativa e acconsento a essere ricontattato da Il Diaframma su questa richiesta. Nome e telefono servono solo a questo.</label>${rqInformativa()}` : ''}
   <div class="foot"><button class="btn" data-a="close">Annulla</button><button class="btn pri" data-a="fbReqSend">Invia la richiesta</button></div>`);
 }
 /* Privacy: le richieste senza accesso (nome e telefono) si cancellano da sole dopo 12 mesi, come dice l'informativa */
