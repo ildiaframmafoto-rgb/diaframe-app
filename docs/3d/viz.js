@@ -37,7 +37,9 @@ async function loadTex(src, mirror) {
   let url = src;
   try {
     if (!/^data:|^blob:/.test(src)) {
-      const r = await fetch(src, { mode: 'cors' });
+      /* la copia già mostrata nella pagina (Galleria, miniature) non ha il permesso di lettura: in quel caso si riscarica */
+      let r = await fetch(src, { mode: 'cors' }).catch(() => null);
+      if (!r || !r.ok) r = await fetch(src, { mode: 'cors', cache: 'reload' });
       if (!r.ok) throw 0;
       url = URL.createObjectURL(await r.blob());
     }

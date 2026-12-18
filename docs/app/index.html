@@ -1590,7 +1590,7 @@ const obDE=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2]);
 /* colori principali della foto: 5 gruppi di colore con il loro peso */
 function obPalette(src){if(!src)return Promise.resolve(null);if(OBPAL.has(src))return Promise.resolve(OBPAL.get(src));
  /* la foto si scarica a parte (fetch): la copia già mostrata nella pagina non si può leggere */
- const get=/^data:/.test(src)?Promise.resolve(src):fetch(src,{mode:'cors',cache:'no-store'}).then(r=>r.ok?r.blob():Promise.reject()).then(b=>URL.createObjectURL(b)).catch(()=>null);
+ const get=/^data:/.test(src)?Promise.resolve(src):fetch(src,{mode:'cors',cache:'reload'}).then(r=>r.ok?r.blob():Promise.reject()).then(b=>URL.createObjectURL(b)).catch(()=>null);
  return get.then(url=>new Promise(res=>{if(!url){OBPAL.set(src,null);return res(null)}const im=new Image();let done=false;const end=v=>{if(done)return;done=true;if(url!==src)URL.revokeObjectURL(url);OBPAL.set(src,v);res(v)};setTimeout(()=>end(null),9000);
   im.onload=()=>{try{const N=48,c=document.createElement('canvas'),r=im.width/im.height;c.width=r>=1?N:Math.max(8,Math.round(N*r));c.height=r>=1?Math.max(8,Math.round(N/r)):N;const x=c.getContext('2d');x.drawImage(im,0,0,c.width,c.height);
    const d=x.getImageData(0,0,c.width,c.height).data,P=[];for(let i=0;i<d.length;i+=4)if(d[i+3]>200)P.push([d[i],d[i+1],d[i+2]]);if(!P.length)return end(null);
