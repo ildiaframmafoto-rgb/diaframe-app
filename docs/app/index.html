@@ -449,7 +449,7 @@ function vetSync(a) { if (mode !== 'db' || !FBX || !a || !a.id) return; const r 
 const VET_S = ['nome', 'indirizzo', 'cap', 'citta', 'prov', 'tel', 'email', 'pass', 'sfrido', 'areaMin', 'soggetti', 'tinte', 'esciTutti', 'iva', 'ora', 'minuti', 'arrot', 'giorni', 'regS1', 'regS2', 'regInc', 'regBus', 'bStart', 'catDef'];
 function vetInfo() { if (mode !== 'db' || !FBX) return; const o = {}; VET_S.forEach(k => { if (S[k] != null) o[k] = S[k]; }); FBX.F.setDoc(FBX.F.doc(FBX.fs, 'vetrina_info/studio'), JSON.parse(JSON.stringify(o))).catch(() => {}); }
 function miProj(cid) {
-  const L = D.commesse.filter(c => c.cliente === cid && c.stato !== 'annullato').sort((a, b) => (+b.num || 0) - (+a.num || 0)).map(c => { const t = tot(c); return { num: c.num, stato: c.stato, ricevuto: c.ricevuto || '', consegna: c.consegna || '', righe: (c.righe || []).map(r => ({ d: r.descr || '', q: +r.q || 1 })), tot: t.tot, acconto: +c.acconto || 0, saldo: t.saldo }; });
+  const L = D.commesse.filter(c => c.cliente === cid && c.stato !== 'annullato').sort((a, b) => (+b.num || 0) - (+a.num || 0)).map(c => { const t = tot(c); return { num: c.num, stato: c.stato, ricevuto: c.ricevuto || '', consegna: c.consegna || '', righe: (c.righe || []).map(r => { const v = r.cfg && typeof vizFromCfg === 'function' ? vizFromCfg(r.cfg, r.cfg.img) : null; return v ? { d: r.descr || '', q: +r.q || 1, viz: v } : { d: r.descr || '', q: +r.q || 1 }; }), tot: t.tot, acconto: +c.acconto || 0, saldo: t.saldo }; });
   return JSON.parse(JSON.stringify({ lavori: L, agg: Date.now() }));
 }
 function miSync(o, prev) { if (mode !== 'db' || !FBX) return; new Set([o && o.cliente, prev && prev.cliente].filter(Boolean)).forEach(cid => FBX.F.setDoc(FBX.F.doc(FBX.fs, 'miei/' + cid), miProj(cid)).catch(() => {})); }
@@ -600,6 +600,7 @@ document.addEventListener('click', async e => {
   if (a === 'fbReqSend') return fbReqSend(t);
   if (a === 'fbPw') return fbPwOpen();
   if (a === 'fbPwSave') return fbPwSave(t);
+  if (a === 'fbMiDet') { const j = MIEI.find(x => String(x.num) === t.dataset.n); if (j) return detOpen((j.righe || []).map((r, k) => ({ title: 'Lavoro n. ' + j.num, sub: r.d, tab: 'Riga ' + (k + 1), viz: r.viz })).filter(x => x.viz)); return; }
   if (a === 'fbRqBanco' || a === 'fbRqDone' || a === 'fbRqDel') {
     const r = RICH.find(z => z.id === t.dataset.id); if (!r) return; const ref = F.doc(fs, 'richieste/' + r.id);
     if (a === 'fbRqDel') return ask('Eliminare la richiesta «' + r.titolo + '»?', async () => { try { await F.deleteDoc(ref); toast('Richiesta eliminata'); } catch (x) { toast('Non riuscito'); } });
@@ -664,7 +665,7 @@ function vMiei() {
   return `<div class="head"><div><h1>I miei lavori</h1><p>${nome ? 'Ciao ' + esc(nome.split(' ')[0]) + '. ' : ''}Qui vedi i lavori che hai allo studio ${esc(S.nome || '')} e a che punto sono.</p></div><div class="tools"><a class="btn pri" href="#banco">Configura una cornice</a></div></div>
   ${MIEI.length ? `<div class="mig">${MIEI.map(j => `<article class="mij ${j.stato}"><div class="rqh"><b>Lavoro n. ${esc(j.num)}</b><span class="rqs ${j.stato}">${MI_ST[j.stato] || esc(j.stato)}</span></div>
     <p class="mute rqm">Ricevuto il ${fbD(j.ricevuto)}${j.stato !== 'consegnato' && j.consegna ? ' · consegna prevista il <b>' + fbD(j.consegna) + '</b>' : ''}</p>
-    ${(j.righe || []).length ? `<ul class="rql">${j.righe.map(r => `<li>${r.q > 1 ? r.q + ' × ' : ''}${esc(r.d)}</li>`).join('')}</ul>` : ''}
+    ${(j.righe || []).length ? `<ul class="rql">${j.righe.map(r => `<li>${r.q > 1 ? r.q + ' × ' : ''}${esc(r.d)}</li>`).join('')}</ul>` : ''}${(j.righe || []).some(r => r.viz) ? `<p><button class="btn sm" data-a="fbMiDet" data-n="${esc(j.num)}">Anteprime da vicino</button></p>` : ''}
     <table class="mit"><tr><td>Totale</td><td class="num">${eur(j.tot)}</td></tr>${+j.acconto ? `<tr><td>Acconto versato</td><td class="num">${eur(j.acconto)}</td></tr>` : ''}${j.stato !== 'consegnato' ? `<tr class="t"><td>Da saldare</td><td class="num">${eur(j.saldo)}</td></tr>` : ''}</table></article>`).join('')}</div>` : '<div class="empty">Non ci sono ancora lavori a tuo nome.</div>'}
   ${R0.length ? `<h2 class="mih">Le tue richieste</h2><div class="rqg">${R0.map(r => rqCard(r, false)).join('')}</div>` : ''}`;
 }
@@ -1229,7 +1230,7 @@ function vBanco(){
  ${bEditBar()}
  ${tipoSeg()}
  ${empty()}
- <div class="cfgG"><div class="cfgL"><div id="bOut">${bOut(k)}</div><div class="cfgLa"${prontaFoto()?' hidden':''}><button class="lnk" data-a="img">${B.img?'Cambia la foto dell\'opera':'Metti la foto dell\'opera nell\'anteprima'}</button>${B.img?'<button class="lnk mute2" data-a="imgX">Togli foto</button>':''}</div></div>
+ <div class="cfgG"><div class="cfgL"><div id="bOut">${bOut(k)}</div><div class="cfgLa"${prontaFoto()?' hidden':''}>${vizFromCfg(bCfg())?'<button class="lnk" data-a="bDet">Vedi da vicino</button>':''}<button class="lnk" data-a="img">${B.img?'Cambia la foto dell\'opera':'Metti la foto dell\'opera nell\'anteprima'}</button>${B.img?'<button class="lnk mute2" data-a="imgX">Togli foto</button>':''}</div></div>
  <div class="cfgR">
   ${isT()?`<section class="st"><h2>Cornice da tavolo. <span>Su misura o già pronta?</span></h2>
    <div class="seg2" role="group" aria-label="Su misura o già pronta"><button data-a="bTmode" data-v="misura" class="${B.tmode==='pronta'?'':'on'}">Su misura</button><button data-a="bTmode" data-v="pronta" class="${B.tmode==='pronta'?'on':''}">Già pronta</button></div>
@@ -1308,7 +1309,7 @@ function vJob(id){
  <div class="steps">${STATI.map(([s,l])=>`<button class="${c.stato===s?'on':''}" data-a="stato" data-v="${s}">${l}</button>`).join('')}</div>
  <div class="job"><div>
   <div class="tbl"><table class="stack"><thead><tr><th>Descrizione</th><th class="num">Q.tà</th><th class="num">Prezzo</th><th class="num">IVA %</th><th class="num">Importo</th><th></th></tr></thead><tbody>${(c.righe||[]).map((r,i)=>`<tr class="ri"><td data-l="Descrizione"><input id="rd${i}" data-j="${i}" data-k="descr" value="${esc(r.descr)}" aria-label="Descrizione"></td><td data-l="Q.tà" style="width:80px"><input id="rq${i}" type="number" min="0" data-j="${i}" data-k="q" value="${esc(r.q)}" aria-label="Quantità"></td><td data-l="Prezzo" style="width:110px"><input id="rp${i}" type="number" step="0.01" data-j="${i}" data-k="prezzo" value="${esc(r.prezzo)}" aria-label="Prezzo"></td><td data-l="IVA %" style="width:74px"><input id="ri${i}" type="number" data-j="${i}" data-k="iva" value="${esc(r.iva)}" aria-label="IVA"></td><td data-l="Importo" class="num">${eur((+r.q||0)*(+r.prezzo||0))}</td><td class="racts">${r.cfg||/ — /.test(r.descr||'')||/da tavolo pronta/.test(r.descr||'')?`<button class="btn sm redit" data-a="rEdit" data-i="${i}" title="Riapri questa cornice al banco con le stesse scelte">Modifica</button>`:''}<button class="x" data-a="rDel" data-i="${i}" aria-label="Togli riga">×</button></td></tr>`).join('')||'<tr><td colspan="6" class="empty">Nessuna riga. Calcola una cornice al banco oppure aggiungi una riga libera.</td></tr>'}</tbody></table></div>
-  <div class="tools" style="margin-top:10px"><button class="btn sm" data-a="rAdd">+ Riga libera</button><button class="btn sm" data-a="rReg">+ Confezione regalo</button><button class="btn sm" data-a="toBanco">+ Cornice dal banco</button></div>
+  <div class="tools" style="margin-top:10px"><button class="btn sm" data-a="rAdd">+ Riga libera</button><button class="btn sm" data-a="rReg">+ Confezione regalo</button><button class="btn sm" data-a="toBanco">+ Cornice dal banco</button>${(c.righe||[]).some(r=>r.cfg&&vizFromCfg(r.cfg))?'<button class="btn sm" data-a="jDet">Anteprime</button>':''}</div>
   <label class="f" style="margin-top:18px"><span>Note interne</span><textarea id="jNote" data-c="note">${esc(c.note)}</textarea></label>
  </div><div class="panel">
   <div class="form" style="grid-template-columns:1fr 1fr"><label class="f full"><span>Cliente</span>${cliPick('jCli')}<select id="jCli" data-c="cliente" data-lazy="cli"><option value="">Cliente al banco</option>${(()=>{const k=cli(c.cliente);return k?`<option value="${esc(k.id)}" selected>${esc(k.nome)}</option>`:''})()}</select><button type="button" class="lnk clinew" data-a="cliNew" data-t="job">+ Nuovo cliente</button></label><label class="f"><span>Ricevuto il</span><input id="jRic" type="date" data-c="ricevuto" value="${esc(c.ricevuto)}"></label><label class="f"><span>Consegna prevista</span><input id="jCon" type="date" data-c="consegna" value="${esc(c.consegna)}"></label><label class="f"><span>Sconto %</span><input id="jScp" type="number" data-c="scontoPerc" value="${esc(c.scontoPerc)}"></label><label class="f"><span>Sconto €</span><input id="jSc" type="number" step="0.01" data-c="sconto" value="${esc(c.sconto)}"></label><label class="f full"><span>Acconto ricevuto €</span><input id="jAcc" type="number" step="0.01" data-c="acconto" value="${esc(c.acconto)}"></label></div>
@@ -1605,15 +1606,17 @@ function obNome(lab){let best='',bd=1e9;Object.entries(CNOMI).forEach(([k,h])=>{
 const obTec=o=>{const t=String(o.tecnica||'').toLowerCase();return /olio|acrilic|tela|scultur|mista/.test(t)?'tela':/foto|stampa|serigraf|litograf/.test(t)?'moderna':/acquerell|pastell|carbonc|incision|carta|matita|china/.test(t)?'carta':''};
 const obMouldCol=m=>{const t=m.tinta||'';if(t&&TINTE[t])return TINTE[t][0];const g=tGuess(m.des||'');return g?g.c:TINTE[''][0]};
 const obFam=m=>{if(m.tinta&&TINTE[m.tinta])return m.tinta;const d=(m.des||'').toLowerCase();return /\boro|gold|dorat/.test(d)?'oro':/argent|silver/.test(d)?'argento':/\bner|black/.test(d)?'nero':/bianc|white/.test(d)?'bianco':/avorio|panna|crema/.test(d)?'avorio':/noce|rovere|legno|natur|tiglio|ciliegio/.test(d)?'legno':''};
-const obPassList=()=>D.articoli.filter(a=>/cartonc.*pass|smuss|pass tela|passepartout/i.test(a.des||'')&&!isMould(a)&&+a.giac>0&&l2Iva(a)>0);
+const obPassList=()=>D.articoli.filter(a=>/cartonc.*pass|smuss|pass tela|passepartout/i.test(a.des||'')&&!isMould(a)&&(OBCAT()||+a.giac>0&&l2Iva(a)>0));
 const OBSTUDIO=()=>!window.GUEST&&!window.CLI;
+/* collaboratori con il solo catalogo: niente prezzi, ma le proposte sì */
+const OBCAT=()=>!!window.GUEST&&!window.OSPITE&&!window.CLI;
 const obGlass=o=>{if(obTec(o)==='tela')return null;const c=catDef(2),a=c&&art(c);return a&&isGlass(a)?a:(D.articoli.find(x=>isGlass(x)&&(OBSTUDIO()||l2Iva(x)>0))||null)};
 function obDims(a){const d=opDims(a);let w=+d.w||0,h=+d.h||0;if(!w||!h){const ar=+a.operaAR||ARC.get(a.foto)||0;if(w&&ar)h=r2(w/ar);else if(h&&ar)w=r2(h*ar);else{w=w||50;h=h||70}}return{w,h}}
 /* le proposte: ogni asta disponibile riceve un punteggio (colori, famiglia, proporzione, stile), poi con e senza passepartout */
 function obRank(a,pal){const o=a,dm=obDims(a),lng=Math.max(dm.w,dm.h),tec=obTec(o),warm=pal?pal.warm:true,L=pal?pal.L:60;
  const ideal=Math.max(15,Math.min(80,lng*.75));
  const fam={oro:(warm?.8:.45)+(tec==='tela'?.15:0)-(tec==='moderna'?.2:0),argento:(warm?.4:.75)+(tec==='moderna'?.1:0),nero:.55+(L>55?.2:0)+(tec==='moderna'?.2:0)-(L<30?.2:0),bianco:(L>65?.7:.35)+(tec==='moderna'?.1:0),avorio:(L>55&&warm?.7:.45),legno:(warm&&(!pal||pal.chroma<40)?.75:.5),'':.5};
- const M=D.articoli.filter(m=>isMould(m)&&+m.giac>0&&l2Iva(m)>0);
+ const M=D.articoli.filter(m=>isMould(m)&&(OBCAT()||+m.giac>0&&l2Iva(m)>0));
  const mould=M.map(m=>{const lab=obLab(obHex(obMouldCol(m)));let har=.35,eco=null;
   if(pal){pal.cols.forEach(c=>{const v=Math.pow(c.w,.3)*Math.exp(-obDE(lab,c.lab)/22);if(v>har){har=v;eco=c}})}
   const w=+m.larg||30,wid=Math.exp(-(((w-ideal)/(ideal*.55))**2)),st=String(m.stile||'').toLowerCase();
@@ -1643,7 +1646,7 @@ function obRighe(x,a){const R=bStart().filter(r=>{const v=(CATS[r.c]||{}).vis;re
 const obSogg=a=>{const t=String(a.tecnica||'').toLowerCase();return (S.soggetti||[]).find(z=>t&&(t.includes(z.toLowerCase())||z.toLowerCase().includes(t.split(' ')[0])))||(obTec(a)==='tela'?((S.soggetti||[]).find(z=>/dipint|tela|olio/i.test(z))||B.soggetto):B.soggetto)};
 const obOperaPr=a=>+a.giac>0?l2Iva(a):0;
 function obB(x,a){const dm=obDims(a);return{...B,edit:null,tipo:'parete',tmode:undefined,pronta:undefined,base:dm.w,altezza:dm.h,q:1,pass:x.pass?x.pcm:(+S.pass||5),passMode:'sim',regalo:null,listino:2,titolo:a.des||'',soggetto:obSogg(a),righe:obRighe(x,a),img:a.foto||null}}
-function obPrezzo(x,a){const k=calc(obB(x,a)),t=r2(k.lordo);const mis=k.lines.some(l=>l.a&&!(l.pu>0));
+function obPrezzo(x,a){if(OBCAT())return '';const k=calc(obB(x,a)),t=r2(k.lordo);const mis=k.lines.some(l=>l.a&&!(l.pu>0));
  if(window.OSPITE){const f=mis?null:ospForbice(t);return f?`<b>da ${f[0]} a ${f[1]} €</b><small>${obOperaPr(a)?'opera e cornice · ':''}prezzo indicativo, confermato in negozio</small>`:'<b>Prezzo su richiesta</b>'}
  return `<b>${eur(t)}</b><small>${obOperaPr(a)?'opera e cornice':'solo cornice'} · IVA inclusa</small>`}
 /* cornice vera (foto dell'asta o colore), passepartout e vetro intorno a un riquadro */
@@ -1659,7 +1662,7 @@ function obMini(a,x,id,sala){const dm=obDims(a),ar=+a.operaAR||ARC.get(a.foto)||
  const fcm=(+x.m.larg||30)/10,pc=x.pass?x.pcm:0,TW=fw+2*(pc+fcm),TH=fh+2*(pc+fcm),s=Math.min(210/TW,140/TH),W=fw*s,H=fh*s,fr=Math.max(2,fcm*s),p=pc*s,FW=W+2*(p+fr),FH=H+2*(p+fr),X=(260-FW)/2,Y=(175-FH)/2;
  const SA=SALE.find(z=>z[0]===sala)||SALE[0];
  return `<svg viewBox="0 0 260 175" aria-hidden="true"><defs><filter id="obsh${id}" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="5"/></filter></defs><rect width="260" height="175" fill="${SA[2][1]}"/><rect x="${X+4}" y="${Y+7}" width="${FW}" height="${FH}" fill="#000" opacity=".25" filter="url(#obsh${id})"/>${obFrame(X,Y,FW,FH,fr,p,x,id)}${a.foto?`<image href="${esc(a.foto)}" x="${X+fr+p}" y="${Y+fr+p}" width="${W}" height="${H}" preserveAspectRatio="xMidYMid slice"/>`:`<rect x="${X+fr+p}" y="${Y+fr+p}" width="${W}" height="${H}" fill="#efe9df"/>`}${obGloss(X,Y,FW,FH,fr,x)}</svg>`}
-async function obOpen(id){const a=D.articoli.find(x=>x.id===id);if(!a)return;close();if(typeof ofClose==='function')ofClose();
+async function obOpen(id){const a=D.articoli.find(x=>x.id===id);if(!a)return;close();if(typeof ofClose==='function')ofClose();if($('#det'))detClose();
  if(a.foto&&!+a.operaAR&&!ARC.has(a.foto))await fotoRatio(a.foto).catch(()=>{});
  OB={id,sel:0,used:new Set(),list:null,P:[],sala:VSALA||salaOf(a)};obShow('<div class="obwait"><span class="spin"></span><p>Sto studiando i colori dell\'opera e le aste in magazzino…</p></div>');
  const pal=await obPalette(a.fotoT||a.foto);if(!OB||OB.id!==id)return;OB.pal=pal;OB.list=obRank(a,pal);obNext();obDraw()}
@@ -1675,10 +1678,57 @@ function obDraw(){if(!OB)return;const a=D.articoli.find(x=>x.id===OB.id);if(!a)r
  <div class="obl">${P.map((y,i)=>`<button class="obc ${i===OB.sel?'on':''}" data-a="obPick" data-i="${i}" aria-pressed="${i===OB.sel}"><span class="obm">${obMini(a,y,'ob'+i,OB.sala)}</span><span class="obt"><b>${esc(y.m.cod)}</b><small>${esc(cut(y.m.des||'',46))}</small><em>${y.pass?'Con passepartout':'Senza passepartout'}${y.glass?' · vetro':''}</em></span><span class="obp">${obPrezzo(y,a)}</span></button>`).join('')}</div>
  <div class="obwhy"><h3>Perché la proposta ${OB.sel+1}</h3><ul>${obWhy(x,a).map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div>
  <div class="obact"><button class="btn ghost" data-a="obMore">Altre proposte</button>${act}</div></div></div>`)}
-function obClose(){const e=$('#obank');if(e)e.remove();if(!$('#opfull'))document.documentElement.classList.remove('oflock');OB=null}
+function obClose(){const e=$('#obank');if(e)e.remove();if(!$('#opfull')&&!$('#det'))document.documentElement.classList.remove('oflock');OB=null}
 /* la proposta scelta va nel banco (con l'opera come «Vendita» se è disponibile e ha un prezzo) */
 function obApply(){if(!OB)return null;const a=D.articoli.find(x=>x.id===OB.id),x=OB.P[OB.sel];if(!a||!x)return null;B=obB(x,a);OPENP={};saveB();return{a,x}}
-addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#obank'))obClose()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#obank')&&!$('#det'))obClose()});
+/* ---------- Inquadrature 3D della cornice (vista intera, angolo, tre quarti, profilo, passepartout e vetro).
+   Il motore è in ../3d/viz.js (three.js), caricato solo quando serve. Si aprono dalla Galleria (con la migliore
+   proposta del Banco delle opere), dal banco («Vedi da vicino» e riepilogo di «Aggiungi a un lavoro»), dai Lavori
+   («Anteprime») e da «I miei lavori» per il cliente. «Migliora con IA» non c'è ancora (scelta di Antonio). ---------- */
+let VIZM=null,DET=null;const VIZC=new Map();
+const vizLib=()=>VIZM||(VIZM=import(new URL('../3d/viz.js',location.href).href).catch(e=>{VIZM=null;throw e}));
+const vizM=m=>({foto:m.foto||'',fotoAR:+m.fotoAR||0,fotoSeam:!!m.fotoSeam,larg:+m.larg||30,alt:+m.alt||0,tinta:m.tinta||'',col:obMouldCol(m),des:m.des||'',stile:m.stile||''});
+const vizWall=s=>{const SA=SALE.find(z=>z[0]===s);return SA?SA[2][1]:'#ebe7e0'};
+function vizFromCfg(c,img){if(!c||(c.tipo==='tavolo'&&c.tmode==='pronta'))return null;const R=c.righe||[];
+ const rw=v=>{const r=R.find(r=>r&&r.a&&CATS[r.c]&&CATS[r.c].vis===v);return r?art(r.a):null};const m=rw('cornice');if(!m||!isMould(m))return null;
+ const p=rw('pass'),g=rw('vetro'),pc=+c.pass||0,sd=p?passSides(c,pc):null;
+ return{w:+c.base||30,h:+c.altezza||40,img:img||c.img||null,m:vizM(m),p:p&&pc>0?{col:passCol(p),cm:pc,sides:sd}:null,g:!!g,wall:vizWall()}}
+function vizShots(v){const k=JSON.stringify(v);if(VIZC.has(k))return VIZC.get(k);
+ const W=innerWidth<=860?960:1200,pr=vizLib().then(M=>M.renderViews(v,{W,H:W*.75}));VIZC.set(k,pr);pr.catch(()=>VIZC.delete(k));if(VIZC.size>14)VIZC.delete(VIZC.keys().next().value);return pr}
+/* il visore: L = elenco di {title,sub,viz,info,acts}; con più righe compaiono le schede per passare dall'una all'altra */
+function detOpen(L,i=0,sel=0){L=(Array.isArray(L)?L:[L]).filter(x=>x&&x.viz);if(!L.length)return toast('Qui non c\'è una cornice da mostrare da vicino');DET={L,i:Math.min(i,L.length-1),sel,shots:null,err:false};detLoad()}
+function detLoad(){if(!DET)return;const it=DET.L[DET.i],my=DET;DET.shots=null;DET.err=false;detShow();
+ vizShots(it.viz).then(s=>{if(DET===my&&DET.L[DET.i]===it){DET.shots=s;if(DET.sel>=s.length)DET.sel=0;detShow()}}).catch(e=>{console.warn('3D',e);if(DET===my){DET.err=true;detShow()}})}
+function detShow(){if(!DET)return;let el=$('#det');if(!el){el=document.createElement('div');el.id='det';el.className='det';el.setAttribute('role','dialog');el.setAttribute('aria-label','Inquadrature della cornice');document.body.appendChild(el);document.documentElement.classList.add('oflock')}
+ const it=DET.L[DET.i],S0=DET.shots,cur=S0&&S0[DET.sel];
+ el.innerHTML=`<header class="obh"><div><small>Da vicino</small><b>${esc(it.title||'')}</b>${it.sub?`<span>${esc(it.sub)}</span>`:''}</div><button class="ofx" data-a="detClose" aria-label="Chiudi">×</button></header>
+ ${DET.L.length>1?`<div class="detrows" role="tablist">${DET.L.map((x,k)=>`<button role="tab" aria-selected="${k===DET.i}" class="chip ${k===DET.i?'on':''}" data-a="detRow" data-i="${k}">${esc(x.tab||('Riga '+(k+1)))}</button>`).join('')}</div>`:''}
+ <div class="detg"><div class="detmain">${cur?`<img src="${cur.url}" alt="${esc(cur.label)}">`:DET.err?`<p class="obwait">Le inquadrature 3D non si possono preparare su questo dispositivo.</p>`:`<div class="obwait"><span class="spin"></span><p>Preparo le inquadrature in 3D con la foto vera dell'asta…</p></div>`}</div>
+ <div class="detside">${S0?`<div class="detth">${S0.map((s,k)=>`<button class="${k===DET.sel?'on':''}" data-a="detSel" data-i="${k}" aria-pressed="${k===DET.sel}"><img src="${s.url}" alt=""><span>${esc(s.label)}</span></button>`).join('')}</div>`:''}
+ ${it.info||''}<p class="mute detnote">Ricostruzione in 3D con la foto e le misure dell'asta: colori e venature reali possono variare leggermente.</p>${it.acts?`<div class="obact">${it.acts}</div>`:''}</div></div>`}
+function detClose(){const e=$('#det');if(e)e.remove();if(!$('#opfull')&&!$('#obank'))document.documentElement.classList.remove('oflock');DET=null}
+addEventListener('keydown',e=>{if(!$('#det'))return;if(e.key==='Escape')detClose();if(DET&&DET.shots&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){DET.sel=(DET.sel+(e.key==='ArrowRight'?1:-1)+DET.shots.length)%DET.shots.length;detShow()}});
+/* miniature dentro un riquadro (riepilogo di «Aggiungi a un lavoro») */
+function detThumbs(sel,v){const el=$(sel);if(!el||!v)return;vizShots(v).then(s=>{const e2=$(sel);if(!e2)return;e2.innerHTML=`<p class="mute">Da vicino · tocca per ingrandire</p><div class="detth sm">${s.map((x,k)=>`<button data-a="detAj" data-i="${k}"><img src="${x.url}" alt=""><span>${esc(x.label)}</span></button>`).join('')}</div>`}).catch(()=>{const e2=$(sel);if(e2)e2.remove()})}
+/* Galleria: l'opera con la migliore proposta del Banco delle opere */
+async function opDet(id){const a=D.articoli.find(x=>x.id===id);if(!a)return;
+ if(a.foto&&!+a.operaAR&&!ARC.has(a.foto))await fotoRatio(a.foto).catch(()=>{});
+ const dm=obDims(a),sala=VSALA||salaOf(a);const it={title:a.des||a.cod,sub:[a.autore,a.anno].filter(Boolean).join(', '),viz:null,tab:''};
+ DET={L:[{...it,viz:{w:dm.w,h:dm.h,img:a.foto||null,m:{larg:30,col:'#8a6a45'},p:null,g:false,wall:vizWall(sala)}}],i:0,sel:0,shots:null,err:false};detShow();
+ const pal=await obPalette(a.fotoT||a.foto),x=obPick(obRank(a,pal),new Set())[0];if(!DET||DET.L[0].title!==it.title)return;
+ const pr=obOperaPr(a),showPr=!(window.GUEST&&!window.OSPITE&&!window.CLI);
+ const info=`<dl class="detinfo">${a.tecnica?`<dt>Tecnica</dt><dd>${esc(a.tecnica)}</dd>`:''}<dt>Misure</dt><dd>${cmTxt(dm.w)} × ${cmTxt(dm.h)} cm</dd>${x?`<dt>Cornice proposta</dt><dd>${esc(x.m.cod)} · ${esc(cut(x.m.des||'',60))}${x.pass?' · con passepartout':''}${x.glass?' · vetro':''}</dd>`:''}${showPr&&pr?`<dt>Opera</dt><dd><b>${eur(pr)}</b></dd>`:''}${+a.giac>0?'':'<dt>Stato</dt><dd>Venduta</dd>'}</dl>`;
+ const acts=`<button class="btn ghost" data-a="detMuseo" data-id="${esc(a.id)}">Nel museo</button>${window.GUEST?'':`<button class="btn" data-a="ofEdit" data-id="${esc(a.id)}">Modifica</button>`}<button class="btn pri" data-a="obOpen" data-id="${esc(a.id)}">Componi la cornice</button>`;
+ const v=x?{w:dm.w,h:dm.h,img:a.foto||null,m:vizM(x.m),p:x.pass?{col:passCol(x.pass),cm:x.pcm}:null,g:!!x.glass,wall:vizWall(sala)}:{w:dm.w,h:dm.h,img:a.foto||null,m:{larg:35,col:(TINTE[a.operaCornice]||TINTE[''])[0],tinta:a.operaCornice||''},p:null,g:false,wall:vizWall(sala)};
+ DET.L=[{...it,viz:v,info,acts}];detLoad()}
+/* la foto dell'opera del cliente va su Storage e il lavoro tiene solo il collegamento (niente foto nei documenti) */
+async function lavImg(jid,i,src){if(!isData(src)||mode!=='db'||typeof fbUpload!=='function')return;try{const im=await imgLoad(src),b=await imgBlob(im,1400,.84),ext=b.type==='image/webp'?'webp':'jpg';
+ const u=await fbUpload('aste/lavori/'+String(jid).replace(/[^\w-]/g,'')+'/opera-'+hashStr(src)+'.'+ext,b);if(!u)return;const j=comm(jid);if(!j||!(j.righe||[])[i])return;
+ await save('commesse',{...j,righe:j.righe.map((r,k)=>k===i?{...r,cfg:{...(r.cfg||{}),img:u}}:r)})}catch(e){console.warn('foto del lavoro non caricata',e)}}
+function jobDet(c){const L=(c.righe||[]).map((r,k)=>({r,k})).filter(({r})=>r.cfg).map(({r,k})=>({title:'Lavoro n. '+c.num,sub:r.descr||'',tab:'Riga '+(k+1),viz:vizFromCfg(r.cfg,r.cfg.img)})).filter(x=>x.viz);
+ if(!L.length)return toast('In questo lavoro non ci sono cornici fatte al banco da mostrare');detOpen(L)}
+
 
 const ofMobile=()=>matchMedia('(max-width: 760px)').matches;
 function vFornitori(){
@@ -2664,15 +2714,16 @@ function regJobOpen(){const c=job();if(!c)return;let i=1;const f=(c.righe||[]).m
 async function regJobAdd(){const c=job();if(!c)return;const i=+$('#rgS').value,inc=$('#rgI').checked,bus=$('#rgB').checked;if(!inc&&!bus)return toast('Scegli incarto, busta o tutti e due');
  const lordo=r2((inc?regP('regInc',i):0)+(bus?regP('regBus',i):0)),iva=+S.iva||22;
  await save('commesse',{...c,righe:[...(c.righe||[]),{descr:capF(regTxt({inc,bus,size:i})),q:1,prezzo:r2(lordo/(1+iva/100)),iva,materiali:[]}]});close();render();toast('Confezione regalo aggiunta')}
+let AJV=null;
 function addToJob(){
- const k=calc();if(!k.lines.some(l=>l.a))return toast('Scegli almeno un materiale');
+ const k=calc();if(!k.lines.some(l=>l.a))return toast('Scegli almeno un materiale');AJV=vizFromCfg(bCfg(),B.img);
  const open=D.commesse.filter(c=>['preventivo','lavorazione'].includes(c.stato)).sort((a,b)=>b.num-a.num);
  const sug=open.filter(c=>B.cliente&&c.cliente===B.cliente);
- modal(`<header><h2>Aggiungi a un lavoro</h2><button class="x" data-a="close" aria-label="Chiudi">×</button></header><p>${esc(descr(B,k))}</p><p><b>${k.q} × ${eur(k.lordo)} IVA inclusa</b></p>
+ modal(`<header><h2>Aggiungi a un lavoro</h2><button class="x" data-a="close" aria-label="Chiudi">×</button></header><p>${esc(descr(B,k))}</p><p><b>${k.q} × ${eur(k.lordo)} IVA inclusa</b></p>${AJV?'<div class="ajdet" id="ajDet"><p class="mute"><span class="spin sm"></span> Preparo le inquadrature da vicino…</p></div>':''}
  <div class="foot" style="justify-content:flex-start"><button class="btn pri" data-a="addNew">Nuovo lavoro${B.cliente&&cli(B.cliente)?' per '+esc(cli(B.cliente).nome):''}</button></div>
- ${open.length?`<h3 style="margin:16px 0 8px">Oppure in un lavoro aperto</h3><div class="tbl"><table><tbody>${[...sug,...open.filter(c=>!sug.includes(c))].slice(0,12).map(c=>`<tr class="click" data-a="addTo" data-id="${esc(c.id)}"><td><b>n. ${esc(c.num)}</b></td><td>${esc(c.clienteNome||'Cliente al banco')}</td><td>${pill(c.stato)}</td></tr>`).join('')}</tbody></table></div>`:''}`);
+ ${open.length?`<h3 style="margin:16px 0 8px">Oppure in un lavoro aperto</h3><div class="tbl"><table><tbody>${[...sug,...open.filter(c=>!sug.includes(c))].slice(0,12).map(c=>`<tr class="click" data-a="addTo" data-id="${esc(c.id)}"><td><b>n. ${esc(c.num)}</b></td><td>${esc(c.clienteNome||'Cliente al banco')}</td><td>${pill(c.stato)}</td></tr>`).join('')}</tbody></table></div>`:''}`);;if(AJV)detThumbs('#ajDet',AJV)
 }
-function rowFromBanco(){const k=calc();return{descr:descr(B,k),soggetto:B.soggetto,q:k.q,prezzo:k.netto,iva:k.iva,materiali:k.lines.filter(l=>l.a).map(l=>({cod:l.a.cod,qta:l.q})),cfg:bCfg()}}
+function rowFromBanco(){const k=calc();return{descr:descr(B,k),soggetto:B.soggetto,q:k.q,prezzo:k.netto,iva:k.iva,materiali:k.lines.filter(l=>l.a).map(l=>({cod:l.a.cod,qta:l.q})),cfg:{...bCfg(),...(B.img&&!isData(B.img)?{img:B.img}:{})}}}
 /* ---------- modifica di un lavoro: la riga torna al banco con la stessa configurazione ---------- */
 const BCFG=['tipo','tmode','pronta','base','altezza','orient','q','min','soggetto','titolo','pass','righe','tamb','listino','regalo','passMode','pextra','pt','pb','pl','pr'];
 function bCfg(){const o={};BCFG.forEach(k=>{if(B[k]!==undefined)o[k]=B[k]});return JSON.parse(JSON.stringify(o))}
@@ -2689,7 +2740,7 @@ function cfgFromRow(r){const d=String(r.descr||''),o={q:+r.q||1,righe:[]};
 function rowEdit(c,i){const r=(c.righe||[])[i];if(!r)return;const cfg=r.cfg||cfgFromRow(r);
  if(!cfg.righe||!cfg.righe.length)if(!cfg.pronta)return toast('Questa riga è stata scritta a mano: non c\'è una cornice da riaprire al banco');
  OPENP={cornice:false,pronta:false,pass:false,vetro:false,supporto:false};
- B={...B,...JSON.parse(JSON.stringify(cfg)),cliente:c.cliente||'',img:null,edit:{j:c.id,i,num:c.num,d:r.descr||''},ts:Date.now()};
+ B={...B,...JSON.parse(JSON.stringify(cfg)),cliente:c.cliente||'',img:cfg.img||null,edit:{j:c.id,i,num:c.num,d:r.descr||''},ts:Date.now()};
  saveB();location.hash='banco';toast(r.cfg?'Modifica la cornice e premi «Aggiorna lavoro»':'Configurazione ricavata dalla descrizione: controllala, poi premi «Aggiorna lavoro»')}
 const bEditJob=()=>B.edit&&comm(B.edit.j);
 async function rowUpd(){const j=bEditJob();if(!j){B.edit=null;saveB();return render()}
@@ -2767,7 +2818,14 @@ document.addEventListener('click',async e=>{
  if(a==='hPrev')return homeGo(homeI-1);
  if(a==='goGal'){if(window.GUEST||window.CLI){location.hash='galleria';return}filt.sez='opere';location.hash='articoli';return}
  if(a==='newOpera')return operaEdit();
- if(a==='opera')return operaView(t.dataset.id);
+ if(a==='opera')return opDet(t.dataset.id);
+ if(a==='detClose')return detClose();
+ if(a==='detSel'){if(DET){DET.sel=+t.dataset.i;detShow()}return}
+ if(a==='detRow'){if(DET){DET.i=+t.dataset.i;DET.sel=0;detLoad()}return}
+ if(a==='detMuseo'){const id=t.dataset.id;detClose();return operaView(id)}
+ if(a==='detAj'){const v=AJV;close();return detOpen({title:B.titolo||'La cornice al banco',sub:cmTxt(+B.base||0)+' × '+cmTxt(+B.altezza||0)+' cm',viz:v},0,+t.dataset.i)}
+ if(a==='bDet')return detOpen({title:B.titolo||'La cornice al banco',sub:cmTxt(+B.base||0)+' × '+cmTxt(+B.altezza||0)+' cm',viz:vizFromCfg(bCfg(),B.img)});
+ if(a==='jDet'){const c=job();if(c)return jobDet(c);return}
  if(a==='obOpen')return obOpen(t.dataset.id);
  if(a==='obClose')return obClose();
  if(a==='obPick'){if(OB){OB.sel=+t.dataset.i;obDraw()}return}
@@ -2810,7 +2868,7 @@ document.addEventListener('click',async e=>{
  if(a==='galX'){GF={tec:'',aut:'',anno:'',mis:'',prz:''};return render()}
  if(a==='ofClose')return ofClose();
  if(a==='ofSala')return ofSala(t.dataset.id,t.dataset.v);
- if(a==='ofEdit'){const id=t.dataset.id;ofClose();close();return operaEdit(id)}
+ if(a==='ofEdit'){const id=t.dataset.id;if($('#det'))detClose();ofClose();close();return operaEdit(id)}
  if(a==='opFoto'){const i=document.createElement('input');i.type='file';i.accept='image/*,.heic,.heif';i.onchange=()=>opFile(i.files[0]);i.click();return}
  if(a==='opCrop')return opCropOpen();
  if(a==='opCropOk')return opCropOk();
@@ -2854,8 +2912,8 @@ document.addEventListener('click',async e=>{
  if(a==='bUpd')return rowUpd();
  if(a==='bEditX'){const j=bEditJob();B.edit=null;saveB();if(j){location.hash='lavoro-'+j.id;return toast('Modifica annullata: il lavoro resta com\'era')}return render()}
  if(a==='rEdit'){const c=job();if(c)return rowEdit(c,+t.dataset.i);return}
- if(a==='addNew'){const j=newJob(B.cliente);j.righe=[rowFromBanco()];await save('commesse',j);close();location.hash='lavoro-'+j.id;return toast('Lavoro n. '+j.num+' creato')}
- if(a==='addTo'){const j=comm(id);await save('commesse',{...j,righe:[...(j.righe||[]),rowFromBanco()]});close();location.hash='lavoro-'+j.id;return toast('Aggiunto al lavoro n. '+j.num)}
+ if(a==='addNew'){const j=newJob(B.cliente);j.righe=[rowFromBanco()];await save('commesse',j);close();lavImg(j.id,0,B.img);location.hash='lavoro-'+j.id;return toast('Lavoro n. '+j.num+' creato')}
+ if(a==='addTo'){const j=comm(id),n=(j.righe||[]).length;await save('commesse',{...j,righe:[...(j.righe||[]),rowFromBanco()]});close();lavImg(j.id,n,B.img);location.hash='lavoro-'+j.id;return toast('Aggiunto al lavoro n. '+j.num)}
  if(a==='fStato'){filt.stato=t.dataset.v;return render()}
  if(a==='fLow'){filt.low=!filt.low;return render()}
  if(a==='fSez'){filt.sez=t.dataset.v;return render()}
@@ -3346,6 +3404,18 @@ tr.click:hover td{background:light-dark(#fafafc,#232325)}
 .gm{display:flex;flex-direction:column;min-width:0}.gm b{font-size:15px}.gm small,.gtc,.gms{color:var(--mute);font-size:13.5px}
 .gp{font-weight:600;font-size:14px;white-space:nowrap}.gst{font-size:12.5px;padding:4px 10px;border-radius:980px;background:rgba(52,199,89,.14);color:#248a3d;white-space:nowrap}.gst.sold{background:rgba(255,59,48,.12);color:#c9342b}
 @media(max-width:760px){.grow{grid-template-columns:60px minmax(0,1fr) auto;gap:12px}.gth{width:60px;height:60px}.gtc,.gms{display:none}.gst{grid-column:3}.gp{grid-column:3;grid-row:1}}
+.det{position:fixed;inset:0;z-index:1003;background:#f5f5f7;color:#1d1d1f;display:flex;flex-direction:column;overflow:auto;-webkit-overflow-scrolling:touch}
+.detrows{display:flex;gap:8px;padding:10px 20px 0;overflow-x:auto}.detrows .chip{flex:none}
+.detg{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(280px,1fr);gap:22px;padding:20px;flex:1;align-items:start;align-content:start}
+.detmain{border-radius:18px;overflow:hidden;background:#e8e6e1;aspect-ratio:4/3;display:flex;align-items:center;justify-content:center;box-shadow:0 10px 30px rgba(0,0,0,.12);position:sticky;top:84px}.detmain img{display:block;width:100%;height:100%;object-fit:cover;animation:detin .35s ease}
+@keyframes detin{from{opacity:.35;transform:scale(1.015)}to{opacity:1;transform:none}}
+.detside{display:flex;flex-direction:column;gap:14px;min-width:0}
+.detth{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:10px}.detth button{border:2px solid transparent;border-radius:12px;background:#fff;padding:0;overflow:hidden;cursor:pointer;font:inherit;color:inherit;text-align:left;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+.detth button.on{border-color:#0071e3}.detth img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}.detth span{display:block;padding:6px 9px 8px;font-size:12.5px;font-weight:600}
+.detth.sm{grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}.ajdet{margin:10px 0 4px}.ajdet .mute{margin:0 0 6px;font-size:13px}
+.detinfo{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;background:#fff;border-radius:16px;padding:14px 16px;font-size:14px}.detinfo dt{color:#6e6e73}.detinfo dd{margin:0}
+.detnote{font-size:12px;margin:0}.spin.sm{display:inline-block;width:14px;height:14px;border-width:2px;vertical-align:-2px;margin-right:6px}
+@media(max-width:860px){.detg{grid-template-columns:1fr;padding:12px;gap:12px}.detmain{position:static}.detth{grid-template-columns:none;grid-auto-columns:minmax(104px,1fr);grid-auto-flow:column;overflow-x:auto}}
 .obank{position:fixed;inset:0;z-index:1001;background:#f5f5f7;color:#1d1d1f;display:flex;flex-direction:column;overflow:auto;-webkit-overflow-scrolling:touch}
 .obh{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(12px + env(safe-area-inset-top)) 20px 12px;background:rgba(245,245,247,.85);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);position:sticky;top:0;z-index:3;border-bottom:1px solid rgba(0,0,0,.08)}
 .obh div{display:flex;flex-direction:column;min-width:0}.obh small{color:#0071e3;font-weight:600;font-size:12px;letter-spacing:.02em;text-transform:uppercase}.obh b{font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.obh span{color:#6e6e73;font-size:13px}.obh .ofx{position:static;flex:none}
@@ -3360,7 +3430,7 @@ tr.click:hover td{background:light-dark(#fafafc,#232325)}
 .obwhy{background:#fff;border-radius:16px;padding:14px 16px}.obwhy h3{margin:0 0 6px;font-size:15px}.obwhy ul{margin:0;padding-left:18px;color:#3a3a3c;font-size:14px;line-height:1.5}
 .obact{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;position:sticky;bottom:0;padding:10px 0 calc(10px + env(safe-area-inset-bottom));background:linear-gradient(transparent,#f5f5f7 30%)}
 .obwait{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:40px;text-align:center;color:#6e6e73}
-.obwait .spin{width:34px;height:34px;border-radius:50%;border:3px solid #d2d2d7;border-top-color:#0071e3;animation:obspin .9s linear infinite}@keyframes obspin{to{transform:rotate(360deg)}}
+.spin{width:34px;height:34px;border-radius:50%;border:3px solid #d2d2d7;border-top-color:#0071e3;animation:obspin .9s linear infinite;display:inline-block;box-sizing:border-box}@keyframes obspin{to{transform:rotate(360deg)}}
 .ofbar .obgo{background:#0071e3;color:#fff}
 @media(max-width:860px){.obstage{position:static}.obstage .opsale{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px}.obstage .opsale button{flex:none}.obg{grid-template-columns:1fr;padding:12px;gap:14px}.obsv{aspect-ratio:4/3}.obl{gap:10px}.obt{padding:8px 10px 2px}.obp{padding:2px 10px 10px}.obh b{font-size:16px}.obact .btn{flex:1}}
 .opfull{position:fixed;inset:0;z-index:1000;background:#111}

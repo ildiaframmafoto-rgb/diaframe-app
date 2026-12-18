@@ -168,7 +168,7 @@ function vetSync(a) { if (mode !== 'db' || !FBX || !a || !a.id) return; const r 
 const VET_S = ['nome', 'indirizzo', 'cap', 'citta', 'prov', 'tel', 'email', 'pass', 'sfrido', 'areaMin', 'soggetti', 'tinte', 'esciTutti', 'iva', 'ora', 'minuti', 'arrot', 'giorni', 'regS1', 'regS2', 'regInc', 'regBus', 'bStart', 'catDef'];
 function vetInfo() { if (mode !== 'db' || !FBX) return; const o = {}; VET_S.forEach(k => { if (S[k] != null) o[k] = S[k]; }); FBX.F.setDoc(FBX.F.doc(FBX.fs, 'vetrina_info/studio'), JSON.parse(JSON.stringify(o))).catch(() => {}); }
 function miProj(cid) {
-  const L = D.commesse.filter(c => c.cliente === cid && c.stato !== 'annullato').sort((a, b) => (+b.num || 0) - (+a.num || 0)).map(c => { const t = tot(c); return { num: c.num, stato: c.stato, ricevuto: c.ricevuto || '', consegna: c.consegna || '', righe: (c.righe || []).map(r => ({ d: r.descr || '', q: +r.q || 1 })), tot: t.tot, acconto: +c.acconto || 0, saldo: t.saldo }; });
+  const L = D.commesse.filter(c => c.cliente === cid && c.stato !== 'annullato').sort((a, b) => (+b.num || 0) - (+a.num || 0)).map(c => { const t = tot(c); return { num: c.num, stato: c.stato, ricevuto: c.ricevuto || '', consegna: c.consegna || '', righe: (c.righe || []).map(r => { const v = r.cfg && typeof vizFromCfg === 'function' ? vizFromCfg(r.cfg, r.cfg.img) : null; return v ? { d: r.descr || '', q: +r.q || 1, viz: v } : { d: r.descr || '', q: +r.q || 1 }; }), tot: t.tot, acconto: +c.acconto || 0, saldo: t.saldo }; });
   return JSON.parse(JSON.stringify({ lavori: L, agg: Date.now() }));
 }
 function miSync(o, prev) { if (mode !== 'db' || !FBX) return; new Set([o && o.cliente, prev && prev.cliente].filter(Boolean)).forEach(cid => FBX.F.setDoc(FBX.F.doc(FBX.fs, 'miei/' + cid), miProj(cid)).catch(() => {})); }
@@ -319,6 +319,7 @@ document.addEventListener('click', async e => {
   if (a === 'fbReqSend') return fbReqSend(t);
   if (a === 'fbPw') return fbPwOpen();
   if (a === 'fbPwSave') return fbPwSave(t);
+  if (a === 'fbMiDet') { const j = MIEI.find(x => String(x.num) === t.dataset.n); if (j) return detOpen((j.righe || []).map((r, k) => ({ title: 'Lavoro n. ' + j.num, sub: r.d, tab: 'Riga ' + (k + 1), viz: r.viz })).filter(x => x.viz)); return; }
   if (a === 'fbRqBanco' || a === 'fbRqDone' || a === 'fbRqDel') {
     const r = RICH.find(z => z.id === t.dataset.id); if (!r) return; const ref = F.doc(fs, 'richieste/' + r.id);
     if (a === 'fbRqDel') return ask('Eliminare la richiesta «' + r.titolo + '»?', async () => { try { await F.deleteDoc(ref); toast('Richiesta eliminata'); } catch (x) { toast('Non riuscito'); } });
@@ -383,7 +384,7 @@ function vMiei() {
   return `<div class="head"><div><h1>I miei lavori</h1><p>${nome ? 'Ciao ' + esc(nome.split(' ')[0]) + '. ' : ''}Qui vedi i lavori che hai allo studio ${esc(S.nome || '')} e a che punto sono.</p></div><div class="tools"><a class="btn pri" href="#banco">Configura una cornice</a></div></div>
   ${MIEI.length ? `<div class="mig">${MIEI.map(j => `<article class="mij ${j.stato}"><div class="rqh"><b>Lavoro n. ${esc(j.num)}</b><span class="rqs ${j.stato}">${MI_ST[j.stato] || esc(j.stato)}</span></div>
     <p class="mute rqm">Ricevuto il ${fbD(j.ricevuto)}${j.stato !== 'consegnato' && j.consegna ? ' · consegna prevista il <b>' + fbD(j.consegna) + '</b>' : ''}</p>
-    ${(j.righe || []).length ? `<ul class="rql">${j.righe.map(r => `<li>${r.q > 1 ? r.q + ' × ' : ''}${esc(r.d)}</li>`).join('')}</ul>` : ''}
+    ${(j.righe || []).length ? `<ul class="rql">${j.righe.map(r => `<li>${r.q > 1 ? r.q + ' × ' : ''}${esc(r.d)}</li>`).join('')}</ul>` : ''}${(j.righe || []).some(r => r.viz) ? `<p><button class="btn sm" data-a="fbMiDet" data-n="${esc(j.num)}">Anteprime da vicino</button></p>` : ''}
     <table class="mit"><tr><td>Totale</td><td class="num">${eur(j.tot)}</td></tr>${+j.acconto ? `<tr><td>Acconto versato</td><td class="num">${eur(j.acconto)}</td></tr>` : ''}${j.stato !== 'consegnato' ? `<tr class="t"><td>Da saldare</td><td class="num">${eur(j.saldo)}</td></tr>` : ''}</table></article>`).join('')}</div>` : '<div class="empty">Non ci sono ancora lavori a tuo nome.</div>'}
   ${R0.length ? `<h2 class="mih">Le tue richieste</h2><div class="rqg">${R0.map(r => rqCard(r, false)).join('')}</div>` : ''}`;
 }
