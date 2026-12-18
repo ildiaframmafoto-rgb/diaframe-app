@@ -113,7 +113,7 @@ function fbStart() {
   window.CLI = FB_ROLE === 'cliente';
   document.documentElement.classList.toggle('isadmin', FB_ROLE === 'admin');
   window.GUEST = FB_ROLE === 'catalogo' || FB_ROLE === 'ospite';
-  const keep = FB_ROLE === 'catalogo' || FB_ROLE === 'ospite' ? ['home', 'galleria', 'banco', 'catalogo', 'prova'] : FB_ROLE === 'cliente' ? ['home', 'galleria', 'banco', 'catalogo', 'prova', 'miei'] : null;
+  const keep = FB_ROLE === 'catalogo' || FB_ROLE === 'ospite' ? ['home', 'galleria', 'banco', 'pronte', 'catalogo', 'prova'] : FB_ROLE === 'cliente' ? ['home', 'galleria', 'banco', 'pronte', 'catalogo', 'prova', 'miei'] : null;
   if (FB_ROLE === 'cliente' && !VIEWS.some(v => v[0] === 'miei')) VIEWS.push(['miei', 'I miei lavori']);
   if (['admin', 'completo'].includes(FB_ROLE) && !VIEWS.some(v => v[0] === 'richieste')) VIEWS.splice(VIEWS.findIndex(v => v[0] === 'clienti') + 1, 0, ['richieste', 'Richieste']);
   if (!VIEWS.some(v => v[0] === 'galleria')) VIEWS.splice(1, 0, ['galleria', 'Galleria']);
