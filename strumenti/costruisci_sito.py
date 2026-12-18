@@ -23,7 +23,6 @@ R("'<button class=\"gbtn\" data-a=\"guide\">Guida</button>'","(window.GUEST?'':'
 # il collegamento a Claude non serve: lo sostituisce fb.js
 R("async function connect(){","async function connectClaude(){")
 R("t.textContent=mode==='db'?'Archivio cloud sincronizzato':","t.textContent=mode==='guest'?'':mode==='db'?'Archivio sincronizzato':")
-h=h.replace("TX='foto/S-752-11.jpg'","TX='../img/intro-asta.jpg'")
 # Firebase si scarica subito, in parallelo con l'animazione iniziale
 _pre='<link rel="preconnect" href="https://firestore.googleapis.com" crossorigin><link rel="preconnect" href="https://firebasestorage.googleapis.com" crossorigin>'+''.join(f'<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/{m}.js" crossorigin>' for m in ['firebase-app','firebase-auth','firebase-firestore'])
 assert '<head>' in h
@@ -73,7 +72,6 @@ os.makedirs(OUT/'app/foto',exist_ok=True);os.makedirs(OUT/'img',exist_ok=True)
 (OUT/'app/index.html').write_text(h)
 for f in ['logo-mark.png','logo-light.png','logo-dark.png','logo-word.png','mark-white.png','icon-32.png','icon-180.png','icon-192.png','icon-512.png','icon-anim.jpg','carta.webp','pieghe.webp','grafica-busta.webp']:
   shutil.copy(IMG/'img'/f,OUT/'img'/f)
-shutil.copy(IMG/'foto/S-752-11.jpg',OUT/'img/intro-asta.jpg')
 for f in os.listdir(IMG/'foto'): shutil.copy(IMG/'foto'/f,OUT/'app/foto'/f)
 json.dump({"name":"Diaframe · Il Diaframma","short_name":"Diaframe","start_url":"./app/","scope":"./","display":"standalone","background_color":"#000000","theme_color":"#000000","icons":[{"src":"img/icon-192.png","sizes":"192x192","type":"image/png"},{"src":"img/icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]},open(OUT/'manifest.json','w'),ensure_ascii=False)
 (OUT/'.nojekyll').write_text('')
