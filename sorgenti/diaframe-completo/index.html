@@ -1189,7 +1189,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#obank')&&!$('#det'))obCl
    proposta del Banco delle opere), dal banco («Vedi da vicino» e riepilogo di «Aggiungi a un lavoro»), dai Lavori
    («Anteprime») e da «I miei lavori» per il cliente. «Migliora con IA» non c'è ancora (scelta di Antonio). ---------- */
 let VIZM=null,DET=null;const VIZC=new Map();
-const vizLib=()=>VIZM||(VIZM=import(new URL('../3d/viz.js',location.href).href).catch(e=>{VIZM=null;throw e}));
+const vizLib=()=>VIZM||(VIZM=import(new URL('../3d/viz.js?v=2',location.href).href).catch(e=>{VIZM=null;throw e}));
 const vizM=m=>({foto:m.foto||'',fotoAR:+m.fotoAR||0,fotoSeam:!!m.fotoSeam,larg:+m.larg||30,alt:+m.alt||0,tinta:m.tinta||'',col:obMouldCol(m),des:m.des||'',stile:m.stile||''});
 const vizWall=s=>{const SA=SALE.find(z=>z[0]===s);return SA?SA[2][1]:'#ebe7e0'};
 function vizFromCfg(c,img){if(!c||(c.tipo==='tavolo'&&c.tmode==='pronta'))return null;const R=c.righe||[];
