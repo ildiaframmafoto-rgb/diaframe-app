@@ -57,7 +57,7 @@ jobs:
       - name: Progetto Android
         run: |
           npx cap add android
-          npx capacitor-assets generate --android --iconBackgroundColor '#000000' --splashBackgroundColor '#000000'
+          npx capacitor-assets generate --android --iconBackgroundColor '#ffffff' --splashBackgroundColor '#000000'
           npx cap sync android
           mkdir -p android/app/src/main/assets
           cp solo-app.js android/app/src/main/assets/solo-app.js
