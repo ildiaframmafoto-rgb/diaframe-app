@@ -66,6 +66,18 @@ ipcMain.handle('cartelle:archivia', (e, p, sotto) => {
   fs.renameSync(p, dest);
   return { path: dest, mtime: Math.round(fs.statSync(dest).mtimeMs) };
 });
+// Backup del giorno in BACKUP (dentro la cartella dei documenti): un file al giorno, tiene gli ultimi 7. Cancella solo i propri backup.
+const BK_RE = /^Diaframe-backup-\d{4}-\d{2}-\d{2}\.json$/;
+ipcMain.handle('backup:salva', (e, testo) => {
+  if (!daDiaframe(e) || typeof testo !== 'string' || testo.length > 300 * 1024 * 1024 || !testo.startsWith('{"formato":"diaframe-backup-1"')) throw new Error('backup non valido');
+  const dir = path.join(radice(), 'BACKUP'); fs.mkdirSync(dir, { recursive: true });
+  const d = new Date(), nome = 'Diaframe-backup-' + d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') + '.json';
+  const dest = path.join(dir, nome), tmp = dest + '.tmp';
+  fs.writeFileSync(tmp, testo); fs.renameSync(tmp, dest);
+  const tutti = fs.readdirSync(dir).filter((f) => BK_RE.test(f)).sort();
+  tutti.slice(0, Math.max(0, tutti.length - 7)).forEach((f) => { try { fs.unlinkSync(path.join(dir, f)); } catch (x) {} });
+  return { path: dest, tenuti: Math.min(7, tutti.length) };
+});
 ipcMain.handle('cartelle:scegli', async (e) => {
   if (!daDiaframe(e)) return null;
   const r = await dialog.showOpenDialog(win, { title: 'Cartella dei documenti di Diaframe', message: 'Scegli la cartella che contiene FATTURE, CATALOGHI e DIAFRAME-CATALOGHI', properties: ['openDirectory', 'createDirectory'], defaultPath: radice() });
