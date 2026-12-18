@@ -142,7 +142,7 @@ export async function renderViews(v, opt = {}) {
   const L = Math.max(.8, (+v.m.larg || 30) / 10);              /* larghezza del profilo in cm */
   const Hh = (+v.m.alt > 0 ? +v.m.alt / 10 : Math.min(4.5, Math.max(1.4, L * .65)));
   const lip = Math.min(1.1, Math.max(.35, Hh * .32));
-  const f0 = profileFn(v.m)(0) * Hh, zArt = Math.max(.25, f0 - lip);
+  const f0 = profileFn(v.m)(0) * Hh, zArt = Math.max(.3, f0 - lip);
   const ov = .5;                                               /* la battuta copre mezzo centimetro */
   const Fw = Wi - 2 * ov, Fh = Hi - 2 * ov, Wo = Fw + 2 * L, Ho = Fh + 2 * L;
 
@@ -173,8 +173,10 @@ export async function renderViews(v, opt = {}) {
   /* cornice */
   sc.add(frameGroup(v, faceMat, sideMat, Fw, Fh, L, Hh, zArt));
   /* fondo dietro (chiude la vista di profilo) */
-  const back = new THREE.Mesh(new THREE.BoxGeometry(Wo - .2, Ho - .2, .3), new THREE.MeshStandardMaterial({ color: 0x6b5a48, roughness: .9 }));
-  back.position.z = .15; back.castShadow = true; sc.add(back);
+  /* il fondo resta sempre dietro l'opera (con le aste basse copriva la foto) */
+  const bd = Math.max(.04, Math.min(.3, zArt - .1));
+  const back = new THREE.Mesh(new THREE.BoxGeometry(Wo - .2, Ho - .2, bd), new THREE.MeshStandardMaterial({ color: 0x6b5a48, roughness: .9 }));
+  back.position.z = bd / 2; back.castShadow = true; sc.add(back);
 
   /* opera */
   const atx = artTexture(at); coverUV(atx, w, h);
