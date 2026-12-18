@@ -76,6 +76,18 @@ table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:12px 10p
 .fade{animation:fin .5s cubic-bezier(.2,.8,.2,1) both}@keyframes fin{from{opacity:0;transform:translateY(14px)}}
 footer{margin-top:70px;font-size:12px;color:var(--mute);text-align:center}
 @media(max-width:760px){.hero{grid-template-columns:1fr}.hero img{max-width:180px;order:-1}.login{margin-top:-40px}.g2{grid-template-columns:1fr}}
+/* pagina d'accesso: una sola schermata, tutto centrato, fondo nero */
+body.lgv{background:#000;color:#f5f5f7;color-scheme:dark}body.lgv .top{display:none}body.lgv main{max-width:none;padding:0}
+.lg{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(10px,2.2vh,22px);padding:max(env(safe-area-inset-top),clamp(14px,3vh,36px)) 16px max(env(safe-area-inset-bottom),clamp(12px,2.5vh,28px));text-align:center}
+.lmk{width:clamp(46px,8vh,80px);height:auto;display:block}
+.lg h1{font:800 clamp(30px,5.6vh,56px)/.95 var(--sf);text-transform:uppercase;letter-spacing:-.04em;margin:0}
+.lg .login{margin:clamp(2px,1vh,10px) 0 0;width:100%;max-width:380px;text-align:left;background:#1c1c1e;color:#f5f5f7;box-shadow:none;border-radius:20px;padding:clamp(16px,2.8vh,26px) clamp(16px,5vw,26px)}
+.lg .login h2{font-size:clamp(20px,3vh,24px);margin-bottom:4px}.lg .login>p{margin:0 0 clamp(8px,1.6vh,16px);color:#a1a1a6;font-size:14px}
+.lg label.f{color:#a1a1a6;margin-bottom:clamp(6px,1.2vh,12px)}.lg input{background:#000;border-color:#3a3a3c;color:#f5f5f7;padding:clamp(8px,1.3vh,11px) 14px}
+.lg label.c{margin:2px 0 6px;color:#f5f5f7}.lg .err{min-height:0;margin:0 0 6px}.lg .err:empty{display:none}
+.ct{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12.5px;color:#a1a1a6;margin:0}.ct p{margin:0}
+.cti{display:flex;gap:12px;margin-bottom:4px}.cti a{width:44px;height:44px;border-radius:50%;background:#1c1c1e;color:#f5f5f7;display:grid;place-items:center;transition:background .2s,transform .15s}.cti a:hover{background:#2c2c2e}.cti a:active{transform:scale(.94)}.cti svg{width:20px;height:20px}
+@media (max-height:600px){.ct p+p{display:none}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -105,9 +117,12 @@ function vDl(){return `<section class="fade"><div class="ver"><div><h2>Scarica D
   ${plat('android','Android','<ol><li>Scarica il file .apk sul telefono e aprilo.</li><li>Consenti l\'installazione da questa fonte, se richiesto.</li><li>Entra con il tuo nome utente e la password.</li></ol>',LATEST+'Diaframe-android.apk','Scarica per Android')}
   ${plat('ios','iPhone e iPad','<ol><li>Apri Diaframe con Safari ed entra.</li><li>Tocca Condividi e poi «Aggiungi alla schermata Home».</li><li>Diaframe compare tra le app con la sua icona.</li></ol>',APPURL,'Apri in Safari')}
  </div></section>`}
-function vLogin(msg){return `<section class="hero fade"><div><p class="ey">Il Diaframma · area riservata</p><h1>Diaframe</h1><p class="sub">Il gestionale della corniceria Il Diaframma. Per Windows, Mac, Android e iPhone.</p></div><img src="img/mark-white.png" alt=""></section>
- <form class="card login fade" id="lf" autocomplete="on"><h2>Accedi</h2><p>Nome utente e password ricevuti dallo studio.</p><label class="f">Nome utente<input id="lu" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required></label><label class="f">Password<input id="lp" name="password" type="password" autocomplete="current-password" required></label><label class="c"><input type="checkbox" id="lr" checked> Ricordami su questo dispositivo</label><div class="err" id="le" role="alert">${esc(msg||'')}</div><button class="btn pri" style="width:100%" id="lb">Accedi</button></form>`}
-function render(msg){$('#main').innerHTML=(USER?vDl():vLogin(msg))+'<footer>Diaframe · Il Diaframma</footer>';$('#who').textContent=USER?'Area riservata':'Il Diaframma'}
+const IG='https://www.instagram.com/diaframma_corniciai/',ICO={tel:'<path d="M5 4h3l2 5-2.5 1.5a11 11 0 0 0 6 6L15 14l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',ig:'<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6" fill="currentColor"/>',map:'<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>'};
+const ico=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k]}</svg>`;
+function vContatti(){return `<footer class="ct"><nav class="cti" aria-label="Contatti"><a href="tel:+390971700619" aria-label="Chiama lo 0971 700619">${ico('tel')}</a><a href="mailto:info@ildiaframma.net" aria-label="Scrivi a info@ildiaframma.net">${ico('mail')}</a><a href="${IG}" target="_blank" rel="noopener" aria-label="Instagram @diaframma_corniciai">${ico('ig')}</a><a href="https://maps.google.com/?q=C.so+Emanuele+Gianturco+9,+85021+Avigliano+PZ" target="_blank" rel="noopener" aria-label="Indirizzo sulla mappa">${ico('map')}</a></nav><p>C.so Emanuele Gianturco 9 · 85021 Avigliano (PZ)</p><p>Tel. 0971 700619 · info@ildiaframma.net</p></footer>`}
+function vLogin(msg){return `<section class="lg fade"><img class="lmk" src="img/mark-white.png" alt="il diaframma"><h1>Diaframe</h1>
+ <form class="card login" id="lf" autocomplete="on"><h2>Accedi</h2><p>Nome utente e password ricevuti dallo studio.</p><label class="f">Nome utente<input id="lu" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required></label><label class="f">Password<input id="lp" name="password" type="password" autocomplete="current-password" required></label><label class="c"><input type="checkbox" id="lr" checked> Ricordami su questo dispositivo</label><div class="err" id="le" role="alert">${esc(msg||'')}</div><button class="btn pri" style="width:100%" id="lb">Accedi</button></form>${vContatti()}</section>`}
+function render(msg){document.body.classList.toggle('lgv',!USER);$('#main').innerHTML=USER?vDl()+'<footer>Diaframe · Il Diaframma</footer>':vLogin(msg);$('#who').textContent=USER?'Area riservata':'Il Diaframma'}
 document.addEventListener('submit',async e=>{if(e.target.id!=='lf')return;e.preventDefault();const b=$('#lb'),er=$('#le');b.disabled=true;b.textContent='Verifica…';er.textContent='';
  try{const {U,auth}=FBX;await U.setPersistence(auth,$('#lr').checked?U.browserLocalPersistence:U.browserSessionPersistence);const em=await fbFindEmail($('#lu').value);if(!em)throw new Error('cred');await U.signInWithEmailAndPassword(auth,em,$('#lp').value)}
  catch(x){const c=x&&x.code||'';er.textContent=/too-many/.test(c)?'Troppi tentativi: riprova fra qualche minuto.':'Credenziali non valide.';b.disabled=false;b.textContent='Accedi'}});
