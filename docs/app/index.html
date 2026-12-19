@@ -35,6 +35,54 @@ button,input,select,textarea{font:inherit;color:inherit}
 .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .mute{color:var(--mute)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* comanda rapida */
+.cfgHa{display:flex;gap:6px 18px;align-items:center;flex-wrap:wrap;justify-content:flex-end;flex:none}
+.cfgH>div:first-child{min-width:0}
+.qkfil .srch{width:100%;box-sizing:border-box}
+.qkh{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:16px}
+.qks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 24px}
+.qkb{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:12px 14px;border-radius:16px;border:1px solid var(--al);background:var(--ag);color:inherit;font:inherit;cursor:pointer;text-align:left;min-height:66px;min-width:0}
+.qkb i{font-style:normal;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:600;background:var(--soft);margin-bottom:4px}
+.qkb b{font-size:15px;font-weight:600}.qkb small{font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.qkb.on{border-color:var(--ab);box-shadow:inset 0 0 0 1px var(--ab)}.qkb.on i{background:var(--ab);color:#fff}.qkb.done i{background:#34c759;color:#fff}
+.qkg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:40px;align-items:start}
+.qkL{position:sticky;top:24px}
+.qk .st{margin-bottom:26px}
+.qkf .pillb{min-height:50px;padding:10px 18px;font-size:16px}
+.qkw{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+.qkw .pillb{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:8px 16px;min-height:52px;line-height:1.2}
+.qkw .pillb b{font-weight:600}.qkw small{font-size:11.5px;opacity:.7}
+.qkfil .sws{margin-bottom:16px}
+.qkfil .swb i{width:40px;height:40px}
+.qkq{margin-top:4px}
+.qkhint{margin:0 0 14px;font-size:14px}
+.qkrs{border-top:1px solid var(--al)}
+.qkr{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--al)}
+.qkr small{display:block;color:var(--mute);font-size:13px;line-height:1.35;margin-top:2px}.qkr .num{font-weight:600;white-space:nowrap}
+.qkr.now b{color:var(--ab)}
+.qkmore{margin-top:14px;width:100%;min-height:50px;justify-content:center}
+.qkcli{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 16px;border-radius:14px;background:var(--soft)}
+.qkcli small{display:block;color:var(--mute);font-size:13px}
+.qknew{margin-top:12px}.qknew summary{cursor:pointer;color:var(--ab);font-weight:500;padding:10px 0;list-style:none;min-height:44px}
+.qknew summary::-webkit-details-marker{display:none}
+.qknew .btn{margin-top:10px;min-height:46px}
+.qkn{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.qkn .pillb{min-height:44px}
+#qkNt{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:12px 14px;border-radius:14px;border:1px solid var(--al);background:var(--bg);color:inherit;resize:vertical}
+.qbar .abtn{min-height:48px;font-size:16px;padding:12px 24px}
+@media(max-width:860px){
+ .qkg{grid-template-columns:1fr;gap:14px}
+ .qkL{position:static}
+ .qk .stage{aspect-ratio:16/10;max-height:30vh}
+ .qk .meas{font-size:13px}
+ .qks{gap:6px;margin-bottom:16px}
+ .qkb{padding:8px 8px;min-height:54px;border-radius:14px}
+ .qkb small{display:none}.qkb b{font-size:13px}.qkb i{width:22px;height:22px;font-size:12px;margin-bottom:2px}
+ .qkh{align-items:flex-start;flex-direction:column;gap:6px;margin-bottom:12px}
+ .qkh h1{font-size:28px}
+ .qbar .cbb{grid-column:1/-1;display:flex;gap:8px}
+ .qbar .abtn{flex:1}
+}
 </style>
 </head>
 <body>
@@ -1177,7 +1225,7 @@ function render(){regTinte();pubPass();/* le conversioni una tantum (foto dei ca
 }
 
 function empty(){return D.articoli.length?'':`<div class="panel" style="margin-bottom:18px"><b>Nessun articolo in archivio.</b> <span class="mute">Inserisci le tue aste, vetri e cartoni per usare il banco di calcolo.</span> <button class="btn sm pri" data-a="edit" data-c="articoli">Nuovo articolo</button></div>`}
-let BF={q:'',t:''};
+let BF={q:'',t:'',w:''};
 const FMT=[[13,18],[18,24],[20,30],[24,30],[30,40],[40,50],[50,70],[70,100]];
 const curM=v=>{const i=rowOf(v);return i>=0?B.righe[i].a:''};
 /* ---------- profilo dell'asta ---------- */
@@ -1223,7 +1271,7 @@ function passUI(){const m=B.passMode||'sim',p=+B.pass||0;
  return `<h3 class="xh" style="margin-top:22px">Simmetria del riquadro</h3><div class="psym" role="radiogroup" aria-label="Simmetria del passepartout">${M.map(([k,l,s,i])=>`<button class="psb ${m===k?'on':''}" data-a="pMode" data-v="${k}" role="radio" aria-checked="${m===k}">${i}<b>${l}</b><small>${s}</small></button>`).join('')}</div><div class="pfields">${f}</div>`}
 function mouldGrid(){
  const cur=curM('cornice');const q=BF.q.toLowerCase();
- let L=D.articoli.filter(isMould);if(BF.t)L=L.filter(a=>(a.tinta||'')===BF.t);if(q)L=L.filter(a=>(a.cod+' '+a.des+' '+(a.stile||'')).toLowerCase().includes(q));
+ let L=D.articoli.filter(isMould);if(BF.t)L=L.filter(a=>(a.tinta||'')===BF.t);if(BF.w)L=L.filter(qkWok);if(q)L=L.filter(a=>(a.cod+' '+a.des+' '+(a.stile||'')).toLowerCase().includes(q));
  L.sort((a,b)=>(b.cod===cur)-(a.cod===cur)||(!!b.foto-!!a.foto)||(b.pref?1:0)-(a.pref?1:0)||a.cod.localeCompare(b.cod));
  return L.length?L.slice(0,BLIM).map(a=>bTile('cornice',a,a.cod===cur)).join('')+(L.length>BLIM?`<button class="more" data-a="bMore" style="grid-column:1/-1">Mostra altre ${Math.min(24,L.length-BLIM)} cornici · ne restano ${L.length-BLIM}</button>`:''):'<p class="mute">Nessuna cornice con questi filtri.</p>'}
 let BLIM=24;
@@ -1234,7 +1282,7 @@ const ospSenzaPrezzo=()=>[...(B.righe||[]).map(r=>r.a),isPronta()?B.pronta:null]
 function ospPrezzo(k){if(!isPronta()&&!art(curM('cornice')))return '<div class="ospr"><small>Prezzo indicativo</small><b>scegli la cornice</b></div>';const f=ospSenzaPrezzo()?null:ospForbice(k.lordo*k.q);return `<div class="ospr">${f?`<small>Prezzo indicativo${k.q>1?' · '+k.q+' pezzi':''}</small><b>da ${f[0]} a ${f[1]} €</b><small>confermato in negozio</small>`:'<small>Prezzo</small><b>su richiesta</b>'}</div>`}
 function bBar(k){const a=isPronta()?art(B.pronta):art(curM('cornice'));return `<div class="cbi"><b>${nf(B.base,1)} × ${nf(B.altezza,1)} cm${isT()?' · da tavolo':''}</b><span>${a?esc(a.cod)+' · '+esc(cut(a.des,38)):'Nessuna cornice scelta'}</span></div><div class="cbp"><small>${k.q>1?k.q+' pezzi · ':''}IVA inclusa</small><b>${eur(k.lordo*k.q)}</b></div>${window.OSPITE?ospPrezzo(k):''}<div class="cbb">${prontaFoto()?'':`<a class="abtn ghost" href="#prova">${isT()?'Prova da tavolo':'Prova a parete'}</a>`}${bEditJob()?`<button class="abtn" data-a="bUpd">Aggiorna lavoro n. ${esc(bEditJob().num)}</button>`:'<button class="abtn" data-a="bAdd">Aggiungi a un lavoro</button>'}<button class="abtn creq" data-a="fbReq">Chiedi al negozio</button></div>`}
 function bSum(k){return `<table class="brk sumt">${k.lines.filter(l=>l.a).map(l=>`<tr><td>${esc(l.c.n)} <span class="mute">${esc(l.a.cod)} · ${nf(l.q)} ${esc(l.um)}</span></td><td class="num">${eur(l.tot)}</td></tr>`).join('')}<tr><td>Manodopera ${nf(B.min,0)} min</td><td class="num">${eur(k.lav)}</td></tr>${k.reg&&k.reg.tot?`<tr><td>${capF(regTxt(k.reg))} <span class="mute">IVA incl.</span></td><td class="num">${eur(k.reg.tot)}</td></tr>`:''}<tr><td>Imponibile a pezzo</td><td class="num">${eur(k.netto)}</td></tr><tr><td>IVA ${k.iva}%</td><td class="num">${eur(k.lordo-k.netto)}</td></tr><tr class="t"><td>Totale${k.q>1?' · '+k.q+' pezzi':''}</td><td class="num">${eur(k.lordo*k.q)}</td></tr></table>`}
-function vBanco(){
+function vBancoFull(){
  const k=calc();const cl=D.clienti.slice().sort((a,b)=>a.nome.localeCompare(b.nome));
  const arts=D.articoli.slice().sort((a,b)=>a.cod.localeCompare(b.cod));
  const pass=D.articoli.filter(a=>/cartonc.*pass|smuss|pass tela|passepartout/i.test(a.des)&&!isMould(a));
@@ -1245,7 +1293,7 @@ function vBanco(){
  const isF=(w,h)=>(+B.base===w&&+B.altezza===h);
  const extra=B.righe.filter(r=>!['cornice','pass','vetro','supporto'].includes((CATS[r.c]||{}).vis)).length;
  return `<div class="cfg">
- <div class="cfgH"><div><p class="eyebrow">Banco di calcolo</p><h1>Configura la cornice.</h1></div><button class="lnk" data-a="bReset">Ricomincia</button></div>
+ <div class="cfgH"><div><p class="eyebrow">Banco di calcolo</p><h1>Configura la cornice.</h1></div><div class="cfgHa">${OBSTUDIO()&&!B.edit?'<button class="lnk" data-a="qkOn">Comanda rapida</button>':''}<button class="lnk" data-a="bReset">Ricomincia</button></div></div>
  ${bEditBar()}
  ${tipoSeg()}
  ${empty()}
@@ -1295,6 +1343,79 @@ function vBanco(){
  <div class="cbar" id="bBar">${bBar(k)}</div>
  </div>`;
 }
+/* ---------- comanda rapida (scelte di Antonio del 19/12/2026): 4 passi grandi per telefono e iPad ---------- */
+let QK=ls.get('f28qk',null)||{step:1,rows:[],note:''};const QKIMG=[];
+const qkSave=()=>ls.set('f28qk',QK);
+const useQK=()=>OBSTUDIO()&&!B.edit&&!ls.get('f28qkoff',false);
+function vBanco(){return useQK()?vComanda():vBancoFull()}
+const QKS=[['Misura','Quanto è grande'],['Cornice','Quale asta'],['Finiture','Passepartout e vetro'],['Cliente','e salva']];
+const QKNOTE=['Opera fragile','Chiamare quando è pronto','È un regalo','Urgente','L’opera la porta dopo','Ritira un’altra persona'];
+const QKW=[['','Tutte'],['s','Sottili','fino a 20 mm'],['m','Medie','20-35 mm'],['l','Larghe','35-50 mm'],['xl','Molto larghe','oltre 50 mm']];
+const qkWok=a=>{const w=+a.larg||0;return !BF.w||(BF.w==='s'?w>0&&w<=20:BF.w==='m'?w>20&&w<=35:BF.w==='l'?w>35&&w<=50:w>50)};
+const qkCur=k=>k.lines.some(l=>l.a)&&(isPronta()?!!art(B.pronta):!!art(curM('cornice')));
+const rowTot=r=>tot({righe:[r]}).tot;
+function qkTot(k){return tot({righe:[...QK.rows,...(qkCur(k)?[rowFromBanco()]:[])]}).tot}
+function vComanda(){
+ const k=calc(),st=QK.step||1,n=QK.rows.length;
+ const steps=`<nav class="qks" aria-label="Passi della comanda">${QKS.map(([t,s],i)=>`<button class="qkb ${st===i+1?'on':''} ${st>i+1?'done':''}" data-a="qkGo" data-s="${i+1}" aria-current="${st===i+1?'step':'false'}"><i>${st>i+1?'✓':i+1}</i><b>${t}</b><small>${s}</small></button>`).join('')}</nav>`;
+ return `<div class="cfg qk">
+ <div class="qkh"><div><p class="eyebrow">Comanda rapida${n?' · '+n+(n===1?' cornice pronta':' cornici pronte'):''}</p><h1>${['Misura dell’opera.','Scegli la cornice.','Finiture.','Cliente e salva.'][st-1]}</h1></div><div class="cfgHa"><button class="lnk" data-a="bReset">Ricomincia</button><button class="lnk" data-a="qkOff">Banco completo</button></div></div>
+ ${steps}${empty()}
+ <div class="qkg"><div class="qkL"><div id="bOut">${bOut(k)}</div></div>
+ <div class="qkR" id="qkR">${[qk1,qk2,qk3,qk4][st-1](k)}</div></div>
+ <div class="cbar qbar" id="qBar">${qkBar(k)}</div></div>`}
+function qk1(){const isF=(w,h)=>(+B.base===w&&+B.altezza===h);
+ return `${tipoSeg()}${isT()?`<section class="st"><div class="seg2" role="group" aria-label="Su misura o già pronta"><button data-a="bTmode" data-v="misura" class="${B.tmode==='pronta'?'':'on'}">Su misura</button><button data-a="bTmode" data-v="pronta" class="${B.tmode==='pronta'?'on':''}">Già pronta</button></div><h3 class="xh" style="margin-top:16px">Formato</h3>${B.tmode==='pronta'?'<p class="mute">La scegli al passo 2.</p>':fmtTButtons()+oriSeg()}</section>`:`<section class="st"><h3 class="xh">Formati più usati</h3><div class="fmts qkf">${FMT.map(([w,h])=>`<button class="pillb ${isF(w,h)?'on':''}" data-a="fmt" data-w="${w}" data-h="${h}">${w}×${h}</button>`).join('')}</div>
+ <div class="big2"><label><span>Base</span><input id="bBase" type="number" min="1" step="0.5" inputmode="decimal" data-b="base" value="${esc(B.base)}"><em>cm</em></label><span class="xx">×</span><label><span>Altezza</span><input id="bAlt" type="number" min="1" step="0.5" inputmode="decimal" data-b="altezza" value="${esc(B.altezza)}"><em>cm</em></label></div></section>`}
+ <section class="st"><div class="stepper qkq"><span>Quante cornici uguali</span><button data-a="bStep" data-k="q" data-d="-1" aria-label="Meno">−</button><input id="bQ" type="number" min="1" step="1" inputmode="numeric" data-b="q" value="${esc(B.q)}"><button data-a="bStep" data-k="q" data-d="1" aria-label="Più">+</button></div></section>`}
+function qk2(){if(isT()&&B.tmode==='pronta')return `<section class="st"><div class="tiles">${readyList().map(a=>readyTile(a,B.pronta===a.cod)).join('')||'<p class="mute">Nessuna cornice da tavolo pronta in archivio.</p>'}</div></section>`;
+ const tn=[...new Set(D.articoli.filter(isMould).map(a=>a.tinta||''))].filter(Boolean).sort();
+ return `<section class="st qkfil"><h3 class="xh">Colore</h3><div class="sws" role="group" aria-label="Colore">${['',...tn].map(t=>`<button class="swb ${BF.t===t?'on':''}" data-a="bft" data-v="${esc(t)}">${t?`<i style="background:linear-gradient(135deg,${(TINTE[t]||TINTE[''])[1]},${(TINTE[t]||TINTE[''])[0]} 55%,${(TINTE[t]||TINTE[''])[2]})"></i>`:'<i class="all"></i>'}<span>${t?esc(TNAME[t]||t):'Tutti'}</span></button>`).join('')}</div>
+ <h3 class="xh">Larghezza</h3><div class="qkw" role="group" aria-label="Larghezza">${QKW.map(([v,l,s])=>`<button class="pillb ${(BF.w||'')===v?'on':''}" data-a="bfw" data-v="${v}"><b>${l}</b>${s?`<small>${s}</small>`:''}</button>`).join('')}</div>
+ <input class="srch" id="bfq" data-bf="q" placeholder="Oppure cerca codice o nome" value="${esc(BF.q)}"></section>
+ <section class="st"><div class="tiles" id="bMoulds">${mouldGrid()}</div></section>`}
+function qk3(k){const pass=D.articoli.filter(a=>/cartonc.*pass|smuss|pass tela|passepartout/i.test(a.des)&&!isMould(a)),glass=D.articoli.filter(isGlass),cp=curM('pass'),cv=curM('vetro');
+ if(isT()&&B.tmode==='pronta')return `<section class="st"><p class="mute">La cornice pronta non ha finiture da scegliere.</p></section>${regSect(k)}`;
+ return `<p class="mute qkhint">Partono dai tuoi materiali predefiniti: tocca per cambiare.</p>
+ <section class="st"><h2>Passepartout.</h2>${pk('pass',cp,`<div class="tiles sm">${bTile('pass',null,!cp)}${pass.map(a=>bTile('pass',a,cp===a.cod)).join('')}</div>`)}${cp?passUI():''}</section>
+ <section class="st"><h2>Vetro.</h2>${pk('vetro',cv,`<div class="tiles sm">${bTile('vetro',null,!cv)}${glass.map(a=>bTile('vetro',a,cv===a.cod)).join('')}</div>`)}</section>
+ ${isT()?`<section class="st"><h2>Supporto.</h2>${pk('supporto',curM('supporto'),`<div class="tiles sm">${bTile('supporto',null,!curM('supporto'))}${supList().map(a=>bTile('supporto',a,curM('supporto')===a.cod)).join('')}</div>`)}</section>`:''}
+ ${regSect(k)}`}
+function qk4(k){const c=cli(B.cliente),cur=qkCur(k);
+ const rows=QK.rows.map((r,i)=>`<div class="qkr"><span><b>Cornice ${i+1}</b><small>${esc(cut(r.descr,90))}</small></span><span class="num">${eur(rowTot(r))}</span><button class="x" data-a="qkDel" data-i="${i}" aria-label="Togli la cornice ${i+1}">×</button></div>`).join('');
+ return `<section class="st"><h2>Nella comanda.</h2><div class="qkrs">${rows}${cur?`<div class="qkr now"><span><b>Cornice ${QK.rows.length+1}${QK.rows.length?' · questa':''}</b><small>${esc(cut(descr(B,k),90))}</small></span><span class="num">${eur(rowTot(rowFromBanco()))}</span><button class="lnk" data-a="qkGo" data-s="1">Modifica</button></div>`:(QK.rows.length?'':'<p class="mute">Nessuna cornice: torna al passo 2 e scegline una.</p>')}</div>
+ ${cur?'<button class="btn qkmore" data-a="qkMore">+ Aggiungi un’altra cornice</button>':QK.rows.length?'<button class="btn qkmore" data-a="qkGo" data-s="1">+ Aggiungi un’altra cornice</button>':''}</section>
+ <section class="st"><h2>Cliente.</h2><div class="card2">
+  ${c?`<div class="qkcli"><span><b>${esc(c.nome)}</b><small>${esc([c.tel||c.cell,c.citta].filter(Boolean).join(' · '))}</small></span><button class="lnk" data-a="qkCliX">Cambia</button></div>`:`<label class="f"><span>Cerca per nome o telefono</span>${cliPick('bCli')}<select id="bCli" data-b="cliente" data-lazy="cli" hidden><option value="">Cliente al banco (privato)</option></select></label>
+  <details class="qknew"><summary>+ Nuovo cliente</summary><div class="g2"><label class="f"><span>Nome e cognome</span><input id="qkN" autocomplete="off"></label><label class="f"><span>Telefono</span><input id="qkT" type="tel" inputmode="tel" autocomplete="off"></label></div><div id="qkDup"></div><button class="btn pri" data-a="qkCli">Crea e scegli</button></details>
+  <p class="mute" style="margin:6px 0 0;font-size:13px">Puoi anche lasciarlo vuoto: il lavoro sarà «Cliente al banco».</p>`}
+ </div></section>
+ <section class="st"><h2>Note.</h2><div class="qkn">${QKNOTE.map(t=>`<button class="pillb ${String(QK.note||'').includes(t)?'on':''}" data-a="qkNote" data-v="${esc(t)}">${esc(t)}</button>`).join('')}</div><textarea id="qkNt" rows="3" placeholder="Altre note per il lavoro">${esc(QK.note||'')}</textarea></section>`}
+function qkBar(k){const st=QK.step||1,a=isPronta()?art(B.pronta):art(curM('cornice')),t=qkTot(k),n=QK.rows.length+(qkCur(k)?1:0);
+ return `<div class="cbi"><b>${st<4?`${nf(B.base,1)} × ${nf(B.altezza,1)} cm`:n+(n===1?' cornice':' cornici')}</b><span>${st<4?(a?esc(a.cod)+' · '+esc(cut(a.des,30)):'Nessuna cornice scelta'):(cli(B.cliente)?esc(cli(B.cliente).nome):'Cliente al banco')}</span></div><div class="cbp"><small>${QK.rows.length?'Totale comanda':'IVA inclusa'}</small><b>${eur(t)}</b></div><div class="cbb">${st>1?'<button class="abtn ghost" data-a="qkGo" data-s="'+(st-1)+'">Indietro</button>':''}${st<4?'<button class="abtn" data-a="qkGo" data-s="'+(st+1)+'">Avanti</button>':'<button class="abtn" data-a="qkSave">Crea il lavoro</button>'}</div>`}
+function qkResetB(){OPENP={};B={...B,edit:null,titolo:'',base:50,altezza:70,q:1,pass:B.tipo==='tavolo'?PASS_T:+S.pass||5,min:+S.minuti||20,righe:bStart(),regalo:null,img:null,passMode:'sim',pextra:'',pt:'',pb:'',pl:'',pr:''};if(isT()){B.tmode='misura';setFmtT(13,18);const s=supList()[0];if(s)B.righe.push({c:SUPCAT,a:s.cod})}saveB()}
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='qkNt'){QK.note=e.target.value;qkSave()}});
+function qkNoteRead(){const e=$('#qkNt');if(e){QK.note=e.value;qkSave()}}
+async function qkAct(a,t){
+ if(a==='qkOn'){ls.set('f28qkoff',false);QK.step=1;qkSave();return render()}
+ if(a==='qkOff'){qkNoteRead();ls.set('f28qkoff',true);BF.w='';return render()}
+ if(a==='qkGo'){qkNoteRead();QK.step=Math.min(4,Math.max(1,+t.dataset.s||1));qkSave();render();const r=$('.qkh');if(r)r.scrollIntoView({block:'start',behavior:'smooth'});return}
+ if(a==='bfw'){BF.w=t.dataset.v;const g=$('#bMoulds');if(g){g.innerHTML=mouldGrid();document.querySelectorAll('[data-a=bfw]').forEach(x=>x.classList.toggle('on',x.dataset.v===BF.w));return}return render()}
+ if(a==='qkNote'){qkNoteRead();const v=t.dataset.v;let L=String(QK.note||'').split('\n').map(x=>x.trim()).filter(Boolean);L=L.includes(v)?L.filter(x=>x!==v):[...L,v];QK.note=L.join('\n');qkSave();const e=$('#qkNt');if(e)e.value=QK.note;t.classList.toggle('on',L.includes(v));return}
+ if(a==='qkDel'){const i=+t.dataset.i;if(!confirm('Togliere la cornice '+(i+1)+' dalla comanda?'))return;QK.rows.splice(i,1);QKIMG.splice(i,1);qkSave();return render()}
+ if(a==='qkMore'){qkNoteRead();const k=calc();if(!qkCur(k))return toast('Scegli prima la cornice');QK.rows.push(rowFromBanco());QKIMG[QK.rows.length-1]=B.img||null;qkResetB();QK.step=1;qkSave();render();return toast('Cornice '+QK.rows.length+' messa nella comanda: ora la prossima')}
+ if(a==='qkCliX'){B.cliente='';saveB();return render()}
+ if(a==='qkCli'){const nome=($('#qkN').value||'').trim(),tel=($('#qkT').value||'').trim();if(!nome)return toast('Scrivi il nome del cliente');
+  const n={id:uid('c'),nome,tel,listino:2};if(!t.dataset.force){const M=cliSimili(n);if(M.length){$('#qkDup').innerHTML=`<div class="dupbox"><b>Forse c’è già:</b>${M.slice(0,4).map(k=>`<div class="cdrow"><span>${esc(k.nome)}<small class="mute">${esc([k.tel,k.citta].filter(Boolean).join(' · '))}</small></span><button type="button" class="btn" data-a="qkUse" data-id="${esc(k.id)}">Usa questo</button></div>`).join('')}<button type="button" class="btn" data-a="qkCli" data-force="1" style="margin-top:8px">Crea comunque</button></div>`;return}}
+  if(!await save('clienti',n))return;B.cliente=n.id;B.listino=2;saveB();render();return toast('Cliente '+nome+' creato e scelto')}
+ if(a==='qkUse'){const k=cli(t.dataset.id);if(k){B.cliente=k.id;B.listino=+k.listino||2;saveB();render();toast('Scelto '+k.nome)}return}
+ if(a==='qkSave'){qkNoteRead();const k=calc(),cur=qkCur(k);if(!QK.rows.length&&!cur)return toast('Scegli almeno una cornice');
+  const rows=[...QK.rows],imgs=[...QKIMG];if(cur){rows.push(rowFromBanco());imgs[rows.length-1]=B.img||null}
+  const j=newJob(B.cliente);j.righe=rows;if(QK.note)j.note=QK.note;if(!await save('commesse',j))return;
+  imgs.forEach((im,i)=>{if(im)lavImg(j.id,i,im)});
+  QK={step:1,rows:[],note:''};QKIMG.length=0;qkSave();const keepCli=B.cliente;qkResetB();B.cliente='';saveB();
+  location.hash='lavoro-'+j.id;return toast('Lavoro n. '+j.num+' creato'+(rows.length>1?' con '+rows.length+' cornici':''))}
+}
 function mq(l){if(!l||!l.a)return '&nbsp;';return `${nf(l.q)} ${esc(l.um)} × ${eur(l.pu)} = <b>${eur(l.tot)}</b>${+l.a.giac<l.q*(+B.q||1)?' · <span class="low">giacenza '+nf(l.a.giac)+'</span>':''}`}
 function bOut(k){const gv=giftOn(B);
  if(gv&&GIFTVIEW){const an=!giftPhone()&&!!GIFTANIM&&Date.now()-GIFTANIM.t<giftDur(B)*1000;
@@ -1302,7 +1423,7 @@ function bOut(k){const gv=giftOn(B);
   return `<div class="stage gstage">${giftSVG(B,k,{an})}<button class="gview" data-a="giftView">Vedi la cornice</button></div><div class="meas"><span>Confezione regalo · <b>${[B.regalo.inc&&'incarto',B.regalo.bus&&'busta'].filter(Boolean).join(' e ')}</b></span><span>Lato lungo con la cornice <b>${nf(k.reg&&k.reg.L||0,0)} cm</b></span></div>`;}
  return `<div class="stage${prontaFoto()?' pstage':isT()?' tstage':''}">${prontaFoto()?fotoProdotto(art(B.pronta)):isT()?tableScene(framePartsT(B,k,'t'),'',1):frameSVG(B,k)}${gv?'<button class="gview" data-a="giftView">Vedi il regalo</button>':''}</div>
  <div class="meas"><span>${PUBV()?'Misura dell’opera':'Luce'} <b>${nf(B.base,1)} × ${nf(B.altezza,1)} cm</b></span>${k.Bo!==+B.base?`<span>Con passepartout <b>${nf(k.Bo,1)} × ${nf(k.Ho,1)} cm</b></span>`:''}</div>`}
-function updBanco(){saveB();const k=calc();const o=$('#bOut');if(o)o.innerHTML=bOut(k);const la=$('.cfgLa');if(la)la.hidden=prontaFoto();const s=$('#bSum');if(s)s.innerHTML=bSum(k);const r=$('#bBar');if(r)r.innerHTML=bBar(k);k.lines.forEach((l,i)=>{const e=$('#mq'+i);if(e)e.innerHTML=mq(l)})}
+function updBanco(){saveB();const k=calc();const o=$('#bOut');if(o)o.innerHTML=bOut(k);const la=$('.cfgLa');if(la)la.hidden=prontaFoto();const s=$('#bSum');if(s)s.innerHTML=bSum(k);const r=$('#bBar');if(r)r.innerHTML=bBar(k);const qb=$('#qBar');if(qb)qb.innerHTML=qkBar(k);k.lines.forEach((l,i)=>{const e=$('#mq'+i);if(e)e.innerHTML=mq(l)})}
 
 function tot(c){const imp=r2((c.righe||[]).reduce((s,r)=>s+(+r.q||0)*(+r.prezzo||0),0));const sc=r2(imp*(+c.scontoPerc||0)/100+(+c.sconto||0));const f=imp?(imp-sc)/imp:1;const iva=r2((c.righe||[]).reduce((s,r)=>s+(+r.q||0)*(+r.prezzo||0)*f*(+r.iva||0)/100,0));const net=r2(imp-sc);return{imp,sc,net,iva,tot:r2(net+iva),saldo:r2(net+iva-(+c.acconto||0))}}
 const pill=s=>`<span class="pill s-${esc(s)}"><i></i>${esc(SN[s]||s)}</span>`;
@@ -2871,6 +2992,7 @@ document.addEventListener('click',async e=>{
  const t=e.target.closest('[data-a]');if(e.target.closest('.fabm')){$('#fabm').hidden=true}if(!t)return;const a=t.dataset.a,id=t.dataset.id;
  if(t.tagName==='A')return;
  if(a==='close'){if(fsBusy)return;return close()}
+ if(/^qk[A-Z]/.test(a)||a==='bfw')return qkAct(a,t);
  if(a==='ckX'){if(CK&&CK.blob&&CK.blob._fold)foldSeen(CK.blob._fold);CK=null;render();return ckNext()}
  if(a==='ckQX'){CKQ=[];return render()}
  if(a==='foldF')return foldFatture();
@@ -3011,6 +3133,7 @@ document.addEventListener('click',async e=>{
  if(a==='bRow'){B.righe.push({c:2,a:catDef(2)});saveB();return render()}
  if(a==='bDel'){B.righe.splice(+t.dataset.i,1);saveB();return render()}
  if(a==='preset'){const P=[[0],[0,2,7],[0,2,12,7],[0,5,7],[0,22,4]][+t.dataset.i];const keep=(B.righe.find(r=>r.c===0)||{}).a||catDef(0);B.righe=P.map(c=>({c,a:c===0?keep:(art(catDef(c))?catDef(c):'')}));saveB();return render()}
+ if(a==='bReset'&&useQK()){if((QK.rows.length||qkCur(calc()))&&!confirm('Ricominciare la comanda da capo? Le cornici già messe si perdono.'))return;QK={step:1,rows:[],note:''};QKIMG.length=0;qkSave();qkResetB();B.cliente='';saveB();return render()}
  if(a==='bReset'){B.edit=null;OPENP={cornice:true,pronta:true,pass:true,vetro:true,supporto:true};B={...B,titolo:'',base:50,altezza:70,q:1,pass:B.tipo==='tavolo'?PASS_T:+S.pass||5,min:+S.minuti||20,righe:bStart(),regalo:null,img:null};if(isT()){setFmtT(13,18);const s=supList()[0];if(s)B.righe.push({c:SUPCAT,a:s.cod})}saveB();return render()}
  if(a==='img')return $('#fileImg').click();
  if(a==='imgX'){B.img=null;saveB();return render()}
