@@ -87,6 +87,25 @@ button,input,select,textarea{font:inherit;color:inherit}
 .qksh{display:inline-flex;align-items:center;gap:8px}
 .shp img{display:block;width:100%;max-width:420px;margin:0 auto 14px;border-radius:14px;box-shadow:0 4px 24px rgba(0,0,0,.12)}
 .shp .obact{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+
+/* schermata iniziale */
+.inzw{max-width:760px;margin:0 auto;padding:8px 0 10px}
+.inzw h1{font-size:clamp(30px,4.4vw,46px);font-weight:600;line-height:1.05;margin:2px 0 clamp(14px,2.6vh,26px)}
+.inzl{display:grid;gap:clamp(10px,1.6vh,16px)}
+.inz{display:grid;grid-template-columns:minmax(0,44%) minmax(0,1fr) auto;align-items:center;gap:clamp(12px,2vw,22px);height:clamp(132px,22vh,230px);padding:0 clamp(14px,2vw,22px) 0 0;border-radius:22px;background:var(--ag,#f5f5f7);border:1px solid var(--al,#d2d2d7);color:inherit;text-decoration:none;font:inherit;text-align:left;cursor:pointer;overflow:hidden;width:100%;transition:transform .2s,box-shadow .2s}
+.inz:hover{transform:translateY(-2px);box-shadow:0 10px 30px rgba(0,0,0,.08)}
+.inz:active{transform:scale(.985)}
+.inzv{height:100%;display:block;overflow:hidden;background:light-dark(#e8e8ed,#2a2a2d)}
+.inzv img{width:100%;height:100%;display:block;box-sizing:border-box}
+.inzf{display:flex;height:100%;align-items:center;justify-content:center;background:light-dark(#efefef,#262626)}
+.inzf svg{width:100%;height:100%}
+.inzi{display:grid;place-items:center;height:100%;opacity:.45}
+.inzt b{display:block;font-size:clamp(20px,2.6vw,28px);font-weight:600;line-height:1.1}
+.inzt small{display:block;margin-top:6px;font-size:clamp(13px,1.5vw,15px);color:var(--am,#6e6e73);line-height:1.35}
+.inza{font-size:34px;color:var(--ab,#0071e3);line-height:1}
+.inzh{display:inline-block;margin-top:16px}
+.qksum{margin-top:12px}
+@media(max-width:560px){.inzt small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.inz{grid-template-columns:minmax(0,40%) minmax(0,1fr) auto}}
 </style>
 </head>
 <body>
@@ -151,7 +170,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--soft)}
 </style>
 <div class="app">
 <aside class="side">
- <a class="brand" href="#home" aria-label="Il Diaframma · Diaframe"><img class="lg lgl" src="../img/logo-light.png" alt="il diaframma"><img class="lg lgd" src="../img/logo-dark.png" alt=""><img class="lgm" src="../img/logo-mark.png" alt="il diaframma"><span class="app2">Diaframe</span></a>
+ <a class="brand" href="#inizio" aria-label="Il Diaframma · Diaframe"><img class="lg lgl" src="../img/logo-light.png" alt="il diaframma"><img class="lg lgd" src="../img/logo-dark.png" alt=""><img class="lgm" src="../img/logo-mark.png" alt="il diaframma"><span class="app2">Diaframe</span></a>
  <nav class="nav" id="nav"></nav>
  <div class="store"><span class="dot" id="sdot"></span><span id="stxt">Collegamento all'archivio…</span></div>
 </aside>
@@ -1219,7 +1238,7 @@ function render(){regTinte();pubPass();/* le conversioni una tantum (foto dei ca
  if(mode==='db'&&!COLS.every(c=>loaded[c])){$('#main').innerHTML='<div class="skel" aria-label="Caricamento"><i style="width:38%;height:44px"></i><i style="width:22%"></i><div class="skg">'+'<b></b>'.repeat(6)+'</div></div>';return}
  nav();document.documentElement.classList.toggle('vpronte',view==='pronte'&&OBSTUDIO());const m=$('#main');const ae=document.activeElement,aid=ae&&ae.id,sel=ae&&ae.selectionStart;
  if(view.startsWith('lavoro-'))m.innerHTML=vJob(view.slice(7));
- else m.innerHTML=({galleria:vGalleria,accessi:vAccessi,richieste:vRichieste,miei:vMiei,home:vHome,carico:vCarico,catalogo:vCatalogo,prova:vProva,banco:vBanco,lavori:vLavori,clienti:vClienti,articoli:vArticoli,fornitori:vFornitori,ordini:vOrdini,fatture:vFatture,impostazioni:vImp,pronte:vPronte}[view]||vBanco)();
+ else m.innerHTML=({galleria:vGalleria,accessi:vAccessi,richieste:vRichieste,miei:vMiei,inizio:vInizio,home:vHome,carico:vCarico,catalogo:vCatalogo,prova:vProva,banco:vBanco,lavori:vLavori,clienti:vClienti,articoli:vArticoli,fornitori:vFornitori,ordini:vOrdini,fatture:vFatture,impostazioni:vImp,pronte:vPronte}[view]||vBanco)();
  m.insertAdjacentHTML('beforeend',footer());
  if(view==='prova')arAfter();
  homeAfter();
@@ -1374,7 +1393,7 @@ async function shareCard(rows,imgs,nome,total){
  rows.forEach((r,i)=>{y+=20;const pic=pics[i],ch=(pic?ih+40:0)+90;x.fillStyle='#fff';rrect(x,P,y,W-2*P,ch,28);x.fill();
   if(pic){const bw=W-2*P-40,s=Math.min(bw/pic.width,ih/pic.height),dw=pic.width*s,dh=pic.height*s;x.save();rrect(x,P+20,y+20,bw,ih,20);x.clip();x.fillStyle='#efefef';x.fillRect(P+20,y+20,bw,ih);x.drawImage(pic,P+20+(bw-dw)/2,y+20+(ih-dh)/2,dw,dh);x.restore()}
   const ty=y+(pic?ih+40:0)+56;x.fillStyle='#1d1d1f';x.font='600 34px '+F;x.fillText(n>1?'Cornice '+(i+1):(pic?'La sua cornice':cut(r.descr||'',40)),P+30,ty);
-  x.textAlign='right';x.font='600 38px '+F;x.fillText(eur(rowTot(r)),W-P-30,ty);x.textAlign='left';y+=ch});
+  y+=ch});
  y+=40;x.fillStyle='#1d1d1f';x.font='400 30px '+F;x.fillText('Totale IVA inclusa',P,y+40);x.textAlign='right';x.font='700 56px '+F;x.fillText(eur(total),W-P,y+48);x.textAlign='left';y+=110;
  x.fillStyle='#d2d2d7';x.fillRect(P,y,W-2*P,2);y+=56;x.fillStyle='#1d1d1f';x.font='600 30px '+F;x.fillText(NOME_PUB+' · fotografia e cornici',P,y);
  x.fillStyle='#6e6e73';x.font='400 26px '+F;[[S.indirizzo,S.citta].filter(Boolean).join(', '),[S.tel&&'Tel. '+S.tel,S.email].filter(Boolean).join(' · ')].filter(Boolean).forEach(t=>{y+=42;x.fillText(t,P,y)});
@@ -1400,7 +1419,7 @@ const QKNOTE=['Opera fragile','Chiamare quando è pronto','È un regalo','Urgent
 const QKW=[['','Tutte'],['s','Sottili','fino a 20 mm'],['m','Medie','20-35 mm'],['l','Larghe','35-50 mm'],['xl','Molto larghe','oltre 50 mm']];
 const qkWok=a=>{const w=+a.larg||0;return !BF.w||(BF.w==='s'?w>0&&w<=20:BF.w==='m'?w>20&&w<=35:BF.w==='l'?w>35&&w<=50:w>50)};
 const qkCur=k=>k.lines.some(l=>l.a)&&(isPronta()?!!art(B.pronta):!!art(curM('cornice')));
-const rowTot=r=>tot({righe:[r]}).tot;
+const rowTot=r=>tot({righe:[r]}).tot,rowNet=r=>r2((+r.q||1)*(+r.prezzo||0));
 function qkTot(k){return tot({righe:[...QK.rows,...(qkCur(k)?[rowFromBanco()]:[])]}).tot}
 function vComanda(){
  const k=calc(),st=QK.step||1,n=QK.rows.length;
@@ -1429,8 +1448,8 @@ function qk3(k){const pass=D.articoli.filter(a=>/cartonc.*pass|smuss|pass tela|p
  ${isT()?`<section class="st"><h2>Supporto.</h2>${pk('supporto',curM('supporto'),`<div class="tiles sm">${bTile('supporto',null,!curM('supporto'))}${supList().map(a=>bTile('supporto',a,curM('supporto')===a.cod)).join('')}</div>`)}</section>`:''}
  ${regSect(k)}`}
 function qk4(k){const c=cli(B.cliente),cur=qkCur(k);
- const rows=QK.rows.map((r,i)=>`<div class="qkr"><span><b>Cornice ${i+1}</b><small>${esc(cut(r.descr,90))}</small></span><span class="num">${eur(rowTot(r))}</span><button class="x" data-a="qkDel" data-i="${i}" aria-label="Togli la cornice ${i+1}">×</button></div>`).join('');
- return `<section class="st"><h2>Nella comanda.</h2><div class="qkrs">${rows}${cur?`<div class="qkr now"><span><b>Cornice ${QK.rows.length+1}${QK.rows.length?' · questa':''}</b><small>${esc(cut(descr(B,k),90))}</small></span><span class="num">${eur(rowTot(rowFromBanco()))}</span><button class="lnk" data-a="qkGo" data-s="1">Modifica</button></div>`:(QK.rows.length?'':'<p class="mute">Nessuna cornice: torna al passo 2 e scegline una.</p>')}</div>
+ const rows=QK.rows.map((r,i)=>`<div class="qkr"><span><b>Cornice ${i+1}</b><small>${esc(cut(r.descr,90))}</small></span><span class="num">${eur(rowNet(r))}</span><button class="x" data-a="qkDel" data-i="${i}" aria-label="Togli la cornice ${i+1}">×</button></div>`).join('');
+ return `<section class="st"><h2>Nella comanda.</h2><div class="qkrs">${rows}${cur?`<div class="qkr now"><span><b>Cornice ${QK.rows.length+1}${QK.rows.length?' · questa':''}</b><small>${esc(cut(descr(B,k),90))}</small></span><span class="num">${eur(rowNet(rowFromBanco()))}</span><button class="lnk" data-a="qkGo" data-s="1">Modifica</button></div>`:(QK.rows.length?'':'<p class="mute">Nessuna cornice: torna al passo 2 e scegline una.</p>')}</div>${(()=>{const R=[...QK.rows,...(cur?[rowFromBanco()]:[])];if(!R.length)return '';const t=tot({righe:R});return `<table class="brk sumt qksum"><tr><td>Totale senza IVA</td><td class="num">${eur(t.net)}</td></tr><tr><td>IVA ${esc(R[0].iva)}%</td><td class="num">${eur(t.iva)}</td></tr><tr class="t"><td>Totale IVA inclusa</td><td class="num">${eur(t.tot)}</td></tr></table>`})()}
  ${cur?'<button class="btn qkmore" data-a="qkMore">+ Aggiungi un’altra cornice</button>':QK.rows.length?'<button class="btn qkmore" data-a="qkGo" data-s="1">+ Aggiungi un’altra cornice</button>':''}${cur||QK.rows.length?'<button class="btn qkmore qksh" data-a="qkShare"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="#25d366" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Z"/><path fill="#fff" d="M9.2 7.4c-.2-.5-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.1-1.2 2.7s1.2 3.1 1.3 3.3c.2.2 2.3 3.6 5.6 4.9 2.8 1.1 3.3.9 3.9.8.6-.1 1.9-.8 2.2-1.5.3-.8.3-1.4.2-1.5-.1-.1-.3-.2-.6-.4l-2-1c-.3-.1-.5-.1-.7.2l-.9 1.1c-.2.2-.3.2-.6.1-.3-.1-1.2-.4-2.3-1.4-.9-.8-1.4-1.7-1.6-2-.2-.3 0-.5.1-.6l.5-.5.3-.5v-.5l-.9-2.6Z"/></svg> Mostra e manda l’anteprima</button>':''}</section>
  <section class="st"><h2>Cliente.</h2><div class="card2">
   ${c?`<div class="qkcli"><span><b>${esc(c.nome)}</b><small>${esc([c.tel||c.cell,c.citta].filter(Boolean).join(' · '))}</small></span><button class="lnk" data-a="qkCliX">Cambia</button></div>`:`<label class="f"><span>Cerca per nome o telefono</span>${cliPick('bCli')}<select id="bCli" data-b="cliente" data-lazy="cli" hidden><option value="">Cliente al banco (privato)</option></select></label>
@@ -2658,6 +2677,16 @@ function oggi(){const J=D.commesse.filter(c=>c.stato==='lavorazione'&&c.consegna
  ${card('Richieste nuove',RQ.length,'Da «Chiedi al negozio»',`<ul>${RQ.slice(0,4).map(r=>row('#richieste',esc(r.nome||r.cliNome||'Cliente')+' · '+esc(cut(r.titolo||'',34)),r.ospite?'senza accesso':'')).join('')}</ul>${more(RQ.length,'#richieste')}`,'Nessuna richiesta da leggere')}
  ${card('Da riordinare',low.length+bz.length,bz.length?pl(bz.length,'ordine da inviare','ordini da inviare'):'Articoli sotto la scorta minima',`<ul>${low.slice(0,4).map(a=>row('#ordini',esc(a.cod)+' · '+esc(cut(a.des||'',28)),'giacenza '+nf(+a.giac||0,0)+' / min '+nf(+a.min,0))).join('')}</ul>${more(low.length,'#ordini')}${!low.length&&bz.length?'<a class="ogm" href="#ordini">Apri gli ordini</a>':''}`,'Magazzino a posto')}
  </div></section>`}
+/* ---------- schermata iniziale (scelta di Antonio del 19/12/2026): Opere, Cornici su misura, Cornici già pronte, per tutti ---------- */
+function vInizio(){const day=Math.floor(Date.now()/864e5),pick=L=>L.length?L[day%L.length]:null;
+ const o=pick(D.articoli.filter(a=>sezOf(a)==='opere'&&(a.fotoT||a.foto))),r=pick(readyList().filter(a=>a.foto)),m=pick(D.articoli.filter(a=>isMould(a)&&a.foto&&+a.giac>0))||pick(D.articoli.filter(a=>isMould(a)&&a.foto));
+ let fr='';try{const b={...B,edit:null,img:null,regalo:null,tipo:'parete',base:40,altezza:50,pass:5,passMode:'sim',righe:m?[{c:CATS.findIndex(c=>c.vis==='cornice'),a:m.cod}]:(B.righe||[])};fr=frameSVG(b,calc(b),null,'inz'+(RID++))}catch(e){}
+ const T=[['goGal','Opere','Dipinti, stampe e incisioni da portare a casa',o?`<img src="${esc(fTh(o))}" alt="" loading="eager" style="object-fit:cover">`:'<span class="inzi"><svg viewBox="0 0 48 48" width="56" height="56" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="7" y="7" width="34" height="34" rx="2"/><rect x="13" y="13" width="22" height="22"/><path d="M13 31l7-7 5 5 4-4 6 6"/></svg></span>'],
+  ['#banco','Cornici su misura','Scegli asta, passepartout e vetro: vedi subito come viene',fr?`<span class="inzf">${fr}</span>`:'<span class="inzi"><svg viewBox="0 0 48 48" width="56" height="56" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="6" width="30" height="36" rx="2"/><rect x="15" y="12" width="18" height="24"/></svg></span>'],
+  ['#pronte','Cornici già pronte','Da tavolo, pronte da portare via',r?`<img src="${esc(r.foto)}" alt="" loading="eager" style="object-fit:contain;background:#fff;padding:8%">`:'<span class="inzi"><svg viewBox="0 0 48 48" width="56" height="56" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="14" y="6" width="20" height="28" rx="2"/><rect x="18" y="10" width="12" height="20"/><path d="M28 30l6 12M6 43h36"/></svg></span>']];
+ return `<div class="inzw"><p class="eyebrow">${esc(shopN?shopN():NOME_PUB)}</p><h1>Da dove iniziamo?</h1>
+ <nav class="inzl" aria-label="Scegli da dove iniziare">${T.map(([h,t,sb,v])=>`${h.startsWith('#')?`<a class="inz" href="${h}">`:`<button class="inz" data-a="${h}">`}<span class="inzv">${v}</span><span class="inzt"><b>${t}</b><small>${sb}</small></span><span class="inza" aria-hidden="true">›</span>${h.startsWith('#')?'</a>':'</button>'}`).join('')}</nav>
+ <a class="lnk inzh" href="#home">Vai alla Home</a></div>`}
 function vHome(){const O=D.articoli.filter(a=>sezOf(a)==='opere').length,M=D.articoli.filter(isMould).length;const ok=D.commesse.filter(c=>c.stato==='lavorazione'&&c.consegna&&dayDiff(c.consegna)>=0&&dayDiff(c.consegna)<=7).length;
  const S1=`<article class="hs hs1"><div class="hsv"><div class="hsst">${sticks(D.articoli.filter(isMould))}</div><div class="hsfr">${frameSVG(B,calc())}</div></div><div class="hst"><p class="hey">Banco di calcolo</p><h2>Crea la tua<br>cornice</h2><p class="hsub">Misure, asta, passepartout e vetro: ${window.GUEST?'l\'anteprima cambia mentre scegli':'anteprima e prezzo cambiano mentre scegli'}.${M?' '+pl(M,'asta disponibile.','aste disponibili.'):''}</p><div class="hcta"><a class="hbtn" href="#banco">Inizia</a><a class="hbtn ghost" href="#catalogo">Sfoglia le aste</a></div></div></article>`;
  const S2=`<article class="hs hs2"><div class="hsv">${galleryWall()}</div><div class="hst"><p class="hey">Galleria</p><h2>Opere<br>d'arte</h2><p class="hsub">Dipinti, stampe e incisioni pronte da portare a casa o da incorniciare su misura.${O?' '+O+(O>1?' opere':' opera')+' in galleria.':''}</p><div class="hcta"><button class="hbtn" data-a="goGal">Entra nella galleria</button><button class="hbtn ghost" data-a="newOpera">Aggiungi un'opera</button></div></div></article>`;
@@ -3277,7 +3306,7 @@ $('#fileJson').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then
 const RM=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
 function revealIn(){if(RM())return;const m=$('#main');m.animate([{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:420,easing:'cubic-bezier(.2,.8,.2,1)'});
  [...m.querySelectorAll('.card,.gcard,.tile,.fg,.shf,.tbl tbody tr,.st,.panel')].slice(0,28).forEach((e,i)=>e.animate([{opacity:0,transform:'translateY(18px)'},{opacity:1,transform:'none'}],{duration:520,delay:60+i*28,easing:'cubic-bezier(.2,.8,.2,1)',fill:'backwards'}))}
-function route(){view=(location.hash||'#home').slice(1)||'home';if(!VIEWS.some(v=>v[0]===view)&&!view.startsWith('lavoro-'))view='home';filt.q='';close();
+function route(){view=(location.hash||'#home').slice(1)||'home';if(!VIEWS.some(v=>v[0]===view)&&!view.startsWith('lavoro-')&&view!=='inizio')view='home';filt.q='';close();
  const go=()=>{render();window.scrollTo(0,0);document.body.classList.remove('hdr-hide')};
  if(document.startViewTransition&&!RM()){document.startViewTransition(go)}else{go();revealIn()}}
 window.addEventListener('hashchange',()=>{LIM=80;route()});
@@ -3337,7 +3366,7 @@ function intro(){
 try{intro()}catch(e){}
 /* ---------- icona animata nella scheda del browser ---------- */
 (function(){const L=document.getElementById('fav'),im=new Image();if(!L)return;im.onload=()=>{const n=Math.round(im.width/im.height),c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');let k=0;setInterval(()=>{if(document.hidden)return;g.drawImage(im,k*64,0,64,64,0,0,64,64);try{L.href=c.toDataURL('image/png')}catch(e){}k=(k+1)%n},200)};im.src='../img/icon-anim.jpg'})();
-view=(location.hash||'#home').slice(1)||'home';
+view=(location.hash||'#home').slice(1)||'home';if(view==='home')view='inizio';
 render();setStore();connect();
 }
 </script>

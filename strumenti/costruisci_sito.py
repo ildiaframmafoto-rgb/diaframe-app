@@ -12,7 +12,7 @@ h=h.replace('src="img/','src="../img/').replace("'img/","'../img/").replace('hre
 R('<script>\n{\n','<script src="../df.js"></script>\n<script src="../firebase-config.js"></script>\n<script>\n{\ndocument.documentElement.classList.add("site");window.GUEST=false;\n/* ---- fb.js ---- */\n'+(OUT/'fb.js').read_text()+'\n/* ---- fine fb.js ---- */\n',1)
 # viste in più: galleria (tutti) e accessi (amministratore)
 R("function render(){","function vGalleria(){const L=D.articoli.filter(a=>sezOf(a)==='opere').sort((a,b)=>(a.des||'').localeCompare(b.des||''));return `<div class=\"head\"><div><h1>Galleria</h1><p>Opere d'arte dello studio Il Diaframma.</p></div></div>`+gallery(L)}\nfunction render(){",1)
-R("m.innerHTML=({home:vHome,","m.innerHTML=({galleria:vGalleria,accessi:vAccessi,richieste:vRichieste,miei:vMiei,home:vHome,")
+R("m.innerHTML=({inizio:vInizio,home:vHome,","m.innerHTML=({galleria:vGalleria,accessi:vAccessi,richieste:vRichieste,miei:vMiei,inizio:vInizio,home:vHome,")
 R("if(a==='edit')return edit(t.dataset.c,id);","if(a==='edit'){if(window.GUEST||window.CLI)return;return edit(t.dataset.c,id)}")
 R("if(a==='goGal'){filt.sez='opere';location.hash='articoli';return}","if(a==='goGal'){if(window.GUEST||window.CLI){location.hash='galleria';return}filt.sez='opere';location.hash='articoli';return}")
 R("anteprima e prezzo cambiano mentre scegli","${window.GUEST?'l\\'anteprima cambia mentre scegli':'anteprima e prezzo cambiano mentre scegli'}")
