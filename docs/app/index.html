@@ -83,6 +83,10 @@ button,input,select,textarea{font:inherit;color:inherit}
  .qbar .cbb{grid-column:1/-1;display:flex;gap:8px}
  .qbar .abtn{flex:1}
 }
+
+.qksh{display:inline-flex;align-items:center;gap:8px}
+.shp img{display:block;width:100%;max-width:420px;margin:0 auto 14px;border-radius:14px;box-shadow:0 4px 24px rgba(0,0,0,.12)}
+.shp .obact{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
 </style>
 </head>
 <body>
@@ -1343,6 +1347,49 @@ function vBancoFull(){
  <div class="cbar" id="bBar">${bBar(k)}</div>
  </div>`;
 }
+/* ---------- anteprima da mandare su WhatsApp (scelte di Antonio del 19/12/2026): disegno di ogni cornice, prezzo, logo e contatti ---------- */
+let SHARE=null;
+async function svgInline(svg){const U=[...new Set([...svg.matchAll(/(?:xlink:href|href)="([^"#][^"]*)"/g)].map(m=>m[1]).filter(u=>!/^data:/.test(u)))];
+ for(const u of U){try{const r=await fetch(new URL(u.replace(/&amp;/g,'&'),location.href),{mode:'cors'});if(!r.ok)continue;const bl=await r.blob();const d=await new Promise(res=>{const f=new FileReader();f.onload=()=>res(f.result);f.readAsDataURL(bl)});svg=svg.split('"'+u+'"').join('"'+d+'"')}catch(e){}}return svg}
+async function imgFrom(src){const im=new Image();im.crossOrigin='anonymous';im.src=src;try{await im.decode()}catch(e){return null}return im}
+async function svgImage(svg){svg=svg.slice(svg.indexOf('<svg'),svg.lastIndexOf('</svg>')+6);if(!svg.startsWith('<svg'))return null;
+ const cs=getComputedStyle(document.documentElement);svg=svg.replace(/var\((--[\w-]+)\)/g,(m,v)=>cs.getPropertyValue(v).trim()||'#e8e8ed');
+ if(!/xmlns=/.test(svg))svg=svg.replace('<svg','<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"');
+ svg=svg.replace(/<svg([^>]*?)\swidth="[^"]*"/,'<svg$1').replace(/<svg([^>]*?)\sheight="[^"]*"/,'<svg$1').replace('<svg','<svg width="1200" height="1200"');
+ svg=await svgInline(svg);return imgFrom('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg))}
+async function rowPic(r,img){const cfg=r.cfg||cfgFromRow(r);if(!cfg||(!(cfg.righe||[]).length&&!cfg.pronta))return null;
+ const b={...B,edit:null,regalo:null,...JSON.parse(JSON.stringify(cfg)),img:img||cfg.img||null};const k=calc(b);
+ if(b.tipo==='tavolo'&&b.tmode==='pronta'){const a=art(b.pronta);return a&&a.foto?imgFrom(a.foto):null}
+ return svgImage(b.tipo==='tavolo'?tableScene(framePartsT(b,k,'sh'+(RID++)),'',1):frameSVG(b,k,null,'sh'+(RID++)))}
+function rrect(x,X,Y,W,H,R){x.beginPath();x.moveTo(X+R,Y);x.arcTo(X+W,Y,X+W,Y+H,R);x.arcTo(X+W,Y+H,X,Y+H,R);x.arcTo(X,Y+H,X,Y,R);x.arcTo(X,Y,X+W,Y,R);x.closePath()}
+async function shareCard(rows,imgs,nome,total){
+ const W=1080,P=60,n=rows.length,ih=n===1?760:n===2?560:420,pics=await Promise.all(rows.map((r,i)=>rowPic(r,imgs&&imgs[i])));
+ const logo=await imgFrom('../img/logo-dark.png');
+ const H=P+210+rows.reduce((s,r,i)=>s+(pics[i]?ih+40:0)+110,0)+150+230;
+ const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');const F='-apple-system,BlinkMacSystemFont,"Helvetica Neue",Helvetica,Arial,sans-serif';
+ x.fillStyle='#f5f5f7';x.fillRect(0,0,W,H);x.fillStyle='#1d1d1f';x.fillRect(0,0,W,P+110);let y=P;
+ if(logo){const lh=70,lw=logo.width*lh/logo.height;x.drawImage(logo,P,y,lw,lh)}else{x.fillStyle='#fff';x.font='600 44px '+F;x.fillText(NOME_PUB,P,y+50)}
+ x.fillStyle='#a1a1a6';x.font='400 26px '+F;x.textAlign='right';x.fillText(fd(today()),W-P,y+48);x.textAlign='left';y+=110+60;
+ x.fillStyle='#1d1d1f';x.font='600 44px '+F;x.fillText(nome?'Proposta per '+nome:'La sua proposta',P,y+10);y+=50;
+ rows.forEach((r,i)=>{y+=20;const pic=pics[i],ch=(pic?ih+40:0)+90;x.fillStyle='#fff';rrect(x,P,y,W-2*P,ch,28);x.fill();
+  if(pic){const bw=W-2*P-40,s=Math.min(bw/pic.width,ih/pic.height),dw=pic.width*s,dh=pic.height*s;x.save();rrect(x,P+20,y+20,bw,ih,20);x.clip();x.fillStyle='#efefef';x.fillRect(P+20,y+20,bw,ih);x.drawImage(pic,P+20+(bw-dw)/2,y+20+(ih-dh)/2,dw,dh);x.restore()}
+  const ty=y+(pic?ih+40:0)+56;x.fillStyle='#1d1d1f';x.font='600 34px '+F;x.fillText(n>1?'Cornice '+(i+1):(pic?'La sua cornice':cut(r.descr||'',40)),P+30,ty);
+  x.textAlign='right';x.font='600 38px '+F;x.fillText(eur(rowTot(r)),W-P-30,ty);x.textAlign='left';y+=ch});
+ y+=40;x.fillStyle='#1d1d1f';x.font='400 30px '+F;x.fillText('Totale IVA inclusa',P,y+40);x.textAlign='right';x.font='700 56px '+F;x.fillText(eur(total),W-P,y+48);x.textAlign='left';y+=110;
+ x.fillStyle='#d2d2d7';x.fillRect(P,y,W-2*P,2);y+=56;x.fillStyle='#1d1d1f';x.font='600 30px '+F;x.fillText(NOME_PUB+' · fotografia e cornici',P,y);
+ x.fillStyle='#6e6e73';x.font='400 26px '+F;[[S.indirizzo,S.citta].filter(Boolean).join(', '),[S.tel&&'Tel. '+S.tel,S.email].filter(Boolean).join(' · ')].filter(Boolean).forEach(t=>{y+=42;x.fillText(t,P,y)});
+ return new Promise(res=>c.toBlob(res,'image/png'))}
+async function shareOpen(rows,imgs,cid,total){
+ if(!rows.length)return toast('Nessuna cornice da mostrare');const k=cli(cid),nome=clean(k&&k.nome||'');
+ modal(`<header><h2>Anteprima per WhatsApp</h2><button class="x" data-a="close" aria-label="Chiudi">×</button></header><div class="shp" id="shareBox"><p class="mute"><span class="spin sm"></span> Preparo l’immagine…</p></div>`);
+ let blob;try{blob=await shareCard(rows,imgs,nome,total)}catch(e){const b=$('#shareBox');if(b)b.innerHTML='<p class="low">Non riesco a preparare l’immagine: '+esc(e.message||e)+'</p>';return}if(SHARE&&SHARE.url)URL.revokeObjectURL(SHARE.url);
+ const n=rows.length,text=`Buongiorno${nome?' '+nome:''}, ecco la proposta per ${n===1?'la sua cornice':'le sue '+n+' cornici'}: totale ${eur(total)} IVA inclusa. ${NOME_PUB}`;
+ SHARE={blob,text,tel:k&&(k.cell||k.tel)||'',url:URL.createObjectURL(blob)};const b=$('#shareBox');if(!b)return;
+ b.innerHTML=`<img src="${SHARE.url}" alt="Anteprima della proposta"><div class="obact"><button class="btn pri" data-a="qkShGo">Manda su WhatsApp</button><button class="btn" data-a="qkShDl">Salva l’immagine</button></div>`}
+function shareGo(){if(!SHARE)return;const file=new File([SHARE.blob],'Proposta-Il-Diaframma.png',{type:'image/png'});
+ if(navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],text:SHARE.text}).catch(()=>{});return}
+ shareDl();const n=waNum(SHARE.tel);window.open('https://wa.me/'+(n||'')+'?text='+encodeURIComponent(SHARE.text),'_blank');toast('Immagine salvata: allegala nella chat di WhatsApp')}
+function shareDl(){if(!SHARE)return;const a=document.createElement('a');a.href=SHARE.url;a.download='Proposta-Il-Diaframma.png';document.body.appendChild(a);a.click();a.remove()}
 /* ---------- comanda rapida (scelte di Antonio del 19/12/2026): 4 passi grandi per telefono e iPad ---------- */
 let QK=ls.get('f28qk',null)||{step:1,rows:[],note:''};const QKIMG=[];
 const qkSave=()=>ls.set('f28qk',QK);
@@ -1384,7 +1431,7 @@ function qk3(k){const pass=D.articoli.filter(a=>/cartonc.*pass|smuss|pass tela|p
 function qk4(k){const c=cli(B.cliente),cur=qkCur(k);
  const rows=QK.rows.map((r,i)=>`<div class="qkr"><span><b>Cornice ${i+1}</b><small>${esc(cut(r.descr,90))}</small></span><span class="num">${eur(rowTot(r))}</span><button class="x" data-a="qkDel" data-i="${i}" aria-label="Togli la cornice ${i+1}">×</button></div>`).join('');
  return `<section class="st"><h2>Nella comanda.</h2><div class="qkrs">${rows}${cur?`<div class="qkr now"><span><b>Cornice ${QK.rows.length+1}${QK.rows.length?' · questa':''}</b><small>${esc(cut(descr(B,k),90))}</small></span><span class="num">${eur(rowTot(rowFromBanco()))}</span><button class="lnk" data-a="qkGo" data-s="1">Modifica</button></div>`:(QK.rows.length?'':'<p class="mute">Nessuna cornice: torna al passo 2 e scegline una.</p>')}</div>
- ${cur?'<button class="btn qkmore" data-a="qkMore">+ Aggiungi un’altra cornice</button>':QK.rows.length?'<button class="btn qkmore" data-a="qkGo" data-s="1">+ Aggiungi un’altra cornice</button>':''}</section>
+ ${cur?'<button class="btn qkmore" data-a="qkMore">+ Aggiungi un’altra cornice</button>':QK.rows.length?'<button class="btn qkmore" data-a="qkGo" data-s="1">+ Aggiungi un’altra cornice</button>':''}${cur||QK.rows.length?'<button class="btn qkmore qksh" data-a="qkShare"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="#25d366" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Z"/><path fill="#fff" d="M9.2 7.4c-.2-.5-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.1-1.2 2.7s1.2 3.1 1.3 3.3c.2.2 2.3 3.6 5.6 4.9 2.8 1.1 3.3.9 3.9.8.6-.1 1.9-.8 2.2-1.5.3-.8.3-1.4.2-1.5-.1-.1-.3-.2-.6-.4l-2-1c-.3-.1-.5-.1-.7.2l-.9 1.1c-.2.2-.3.2-.6.1-.3-.1-1.2-.4-2.3-1.4-.9-.8-1.4-1.7-1.6-2-.2-.3 0-.5.1-.6l.5-.5.3-.5v-.5l-.9-2.6Z"/></svg> Mostra e manda l’anteprima</button>':''}</section>
  <section class="st"><h2>Cliente.</h2><div class="card2">
   ${c?`<div class="qkcli"><span><b>${esc(c.nome)}</b><small>${esc([c.tel||c.cell,c.citta].filter(Boolean).join(' · '))}</small></span><button class="lnk" data-a="qkCliX">Cambia</button></div>`:`<label class="f"><span>Cerca per nome o telefono</span>${cliPick('bCli')}<select id="bCli" data-b="cliente" data-lazy="cli" hidden><option value="">Cliente al banco (privato)</option></select></label>
   <details class="qknew"><summary>+ Nuovo cliente</summary><div class="g2"><label class="f"><span>Nome e cognome</span><input id="qkN" autocomplete="off"></label><label class="f"><span>Telefono</span><input id="qkT" type="tel" inputmode="tel" autocomplete="off"></label></div><div id="qkDup"></div><button class="btn pri" data-a="qkCli">Crea e scegli</button></details>
@@ -1404,6 +1451,10 @@ async function qkAct(a,t){
  if(a==='qkNote'){qkNoteRead();const v=t.dataset.v;let L=String(QK.note||'').split('\n').map(x=>x.trim()).filter(Boolean);L=L.includes(v)?L.filter(x=>x!==v):[...L,v];QK.note=L.join('\n');qkSave();const e=$('#qkNt');if(e)e.value=QK.note;t.classList.toggle('on',L.includes(v));return}
  if(a==='qkDel'){const i=+t.dataset.i;if(!confirm('Togliere la cornice '+(i+1)+' dalla comanda?'))return;QK.rows.splice(i,1);QKIMG.splice(i,1);qkSave();return render()}
  if(a==='qkMore'){qkNoteRead();const k=calc();if(!qkCur(k))return toast('Scegli prima la cornice');QK.rows.push(rowFromBanco());QKIMG[QK.rows.length-1]=B.img||null;qkResetB();QK.step=1;qkSave();render();return toast('Cornice '+QK.rows.length+' messa nella comanda: ora la prossima')}
+ if(a==='qkShare'){qkNoteRead();const k=calc(),cur=qkCur(k),rows=[...QK.rows,...(cur?[rowFromBanco()]:[])],imgs=[...QKIMG];if(cur)imgs[rows.length-1]=B.img||null;return shareOpen(rows,imgs,B.cliente,tot({righe:rows}).tot)}
+ if(a==='qkShareJ'){const c=job();if(!c)return;return shareOpen(c.righe||[],null,c.cliente,tot(c).tot)}
+ if(a==='qkShGo')return shareGo();
+ if(a==='qkShDl')return shareDl();
  if(a==='qkCliX'){B.cliente='';saveB();return render()}
  if(a==='qkCli'){const nome=($('#qkN').value||'').trim(),tel=($('#qkT').value||'').trim();if(!nome)return toast('Scrivi il nome del cliente');
   const n={id:uid('c'),nome,tel,listino:2};if(!t.dataset.force){const M=cliSimili(n);if(M.length){$('#qkDup').innerHTML=`<div class="dupbox"><b>Forse c’è già:</b>${M.slice(0,4).map(k=>`<div class="cdrow"><span>${esc(k.nome)}<small class="mute">${esc([k.tel,k.citta].filter(Boolean).join(' · '))}</small></span><button type="button" class="btn" data-a="qkUse" data-id="${esc(k.id)}">Usa questo</button></div>`).join('')}<button type="button" class="btn" data-a="qkCli" data-force="1" style="margin-top:8px">Crea comunque</button></div>`;return}}
@@ -1449,7 +1500,7 @@ function vJob(id){
  <div class="steps">${STATI.map(([s,l])=>`<button class="${c.stato===s?'on':''}" data-a="stato" data-v="${s}">${l}</button>`).join('')}</div>
  <div class="job"><div>
   <div class="tbl"><table class="stack"><thead><tr><th>Descrizione</th><th class="num">Q.tà</th><th class="num">Prezzo</th><th class="num">IVA %</th><th class="num">Importo</th><th></th></tr></thead><tbody>${(c.righe||[]).map((r,i)=>`<tr class="ri"><td data-l="Descrizione"><input id="rd${i}" data-j="${i}" data-k="descr" value="${esc(r.descr)}" aria-label="Descrizione"></td><td data-l="Q.tà" style="width:80px"><input id="rq${i}" type="number" min="0" data-j="${i}" data-k="q" value="${esc(r.q)}" aria-label="Quantità"></td><td data-l="Prezzo" style="width:110px"><input id="rp${i}" type="number" step="0.01" data-j="${i}" data-k="prezzo" value="${esc(r.prezzo)}" aria-label="Prezzo"></td><td data-l="IVA %" style="width:74px"><input id="ri${i}" type="number" data-j="${i}" data-k="iva" value="${esc(r.iva)}" aria-label="IVA"></td><td data-l="Importo" class="num">${eur((+r.q||0)*(+r.prezzo||0))}</td><td class="racts">${r.cfg||/ — /.test(r.descr||'')||/da tavolo pronta/.test(r.descr||'')?`<button class="btn sm redit" data-a="rEdit" data-i="${i}" title="Riapri questa cornice al banco con le stesse scelte">Modifica</button>`:''}<button class="x" data-a="rDel" data-i="${i}" aria-label="Togli riga">×</button></td></tr>`).join('')||'<tr><td colspan="6" class="empty">Nessuna riga. Calcola una cornice al banco oppure aggiungi una riga libera.</td></tr>'}</tbody></table></div>
-  <div class="tools" style="margin-top:10px"><button class="btn sm" data-a="rAdd">+ Riga libera</button><button class="btn sm" data-a="rReg">+ Confezione regalo</button><button class="btn sm" data-a="toBanco">+ Cornice dal banco</button>${(c.righe||[]).some(r=>r.cfg&&vizFromCfg(r.cfg))?'<button class="btn sm" data-a="jDet">Anteprime</button>':''}</div>
+  <div class="tools" style="margin-top:10px"><button class="btn sm" data-a="rAdd">+ Riga libera</button><button class="btn sm" data-a="rReg">+ Confezione regalo</button><button class="btn sm" data-a="toBanco">+ Cornice dal banco</button>${(c.righe||[]).some(r=>r.cfg&&vizFromCfg(r.cfg))?'<button class="btn sm" data-a="jDet">Anteprime</button>':''}${(c.righe||[]).length?'<button class="btn sm" data-a="qkShareJ">Anteprima WhatsApp</button>':''}</div>
   <label class="f" style="margin-top:18px"><span>Note interne</span><textarea id="jNote" data-c="note">${esc(c.note)}</textarea></label>
  </div><div class="panel">
   <div class="form" style="grid-template-columns:1fr 1fr"><label class="f full"><span>Cliente</span>${cliPick('jCli')}<select id="jCli" data-c="cliente" data-lazy="cli"><option value="">Cliente al banco</option>${(()=>{const k=cli(c.cliente);return k?`<option value="${esc(k.id)}" selected>${esc(k.nome)}</option>`:''})()}</select><button type="button" class="lnk clinew" data-a="cliNew" data-t="job">+ Nuovo cliente</button></label><label class="f"><span>Ricevuto il</span><input id="jRic" type="date" data-c="ricevuto" value="${esc(c.ricevuto)}"></label><label class="f"><span>Consegna prevista</span><input id="jCon" type="date" data-c="consegna" value="${esc(c.consegna)}"></label><label class="f"><span>Sconto %</span><input id="jScp" type="number" data-c="scontoPerc" value="${esc(c.scontoPerc)}"></label><label class="f"><span>Sconto €</span><input id="jSc" type="number" step="0.01" data-c="sconto" value="${esc(c.sconto)}"></label><label class="f full"><span>Acconto ricevuto €</span><input id="jAcc" type="number" step="0.01" data-c="acconto" value="${esc(c.acconto)}"></label></div>
