@@ -92,8 +92,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .inzw h1{font-size:clamp(30px,4.4vw,46px);font-weight:600;line-height:1.05;margin:2px 0 clamp(14px,2.6vh,26px)}
 .inzl{display:grid;gap:clamp(10px,1.6vh,16px)}
 .inz{display:grid;grid-template-columns:minmax(0,44%) minmax(0,1fr) auto;align-items:center;gap:clamp(12px,2vw,22px);height:clamp(132px,22vh,230px);padding:0 clamp(14px,2vw,22px) 0 0;border-radius:22px;background:light-dark(#f5f5f7,#1c1c1e);border:1px solid light-dark(#d2d2d7,#3a3a3c);color:light-dark(#1d1d1f,#f5f5f7);text-decoration:none;font:inherit;text-align:left;cursor:pointer;overflow:hidden;width:100%;transition:transform .2s,box-shadow .2s}
-.inz:hover{transform:translateY(-2px);box-shadow:0 10px 30px rgba(0,0,0,.08)}
-.inz:active{transform:scale(.985)}
+.inz:hover{box-shadow:0 10px 30px rgba(0,0,0,.08)}
 .inzv{height:100%;display:block;overflow:hidden;background:light-dark(#e8e8ed,#2a2a2d)}
 .inzv img{width:100%;height:100%;display:block;box-sizing:border-box}
 .inzf{display:flex;height:100%;align-items:center;justify-content:center;background:light-dark(#efefef,#262626)}
@@ -105,6 +104,15 @@ button,input,select,textarea{font:inherit;color:inherit}
 .inzh{display:inline-block;margin-top:16px}
 .qksum{margin-top:12px}
 @media(max-width:560px){.inzt small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.inz{grid-template-columns:minmax(0,40%) minmax(0,1fr) auto}}
+
+/* animazioni: Lenis e titoli lettera per lettera */
+html.lenis,html.lenis body{height:auto}
+.lenis.lenis-smooth{scroll-behavior:auto!important}
+.lenis.lenis-smooth [data-lenis-prevent]{overscroll-behavior:contain}
+.lenis.lenis-stopped{overflow:clip}
+.anw{display:inline-block;overflow:hidden;vertical-align:top;padding-bottom:.08em;margin-bottom:-.08em}
+.anc{display:inline-block;will-change:transform}
+.inz,.gcard,.rgrid .rc,.ogc{transform-style:preserve-3d}
 </style>
 </head>
 <body>
@@ -732,7 +740,7 @@ function render(){regTinte();pubPass();/* le conversioni una tantum (foto dei ca
  else m.innerHTML=({inizio:vInizio,home:vHome,carico:vCarico,catalogo:vCatalogo,prova:vProva,banco:vBanco,lavori:vLavori,clienti:vClienti,articoli:vArticoli,fornitori:vFornitori,ordini:vOrdini,fatture:vFatture,impostazioni:vImp,pronte:vPronte}[view]||vBanco)();
  m.insertAdjacentHTML('beforeend',footer());
  if(view==='prova')arAfter();
- homeAfter();
+ homeAfter();animAfter();
  if(!guide.done&&!window.GUEST&&!window.CLI&&!ls.get('f28guide',0)&&$('#modal').hidden){guide.done=1;setTimeout(()=>{if($('#modal').hidden)guide(0)},350)}
  if(aid){const e=document.getElementById(aid);if(e){e.focus();try{if(sel!=null)e.setSelectionRange(sel,sel)}catch(x){}}}
  const mo=m.querySelector('button.more[data-a=more]');if(mo&&'IntersectionObserver' in window){const io=new IntersectionObserver(es=>{if(es.some(x=>x.isIntersecting)){io.disconnect();const y=scrollY;LIM+=80;render();scrollTo(0,y)}},{rootMargin:'600px'});io.observe(mo)}
@@ -2168,6 +2176,32 @@ function oggi(){const J=D.commesse.filter(c=>c.stato==='lavorazione'&&c.consegna
  ${card('Richieste nuove',RQ.length,'Da «Chiedi al negozio»',`<ul>${RQ.slice(0,4).map(r=>row('#richieste',esc(r.nome||r.cliNome||'Cliente')+' · '+esc(cut(r.titolo||'',34)),r.ospite?'senza accesso':'')).join('')}</ul>${more(RQ.length,'#richieste')}`,'Nessuna richiesta da leggere')}
  ${card('Da riordinare',low.length+bz.length,bz.length?pl(bz.length,'ordine da inviare','ordini da inviare'):'Articoli sotto la scorta minima',`<ul>${low.slice(0,4).map(a=>row('#ordini',esc(a.cod)+' · '+esc(cut(a.des||'',28)),'giacenza '+nf(+a.giac||0,0)+' / min '+nf(+a.min,0))).join('')}</ul>${more(low.length,'#ordini')}${!low.length&&bz.length?'<a class="ogm" href="#ordini">Apri gli ordini</a>':''}`,'Magazzino a posto')}
  </div></section>`}
+/* ---------- animazioni (scelte di Antonio del 20/12/2026, dal reel di simonestavolo.ai): scorrimento morbido Lenis, comparsa allo scorrimento e titoli lettera per lettera con GSAP, schede che si inclinano; leggere, su schermata iniziale, Home, Galleria e Cornici pronte, uguali su tutti i dispositivi ---------- */
+const ANIMV=()=>['inizio','home','galleria','pronte'].includes(view)||(view==='articoli'&&filt.sez==='opere');
+let ANIML=null,ANIMLAST='',ANIMT=0,LEN=null,LENT=false;
+function animLib(){if(ANIML)return ANIML;const base=new URL('../anim/',location.href).href;
+ const ld=f=>new Promise((ok,ko)=>{const e=document.createElement('script');e.src=base+f+'?v=1';e.onload=ok;e.onerror=ko;document.head.appendChild(e)});
+ ANIML=ld('gsap.min.js').then(()=>ld('ScrollTrigger.min.js')).then(()=>ld('lenis.min.js')).then(()=>{gsap.registerPlugin(ScrollTrigger);return true}).catch(()=>false);return ANIML}
+function lenisOn(){if(LEN||!window.Lenis)return;
+ LEN=new Lenis({lerp:.1,allowNestedScroll:true,smoothWheel:true,syncTouch:true,syncTouchLerp:.075,touchInertiaExponent:1.7,prevent:n=>!!(n&&n.closest&&n.closest('#modal,#rv,#obank,#det,#giftOv,#htrack,.htrack,select,[data-lenis-prevent]'))});
+ LEN.on('scroll',()=>window.ScrollTrigger&&ScrollTrigger.update());
+ if(!LENT){LENT=true;gsap.ticker.add(t=>{if(LEN){if(!$('#modal').hidden)LEN.stop();else LEN.start();LEN.raf(t*1000)}});gsap.ticker.lagSmoothing(0)}}
+function lenisOff(){if(LEN){LEN.destroy();LEN=null}}
+function animSplit(h){if(h.dataset.sp)return[];h.dataset.sp=1;h.setAttribute('aria-label',h.textContent.trim());const C=[];
+ [...h.childNodes].forEach(n=>{if(n.nodeType!==3)return;const f=document.createDocumentFragment();n.textContent.split(/(\s+)/).forEach(w=>{if(!w)return;if(/^\s+$/.test(w)){f.appendChild(document.createTextNode(w));return}const sw=document.createElement('span');sw.className='anw';sw.setAttribute('aria-hidden','true');[...w].forEach(c=>{const sc=document.createElement('span');sc.className='anc';sc.textContent=c;sw.appendChild(sc);C.push(sc)});f.appendChild(sw)});n.replaceWith(f)});return C}
+function animTilt(el){if(el.dataset.tl)return;el.dataset.tl=1;gsap.set(el,{transformPerspective:900});
+ const rx=gsap.quickTo(el,'rotationX',{duration:.45,ease:'power2.out'}),ry=gsap.quickTo(el,'rotationY',{duration:.45,ease:'power2.out'}),off=()=>{rx(0);ry(0)};
+ el.addEventListener('pointermove',e=>{const r=el.getBoundingClientRect();ry(((e.clientX-r.left)/r.width-.5)*7);rx(-((e.clientY-r.top)/r.height-.5)*7)});
+ ['pointerleave','pointerup','pointercancel'].forEach(k=>el.addEventListener(k,off))}
+function animAfter(){if(!ANIMV()){lenisOff();if(window.ScrollTrigger)ScrollTrigger.getAll().forEach(t=>t.kill());ANIMLAST='';return}
+ const key=view+'|'+(filt.sez||''),now=Date.now();if(ANIMLAST!==key){ANIMLAST=key;ANIMT=now}const fresh=now-ANIMT<1500;
+ animLib().then(ok=>{if(!ok||!ANIMV())return;lenisOn();ScrollTrigger.getAll().forEach(t=>t.kill());
+  const items=[...document.querySelectorAll('#main .inz,#main .ogc,#main .hquick>a,#main .gcard,#main .rgrid .rc')];
+  if(fresh){const H=[...document.querySelectorAll('#main .inzw h1,#main .head h1,#main .hs h2')];
+   H.forEach(h=>{const C=animSplit(h);if(C.length)gsap.from(C,{yPercent:110,opacity:0,duration:.55,ease:'power3.out',stagger:.016,delay:.05})});
+   const todo=items.filter(e=>!e.dataset.an);gsap.set(todo,{opacity:0,y:26});
+   ScrollTrigger.batch(todo,{start:'top 94%',once:true,onEnter:b=>gsap.to(b,{opacity:1,y:0,duration:.6,ease:'power2.out',stagger:.07,overwrite:'auto',onComplete:()=>b.forEach(e=>e.dataset.an=1)})})}
+  items.forEach(animTilt);ScrollTrigger.refresh()})}
 /* ---------- schermata iniziale (scelta di Antonio del 19/12/2026): Opere, Cornici su misura, Cornici già pronte, per tutti ---------- */
 function vInizio(){const day=Math.floor(Date.now()/864e5),pick=L=>L.length?L[day%L.length]:null;
  const o=pick(D.articoli.filter(a=>sezOf(a)==='opere'&&(a.fotoT||a.foto))),r=pick(readyList().filter(a=>a.foto)),m=pick(D.articoli.filter(a=>isMould(a)&&a.foto&&+a.giac>0))||pick(D.articoli.filter(a=>isMould(a)&&a.foto));
