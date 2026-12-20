@@ -3,6 +3,10 @@
 const FBV = 'https://www.gstatic.com/firebasejs/10.14.1/';
 const EMAIL_DOM = '@utenti.diaframe.app';
 let FBX = null, FB_ROLE = null, FB_USER = null, FB_ME = null, FB_BOOT = false;
+/* misura delle fasi di apertura (per capire dove si perde tempo; si legge in «Accessi») */
+const FASI = []; let FASIOK = false;
+function fase(n) { if (FASIOK || FASI.some(f => f.n === n)) return; FASI.push({ n, s: Math.round(performance.now() / 100) / 10 }); }
+function fasiSalva() { if (FASIOK) return; FASIOK = true; try { const nv = performance.getEntriesByType('navigation')[0]; if (nv && nv.domContentLoadedEventEnd) FASI.unshift({ n: 'Pagina scaricata', s: Math.round(nv.domContentLoadedEventEnd / 100) / 10 }); FASI.sort((a, b) => a.s - b.s); const L = JSON.parse(localStorage.getItem('f28fasi') || '[]'); L.push({ d: Date.now(), w: innerWidth, f: FASI.slice() }); localStorage.setItem('f28fasi', JSON.stringify(L.slice(-5))); } catch (e) {} }
 /* «Prova una cornice» senza accesso: indirizzo …/app/?prova (link e QR code) */
 let FB_PROVA = /[?&]prova\b/.test(location.search);
 let MIEI = [], RICH = [], FB_RQ = null;
@@ -11,13 +15,16 @@ async function fbLoad() {
   if (FBX) return FBX;
   const cfg = window.DIAFRAME_FB;
   if (!cfg || !cfg.apiKey) throw new Error('config');
+  fase('Inizio collegamento');
   const [A, U, F] = await Promise.all([import(FBV + 'firebase-app.js'), import(FBV + 'firebase-auth.js'), import(FBV + 'firebase-firestore.js')]);
+  fase('Programmi di Firebase scaricati');
   const app = A.initializeApp(cfg);
   /* App Check: Firebase riconosce solo le richieste che arrivano dal vero sito di Diaframe (reCAPTCHA invisibile, nessun clic) */
   const ACK = window.DIAFRAME_APPCHECK;
   if (ACK && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && location.protocol === 'https:') {
     try { const C = await import(FBV + 'firebase-app-check.js'); C.initializeAppCheck(app, { provider: new C.ReCaptchaEnterpriseProvider(ACK), isTokenAutoRefreshEnabled: true }); }
     catch (e) { console.warn('App Check non attivo', e); }
+    fase('Controllo App Check avviato');
   }
   let fs;
   /* niente copia salvata sul dispositivo: un telefono o un Mac rimasto spento giorni non deve mai riscrivere dati vecchi */
@@ -72,6 +79,7 @@ async function connect() {
   catch (e) { return fbScreen(e.message === 'config' ? 'Il sito non è ancora collegato al suo archivio.' : 'Non riesco a raggiungere l\'archivio: controlla la connessione e riprova.', 'msg'); }
   const { U } = FBX;
   U.onAuthStateChanged(FBX.auth, async user => {
+    fase(user ? 'Accesso riconosciuto' : 'Nessun accesso salvato');
     if (FB_BOOT) return;
     if (!user && FB_PROVA) { FB_PROVA = false; try { await U.setPersistence(FBX.auth, U.browserSessionPersistence); await U.signInAnonymously(FBX.auth); return; } catch (e) { return fbLoginScreen('La prova senza accesso non è disponibile in questo momento.'); } }
     if (!user) { FB_USER = null; let m = ''; try { if (sessionStorage.getItem('f28uscito')) { m = 'Sei uscito da Diaframe su tutti i dispositivi: rientra con nome utente e password.'; sessionStorage.removeItem('f28uscito'); } } catch (e) {} return fbLoginScreen(m); }
@@ -82,6 +90,7 @@ async function connect() {
       const s = await F.getDoc(F.doc(fs, 'ruoli/' + user.uid));
       FB_ME = s.exists() ? s.data() : null;
       FB_ROLE = FB_ME && FB_ME.ruolo;
+      fase('Permessi letti');
       if (!FB_ROLE || FB_ROLE === 'revocato') { await U.signOut(FBX.auth); return fbLoginScreen('Questo accesso non è più attivo. Chiedi allo studio.'); }
       fbStart();
     } catch (e) { fbScreen('Non riesco a leggere i tuoi permessi: riprova fra poco.', 'msg'); }
@@ -97,10 +106,12 @@ const bkNome = () => 'Diaframe-backup-' + bkOggi() + '.json';
 function bkDati() { const dati = {}; COLS.forEach(c => { dati[c] = D[c]; }); dati.richieste = RICH; return JSON.stringify({ formato: 'diaframe-backup-1', creato: new Date().toISOString(), studio: S, dati }); }
 let BKF = false;
 async function fbAutoBk() { if (BKF || FB_ROLE !== 'admin' || !window.diaframeMac || typeof window.diaframeMac.backup !== 'function' || !loaded.S || !COLS.every(c => loaded[c])) return; if (ls.get('f28bk', '') === bkOggi()) return; BKF = true; try { const r = await window.diaframeMac.backup(bkDati()); ls.set('f28bk', bkOggi()); toast('Backup del giorno salvato nella cartella Diaframe/BACKUP'); } catch (e) { BKF = false; } }
-function fbTempo() { if (FBT || !COLS.every(c => loaded[c])) return; FBT = true; const sec = Math.round(performance.now() / 100) / 10; try { const L = JSON.parse(localStorage.getItem('f28tempi') || '[]'); L.push({ d: Date.now(), s: sec }); localStorage.setItem('f28tempi', JSON.stringify(L.slice(-12))); } catch (e) {} }
+function fbTempo() { if (FBT || !COLS.every(c => loaded[c])) return; FBT = true; fase('Tutto l\'archivio arrivato'); setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(() => { fase('Pagina disegnata con i dati'); fasiSalva(); })), 0); const sec = Math.round(performance.now() / 100) / 10; try { const L = JSON.parse(localStorage.getItem('f28tempi') || '[]'); L.push({ d: Date.now(), s: sec }); localStorage.setItem('f28tempi', JSON.stringify(L.slice(-12))); } catch (e) {} }
+function fbFasiHTML() { let L = []; try { L = JSON.parse(localStorage.getItem('f28fasi') || '[]'); } catch (e) {} if (!L.length) return ''; const x = L[L.length - 1], dt = new Date(x.d); let p = 0; const n = v => String(v).replace('.', ','); return `<details style="margin:-10px 0 18px;font-size:13px"><summary class="mute">Ultima apertura nel dettaglio (${dt.toLocaleDateString('it-IT')} ${dt.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}, ${x.w <= 860 ? 'telefono' : 'computer'})</summary><table style="margin-top:6px;border-collapse:collapse">${x.f.map(f => { const d = Math.round((f.s - p) * 10) / 10; p = f.s; return `<tr><td style="padding:2px 12px 2px 0">${esc(f.n)}</td><td style="text-align:right;padding:2px 12px 2px 0"><b>${n(f.s)} s</b></td><td class="mute" style="text-align:right">+${n(d)} s</td></tr>`; }).join('')}</table></details>`; }
 function fbTempiHTML() { let L = []; try { L = JSON.parse(localStorage.getItem('f28tempi') || '[]'); } catch (e) {} if (!L.length) return ''; const m = L.reduce((a, x) => a + x.s, 0) / L.length; return `<p class="mute" style="font-size:13px;margin:-6px 0 18px">Velocità su questo dispositivo: dati pronti in media in <b>${String(Math.round(m * 10) / 10).replace('.', ',')} s</b> (ultime ${L.length} aperture: ${L.slice(-6).map(x => String(x.s).replace('.', ',') + ' s').join(' · ')})</p>`; }
 function fbRender() { if (FBR) return; FBR = requestAnimationFrame(() => { FBR = 0; render(); }); }
 function fbStart() {
+  fase('Diaframe aperto');
   document.getElementById('glog')?.remove();
   const { F, fs } = FBX;
   BANCO_DOC = 'banchi/' + FB_USER.uid;
@@ -146,7 +157,7 @@ function fbStart() {
   }
   mode = 'db'; setStore();
   F.onSnapshot(F.collection(fs, 'richieste'), s => { RICH = s.docs.map(d => ({ ...d.data(), id: d.id })); window.RICH_N = RICH.filter(r => r.stato === 'nuova').length; rqPulisci(); fbRender(); }, () => {});
-  COLS.forEach(c => db.collection(c).onSnapshot(s => { if (s.fromCache && loaded[c]) return; D[c] = s.docs.map(d => noCat({ ...d.data(), id: d.id })); if (!s.fromCache) loaded[c] = 1; fbTempo(); fbAutoBk(); fbRender(); }, () => toast('Errore archivio: ' + c)));
+  COLS.forEach(c => db.collection(c).onSnapshot(s => { if (s.fromCache && loaded[c]) return; if (!s.fromCache) fase('Arrivati: ' + c); D[c] = s.docs.map(d => noCat({ ...d.data(), id: d.id })); if (!s.fromCache) loaded[c] = 1; fbTempo(); fbAutoBk(); fbRender(); }, () => toast('Errore archivio: ' + c)));
   db.doc(BANCO_DOC).onSnapshot(s => { if (!s.exists) return; const d = s.data(); if (d.dev !== DEV && (+d.ts || 0) > (+B.ts || 0)) { B = { ...d, righe: (d.righe || []).map(r => ({ ...r })) }; ls.set('f28banco', B); if (view === 'banco' || view === 'prova') render(); } }, () => {});
   db.doc('config/studio').onSnapshot(s => { if (s.exists) S = { ...DEF, ...s.data() }; loaded.S = 1; fbCheckOut(); fbAutoBk(); render(); }, () => {});
   if (FB_ROLE === 'admin') F.onSnapshot(F.collection(fs, 'ruoli'), s => { FB_UTENTI = s.docs.map(d => ({ ...d.data(), uid: d.id })); if (view === 'accessi') render(); }, () => {});
@@ -272,7 +283,7 @@ function vAccessi() {
   if (FB_ROLE !== 'admin') return '<div class="empty">Solo l\'amministratore gestisce gli accessi.</div>';
   const L = FB_UTENTI.filter(x => x.ruolo !== 'revocato').sort((a, b) => (a.nome || a.u).localeCompare(b.nome || b.u));
   return `<div class="head"><div><h1>Accessi</h1><p>Chi può entrare in Diaframe e cosa vede. Le credenziali le crei tu e le comunichi tu.</p></div><div class="tools"><button class="btn" data-a="fbLight" title="Sposta le foto degli articoli dall'archivio a file WebP su Storage: Diaframe si apre molto più in fretta">Alleggerisci l'archivio${(()=>{const n=D.articoli.filter(x=>isData(x.foto)||isData(x.profFoto)).length;return n?' · '+n:''})()}</button><button class="btn del" data-a="fbAllOut" title="Tutti i dispositivi, compreso questo, dovranno rientrare con nome utente e password">Esci da tutti i dispositivi</button><button class="btn" data-a="fbCatAll" title="Rigenera il catalogo senza prezzi da tutti gli articoli">Aggiorna catalogo pubblico</button><button class="btn" data-a="fbBackup" title="Scarica in un file tutti i dati di Diaframe, impostazioni comprese, per poterli ripristinare">Scarica copia completa</button></div></div>
-  ${fbTempiHTML()}
+  ${fbTempiHTML()}${fbFasiHTML()}
   ${FB_NEW ? `<div class="panel" style="margin-bottom:18px"><b>Credenziali pronte: comunicale tu alla persona</b><p style="margin:6px 0">Sito: <b>${esc(location.origin + location.pathname.replace(/app\/?$/, ''))}</b><br>Nome utente <b>${esc(FB_NEW.u)}</b> · Password <b>${esc(FB_NEW.p)}</b></p><p class="mute" style="font-size:13px;margin:0 0 8px">La password non si può rivedere: copiala adesso.</p><button class="btn sm" data-a="fbCopy">Copia</button></div>` : ''}
   <div class="panel" style="margin-bottom:22px"><form id="fbUf" class="form accf"><label class="f"><span>Nome utente</span><input id="fbU" autocapitalize="none" spellcheck="false" placeholder="es. nicola" required></label><label class="f"><span>Password</span><input id="fbP" required minlength="8" autocomplete="new-password" autocapitalize="none" spellcheck="false"></label><label class="f"><span>Nome e ruolo (per te)</span><input id="fbN" placeholder="es. Nicola · laboratorio"></label><label class="f"><span>Cosa vede</span><select id="fbR">${RUOLI.map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></label><label class="f full" id="fbCw" hidden><span>Scheda cliente collegata (vedrà i suoi lavori)</span><select id="fbC">${fbCliOpts('')}</select></label><div class="full tools"><button type="button" class="btn sm" data-a="fbGen">Genera password</button><button class="btn pri">Crea credenziali</button></div></form></div>
   ${L.length ? `<div class="tbl"><table class="stack"><thead><tr><th>Persona</th><th>Nome utente</th><th>Cosa vede</th><th>Creato</th><th></th></tr></thead><tbody>${L.map(x => `<tr><td data-l="Persona"><b>${esc(x.nome || '—')}</b>${x.ruolo === 'cliente' ? `<br><span class="mute" style="font-size:12.5px">Scheda: ${esc((cli(x.cli) || {}).nome || x.cliNome || 'non collegata')}</span>` : ''}</td><td data-l="Nome utente">${esc(x.u)}</td><td data-l="Cosa vede">${x.uid === FB_USER.uid ? 'Amministratore (tu)' : `<select data-fbr="${esc(x.uid)}" style="width:auto">${RUOLI.map(([k, l]) => `<option value="${k}" ${x.ruolo === k ? 'selected' : ''}>${l}</option>`).join('')}</select>`}</td><td data-l="Creato" class="mute">${x.creato ? new Date(x.creato).toLocaleDateString('it-IT') : ''}</td><td style="text-align:right;white-space:nowrap">${x.uid === FB_USER.uid ? '' : `<button class="btn sm" data-a="fbReset" data-id="${esc(x.uid)}">Nuova password</button> <button class="btn sm del" data-a="fbRevoke" data-id="${esc(x.uid)}">Revoca</button>`}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">Nessuna persona.</div>'}`;
