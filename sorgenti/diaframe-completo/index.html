@@ -1860,11 +1860,18 @@ async function catPdfSync(files){if(CSYNC)return toast('Sto già sincronizzando 
  render()}
 const catSlug=n=>safeName(n).toLowerCase();
 async function catAdd(pkg,quiet){if(!pkg||!Array.isArray(pkg.aste))return toast('Questo file non è un catalogo di Diaframe');
- const nome=pkg.catalogo||pkg.fornitore||'Catalogo',k=catSlug(nome);const aste=pkg.aste.map(x=>{const o={...x};delete o.foto;return o});
- const slim={formato:pkg.formato,fornitore:pkg.fornitore||'',ditta:pkg.ditta||'',piva:pkg.piva||'',catalogo:nome,pdf:pkg.pdf||'',aste};
+ const nome=pkg.catalogo||pkg.fornitore||'Catalogo',k=catSlug(nome);
+ /* cornici pronte (es. ZEP): una foto per modello, caricata una volta sola su Storage (aste/cataloghi/…) */
+ const FU={},FK=pkg.foto&&typeof pkg.foto==='object'?Object.keys(pkg.foto):[];
+ if(FK.length&&typeof fbUpload==='function'){let i=0,ko=0;for(const fk of FK){i++;if(i===1||i%20===0)toast(`Carico le foto del catalogo: ${i} di ${FK.length}`);
+  try{const b=await (await fetch(pkg.foto[fk])).blob();const u=await docUp('aste/cataloghi/'+k+'/'+safeName(fk)+'.'+(b.type==='image/webp'?'webp':'jpg'),b);if(u)FU[fk]=u;else ko++}catch(e){ko++}}
+  if(ko)toast(pl(ko,'foto non caricata','foto non caricate')+': i modelli restano senza foto')}
+ else if(FK.length)FK.forEach(fk=>FU[fk]=pkg.foto[fk]);
+ const aste=pkg.aste.map(x=>{const o={...x};if(isData(o.foto))delete o.foto;if(o.fk){if(FU[o.fk])o.foto=FU[o.fk];delete o.fk}return o});
+ const slim={formato:pkg.formato,tipo:pkg.tipo||'',fornitore:pkg.fornitore||'',ditta:pkg.ditta||'',piva:pkg.piva||'',catalogo:nome,pdf:pkg.pdf||'',aste};
  let url='';if(typeof fbUpload==='function'){toast('Salvo il catalogo nel cloud…');url=await docUp('cataloghi/dati/'+k+'.json',new Blob([JSON.stringify(slim)],{type:'application/json'}))}
- const e={k,nome,forn:slim.fornitore,ditta:slim.ditta,piva:slim.piva,n:aste.length,pdf:slim.pdf,data:url,agg:today()};if(!url)e.aste=aste;
- S.catForn=[...(S.catForn||[]).filter(x=>x.k!==k),e];CATF.data[k]=slim;await saveS();CATF.k=k;if(!quiet)toast('Catalogo «'+nome+'» pronto: '+pl(aste.length,'asta','aste')+' da sfogliare');catBrowse()}
+ const e={k,nome,tipo:slim.tipo,forn:slim.fornitore,ditta:slim.ditta,piva:slim.piva,n:slim.tipo==='pronte'?new Set(aste.map(x=>x.modello)).size:aste.length,pdf:slim.pdf,data:url,agg:today()};if(!url)e.aste=aste;
+ S.catForn=[...(S.catForn||[]).filter(x=>x.k!==k),e];CATF.data[k]=slim;await saveS();CATF.k=k;if(!quiet)toast('Catalogo «'+nome+'» pronto: '+(slim.tipo==='pronte'?pl(e.n,'modello','modelli'):pl(aste.length,'asta','aste'))+' da sfogliare');catBrowse()}
 async function catData(e){if(CATF.data[e.k])return CATF.data[e.k];if(e.aste)return CATF.data[e.k]={...e};if(!e.data)return null;try{const j=await (await fetch(e.data,{signal:AbortSignal.timeout?AbortSignal.timeout(25000):undefined})).json();return CATF.data[e.k]=j}catch(x){toast('Non riesco ad aprire il catalogo «'+e.nome+'»');return null}}
 const catHave=x=>ckFind(x.codForn)||art(x.codForn)||art(x.cod)||null;
 const catPdf=e=>e&&e.pdf&&S.catPdf?S.catPdf[e.pdf]:'';
@@ -1877,13 +1884,21 @@ async function catBrowse(){const L=S.catForn||[];if(!L.length){modal(`<header><h
  <div id="catList" class="catlist"><p class="mute">Apro il catalogo…</p></div>`);
  const d=await catData(e);if(!d)return;catList()}
 function catList(){const b=$('#catList');if(!b)return;const e=(S.catForn||[]).find(x=>x.k===CATF.k),d=e&&CATF.data[e.k];if(!d)return;const pdf=catPdf(e);
+ if(d.tipo==='pronte')return catListP(b,d,pdf);
  const M=d.aste.filter(x=>smartHit(CATF.q,[x.cod,x.codForn,x.serie,x.finitura,x.des,TNAME[x.tinta]||x.tinta].join(' ')));const V=M.slice(0,60);
  b.innerHTML=`<p class="mute" style="font-size:13px">${pl(M.length,'asta trovata','aste trovate')}${M.length>V.length?' · ne mostro '+V.length+': scrivi per restringere':''}</p>`+V.map(x=>{const h=catHave(x);const pr={larg:+x.larg||0,profH:+x.alt||0,profB:+x.batt||0,tinta:TINTE[x.tinta]?x.tinta:''};
   return `<div class="catrow"><span class="catpr">${hasProf(pr)?profSvg(pr.larg,pr.profH,pr.profB,pr.tinta,1):''}</span><span class="catin"><b>${esc(x.codForn||x.cod)}</b>${x.verifica?'<small style="color:#c15c00">da verificare sul catalogo</small>':''}<small>${esc(x.des)}</small><small>${+x.larg?nf(+x.larg,1).replace(',0','')+' mm':''}${+x.alt?' × '+nf(+x.alt,1).replace(',0',''):''}${+x.batt?' · battuta '+nf(+x.batt,1).replace(',0',''):''}${x.pagina?' · pagina '+esc(x.pagina):''}${pdf&&x.pagina?` · <a href="${esc(pdf)}#page=${esc(x.pagina)}" target="_blank" rel="noopener">apri la pagina</a>`:''}</small></span>${h?`<button class="btn sm" data-a="edit" data-c="articoli" data-id="${esc(h.id)}">Già in Diaframe · apri</button>`:`<button class="btn sm pri" data-a="catOne" data-v="${esc(x.codForn||x.cod)}">Importa</button>`}</div>`}).join('')}
-async function catOne(code){const e=(S.catForn||[]).find(x=>x.k===CATF.k),d=e&&CATF.data[e.k];if(!d)return;const x=d.aste.find(y=>(y.codForn||y.cod)===code);if(!x)return;
- const h=catHave(x);if(h)return edit('articoli',h.id);
+function catListP(b,d,pdf){const G=new Map();d.aste.forEach(x=>{const g=G.get(x.modello);g?g.push(x):G.set(x.modello,[x])});
+ const M=[...G.values()].filter(L=>smartHit(CATF.q,L.map(x=>[x.cod,x.serie,x.finitura,x.des,x.misure,TNAME[x.tinta]||x.tinta].join(' ')).join(' '))),V=M.slice(0,60);
+ b.innerHTML=`<p class="mute" style="font-size:13px">${pl(M.length,'modello trovato','modelli trovati')}${M.length>V.length?' · ne mostro '+V.length+': scrivi per restringere':''}</p>`+V.map(L=>{const x=L[0],h=L.filter(catHave).length;
+  return `<div class="catrow"><span class="catpr catph">${x.foto?`<img loading="lazy" decoding="async" src="${esc(x.foto)}" alt="">`:''}</span><span class="catin"><b>${esc(x.serie||x.des)}</b><small>${esc(x.finitura||'')}</small><small>${L.map(y=>esc(y.codForn||y.cod)+' '+esc(y.misure||'?')).join(' · ')}${x.pagina?' · pagina '+esc(x.pagina):''}${pdf&&x.pagina?` · <a href="${esc(pdf)}#page=${esc(x.pagina)}" target="_blank" rel="noopener">apri la pagina</a>`:''}</small></span>${h===L.length?`<button class="btn sm" data-a="edit" data-c="articoli" data-id="${esc(catHave(x).id)}">In Diaframe</button>`:`<button class="btn sm pri" data-a="catOne" data-v="${esc(x.modello)}">Importa${h?' le altre':''}</button>`}</div>`}).join('')}
+async function catOne(code){const e=(S.catForn||[]).find(x=>x.k===CATF.k),d=e&&CATF.data[e.k];if(!d)return;const P=d.tipo==='pronte',x=P?d.aste.find(y=>y.modello===code):d.aste.find(y=>(y.codForn||y.cod)===code);if(!x)return;
+ const h=catHave(x);if(h&&!P)return edit('articoli',h.id);
  let f=D.fornitori.find(y=>(d.piva&&String(y.piva||'').replace(/\D/g,'')===String(d.piva).replace(/\D/g,''))||(d.fornitore&&ckNorm(y.ditta).includes(ckNorm(d.fornitore).slice(0,6))));
  if(!f&&d.fornitore){f={id:uid('f'),ditta:d.ditta||d.fornitore,sigla:String(d.fornitore).toUpperCase().slice(0,10),piva:d.piva||'',note:'Creato dal catalogo «'+e.nome+'»'};await save('fornitori',f)}
+ if(P){const L=d.aste.filter(y=>y.modello===code&&!catHave(y));let n=0;
+  for(const y of L){const c=(y.codForn||y.cod).replace(/\s+/g,'');await save('articoli',{id:uid('a'),cod:art(c)?c+'-C':c,des:y.des||'',um:'pz',sez:'tavolo',misure:y.misure||'',tinta:TINTE[y.tinta]?y.tinta:'',serie:y.serie||'',finitura:y.finitura||'',stile:'',essenza:'',nuovo:'',forn:f?f.id:'',codForn:y.codForn||y.cod,catalogo:e.nome,pagCat:y.pagina||'',catMan:true,daPrezzare:true,costo:0,pr1:0,pr2:0,l2iva:true,giac:0,min:0,max:0,iva:+S.iva||22,...(y.foto?{foto:y.foto,fotoT:y.foto}:{}),note:'Importata dal catalogo «'+e.nome+'»'+(y.pagina?', pagina '+y.pagina:'')});n++}
+  toast(`«${x.serie||x.des}»: ${pl(n,'misura importata','misure importate')}. In «Pronte» compare quando carichi la merce`);return catList()}
  const cod=(x.codForn||x.cod).replace(/\s+/g,'');const a={id:uid('a'),cod:art(cod)?cod+'-C':cod,des:x.des||'',um:'mt',sez:'cornici',larg:+x.larg||0,profH:+x.alt||0,profB:+x.batt||0,serie:x.serie||'',finitura:x.finitura||'',tinta:TINTE[x.tinta]?x.tinta:'',stile:'',essenza:'',nuovo:'',forn:f?f.id:'',codForn:x.codForn||x.cod,catalogo:e.nome,pagCat:x.pagina||'',catMan:true,daPrezzare:true,costo:0,pr1:0,pr2:0,l2iva:true,giac:0,min:0,max:0,iva:+S.iva||22,note:'Importata dal catalogo «'+e.nome+'»'+(x.pagina?', pagina '+x.pagina:'')};
  await save('articoli',a);toast('«'+a.cod+'» importata: scrivi il costo e, se vuoi, la foto');edit('articoli',a.id)}
 /* ---------- cartelle del Mac (solo nell'app Diaframe per Mac) ---------- */
@@ -2917,7 +2932,8 @@ render();setStore();connect();
 #csync,#dnote{position:fixed;right:18px;top:78px;z-index:950;display:flex;gap:12px;align-items:flex-start;width:min(380px,calc(100vw - 36px));padding:14px 16px;border-radius:18px;background:rgba(28,28,30,.92);color:#f5f5f7;backdrop-filter:blur(20px) saturate(1.6);-webkit-backdrop-filter:blur(20px) saturate(1.6);box-shadow:0 18px 50px rgba(0,0,0,.35);font-size:14px}
 #csync img,#dnote img{width:38px;height:38px;border-radius:9px;flex:none;background:#fff;padding:4px}#csync div,#dnote div{flex:1;min-width:0;display:grid;gap:4px}#csync span,#dnote span{color:#c7c7cc}
 #csync i{display:block;height:4px;border-radius:2px;background:#0071e3;transition:width .3s}#dnote{transform:translateY(-12px);opacity:0;transition:.45s cubic-bezier(.2,.8,.2,1)}#dnote.on{transform:none;opacity:1}#dnote .btn{justify-self:start;margin-top:4px}#dnote .x{background:none;border:0;color:#c7c7cc;font-size:20px;cursor:pointer;line-height:1}
-.catlist{max-height:60vh;overflow:auto;margin-top:10px}.catrow{display:flex;align-items:center;gap:12px;padding:10px 4px;border-bottom:1px solid var(--line)}.catpr{width:44px;height:44px;flex:none;background:#fff;border-radius:8px;display:grid;place-items:center;padding:3px}.catpr svg{width:100%;height:100%}.catin{flex:1;min-width:0}.catin small{display:block;color:var(--mute);font-size:12.5px}.catin a{color:var(--ab,#0071e3)}
+.catlist{max-height:60vh;overflow:auto;margin-top:10px}.catrow{display:flex;align-items:center;gap:12px;padding:10px 4px;border-bottom:1px solid var(--line)}.catpr{width:44px;height:44px;flex:none;background:#fff;border-radius:8px;display:grid;place-items:center;padding:3px}.catpr svg{width:100%;height:100%}
+.catph{width:64px;height:64px;padding:0;overflow:hidden}.catph img{width:100%;height:100%;object-fit:contain}.catin{flex:1;min-width:0}.catin small{display:block;color:var(--mute);font-size:12.5px}.catin a{color:var(--ab,#0071e3)}
 .tnbox{border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:10px}.tnrow{display:grid;grid-template-columns:1fr 90px;gap:10px}.tncol input{height:44px;padding:2px;cursor:pointer}.tnprev{display:flex;gap:12px;align-items:center}.tnsw{width:64px;height:64px;border-radius:12px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.1)}.tncor{width:110px;height:80px}.tncor svg{width:100%;height:100%}.tnfin{--ab:#0071e3}
 .pick.coll>:not(.on){display:none!important}.pick.coll.tiles{grid-template-columns:minmax(0,260px)}.tiles .more{width:100%}.more{display:block;margin:14px auto;padding:10px 18px;border-radius:980px;border:1px solid var(--line);background:none;color:var(--ab,#0071e3);font:inherit;cursor:pointer}
 .lnk.pickc{display:inline-block;margin-top:8px;font-size:15px;color:var(--ab,#0071e3)}
