@@ -8,6 +8,8 @@ service firebase.storage {
     function catalogo() { return request.auth != null && ruolo() in ['admin', 'completo', 'catalogo']; }
     // Foto delle aste: le vedono anche i collaboratori con il solo catalogo.
     match /aste/{rest=**} { allow read: if catalogo(); allow write: if completo() && request.resource.size < 2 * 1024 * 1024; }
+    // Foto dei cataloghi di cornici pronte: l'amministratore le può cancellare con «Elimina catalogo».
+    match /aste/cataloghi/{rest=**} { allow delete: if request.auth != null && ruolo() == 'admin'; }
     // Fatture e cataloghi originali: solo chi ha l'accesso completo.
     match /fatture/{rest=**} { allow read, write: if completo(); }
     match /cataloghi/{rest=**} { allow read, write: if completo() && (request.resource == null || request.resource.size < 300 * 1024 * 1024); }

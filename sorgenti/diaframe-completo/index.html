@@ -1881,7 +1881,7 @@ async function catBrowse(){const L=S.catForn||[];if(!L.length){modal(`<header><h
  <p class="mute" style="font-size:14px;margin-top:0">Cerca un'asta e premi «Importa»: entra in Diaframe con misure e profilo, poi aggiungi tu costo e foto. Le altre restano nel catalogo e non compaiono tra i tuoi articoli.</p>
  <div class="chips" style="margin-bottom:10px">${L.map(x=>`<button class="chip ${x.k===CATF.k?'on':''}" data-a="catSel" data-v="${esc(x.k)}">${esc(x.nome)} · ${x.n}</button>`).join('')}<button class="chip" data-a="catSync">+ Catalogo PDF</button><button class="chip" data-a="catImp">+ File .json</button></div>
  <input class="search" id="catQ" placeholder="Cerca per codice, serie, finitura, colore o descrizione" value="${esc(CATF.q)}" autocomplete="off" style="width:100%">
- <div id="catList" class="catlist"><p class="mute">Apro il catalogo…</p></div>`);
+ <div id="catList" class="catlist"><p class="mute">Apro il catalogo…</p></div>${window.ADMIN===true&&mode==='db'?`<div class="foot"><button class="btn del" data-a="catDel">Elimina catalogo</button></div>`:''}`);
  const d=await catData(e);if(!d)return;catList()}
 function catList(){const b=$('#catList');if(!b)return;const e=(S.catForn||[]).find(x=>x.k===CATF.k),d=e&&CATF.data[e.k];if(!d)return;const pdf=catPdf(e);
  if(d.tipo==='pronte')return catListP(b,d,pdf);
@@ -1892,6 +1892,14 @@ function catListP(b,d,pdf){const G=new Map();d.aste.forEach(x=>{const g=G.get(x.
  const M=[...G.values()].filter(L=>smartHit(CATF.q,L.map(x=>[x.cod,x.serie,x.finitura,x.des,x.misure,TNAME[x.tinta]||x.tinta].join(' ')).join(' '))),V=M.slice(0,60);
  b.innerHTML=`<p class="mute" style="font-size:13px">${pl(M.length,'modello trovato','modelli trovati')}${M.length>V.length?' · ne mostro '+V.length+': scrivi per restringere':''}</p>`+V.map(L=>{const x=L[0],h=L.filter(catHave).length;
   return `<div class="catrow"><span class="catpr catph">${x.foto?`<img loading="lazy" decoding="async" src="${esc(x.foto)}" alt="">`:''}</span><span class="catin"><b>${esc(x.serie||x.des)}</b><small>${esc(x.finitura||'')}</small><small>${L.map(y=>esc(y.codForn||y.cod)+' '+esc(y.misure||'?')).join(' · ')}${x.pagina?' · pagina '+esc(x.pagina):''}${pdf&&x.pagina?` · <a href="${esc(pdf)}#page=${esc(x.pagina)}" target="_blank" rel="noopener">apri la pagina</a>`:''}</small></span>${h===L.length?`<button class="btn sm" data-a="edit" data-c="articoli" data-id="${esc(catHave(x).id)}">In Diaframe</button>`:`<button class="btn sm pri" data-a="catOne" data-v="${esc(x.modello)}">Importa${h?' le altre':''}</button>`}</div>`}).join('')}
+/* Elimina catalogo (solo amministratore, 22/12/2026): toglie il catalogo da sfogliare, il suo file e il PDF (se nessun altro catalogo lo usa) e le foto dei modelli mai importati; le schede già in Diaframe restano */
+function catDel(){const e=(S.catForn||[]).find(x=>x.k===CATF.k);if(!e)return;
+ ask(`Elimino il catalogo «${e.nome}»? Le schede che hai già importato restano in Diaframe.`,async()=>{toast('Elimino il catalogo…');const d=await catData(e),U=new Set();
+  if(e.data)U.add(e.data);const pdf=catPdf(e);if(pdf&&!(S.catForn||[]).some(x=>x.k!==e.k&&x.pdf===e.pdf))U.add(pdf);
+  const usate=new Set(D.articoli.map(a=>a.foto).filter(Boolean));if(d)d.aste.forEach(x=>{if(x.foto&&/^https:/.test(x.foto)&&!usate.has(x.foto))U.add(x.foto)});
+  let ko=0;for(const u of U){if(typeof fbDelUrl!=='function'||!(await fbDelUrl(u)))ko++}
+  S.catForn=(S.catForn||[]).filter(x=>x.k!==e.k);if(pdf&&!(S.catForn||[]).some(x=>x.pdf===e.pdf)&&S.catPdf){const c={...S.catPdf};delete c[e.pdf];S.catPdf=c}
+  delete CATF.data[e.k];CATF.k='';await saveS();toast(`Catalogo «${e.nome}» eliminato`+(ko?` · ${pl(ko,'file è rimasto','file sono rimasti')} nel cloud`:''));catBrowse()})}
 async function catOne(code){const e=(S.catForn||[]).find(x=>x.k===CATF.k),d=e&&CATF.data[e.k];if(!d)return;const P=d.tipo==='pronte',x=P?d.aste.find(y=>y.modello===code):d.aste.find(y=>(y.codForn||y.cod)===code);if(!x)return;
  const h=catHave(x);if(h&&!P)return edit('articoli',h.id);
  let f=D.fornitori.find(y=>(d.piva&&String(y.piva||'').replace(/\D/g,'')===String(d.piva).replace(/\D/g,''))||(d.fornitore&&ckNorm(y.ditta).includes(ckNorm(d.fornitore).slice(0,6))));
@@ -2624,6 +2632,7 @@ document.addEventListener('click',async e=>{
  if(a==='catBr')return catBrowse();
  if(a==='catSync')return catPdfSync();
  if(a==='catSel'){CATF.k=t.dataset.v;return catBrowse()}
+ if(a==='catDel')return catDel();
  if(a==='catOne')return catOne(t.dataset.v);
  if(a==='fPrez'){filt.prez=!filt.prez;return render()}
  if(a==='efPick')return $('#fileArt').click();

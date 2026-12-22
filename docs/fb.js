@@ -373,6 +373,11 @@ async function fbStorage() {
   FBST = { S, st: S.getStorage(FBX.app) };
   return FBST;
 }
+/* cancella un file di Storage dal suo indirizzo (solo amministratore); false se non riesce */
+async function fbDelUrl(url) {
+  if (!url || FB_ROLE !== 'admin') return false;
+  try { const { S, st } = await fbStorage(); await S.deleteObject(S.ref(st, url)); return true; } catch (e) { return false; }
+}
 async function fbUpload(path, blob) {
   if (!FB_USER || !['admin', 'completo'].includes(FB_ROLE)) return '';
   const { S, st } = await fbStorage();
