@@ -125,8 +125,10 @@ html.lenis,html.lenis body{height:auto}
 /* cerca l'opera sul web */
 .opweb{margin-top:-4px}.owb{display:flex;flex-wrap:wrap;gap:8px}.owm{font-size:13px;margin:8px 0}
 .owl{display:flex;flex-direction:column;gap:6px;margin:8px 0;max-height:320px;overflow:auto}
-.owr{display:grid;grid-template-columns:56px minmax(0,1fr);gap:10px;align-items:center;text-align:left;padding:8px;border:1px solid var(--line);border-radius:12px;background:var(--card,transparent);cursor:pointer;color:inherit;font:inherit}
-.owr:hover{border-color:var(--blue)}.owi{width:56px;height:56px;border-radius:8px;overflow:hidden;background:var(--line)}.owi img{width:100%;height:100%;object-fit:cover}
+.owr{display:grid;grid-template-columns:96px minmax(0,1fr);gap:10px;align-items:center;text-align:left;padding:8px;border:1px solid var(--line);border-radius:12px;background:var(--card,transparent);cursor:pointer;color:inherit;font:inherit}
+.owr:hover{border-color:var(--blue)}.owi{position:relative;width:96px;height:96px;border-radius:10px;overflow:hidden;background:var(--line)}.owi img{width:100%;height:100%;object-fit:cover}.owi[data-a]{cursor:zoom-in}.owz{position:absolute;right:4px;bottom:4px;width:22px;height:22px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;font-style:normal;font-size:13px;display:flex;align-items:center;justify-content:center}
+.owz-ov{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.94);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;gap:14px}.owz-ov img{max-width:100%;max-height:calc(100dvh - 170px);object-fit:contain;border-radius:6px;background:#222}
+.owzc{display:flex;flex-direction:column;align-items:center;gap:10px;color:#fff;text-align:center;max-width:720px}.owzt{display:flex;flex-direction:column}.owzt small{opacity:.75}.owzb{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.owz-ov .btn:not(.pri){background:rgba(255,255,255,.14);color:#fff;border-color:transparent}
 .owt{display:flex;flex-direction:column;min-width:0}.owt b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.owt small{font-size:12px;opacity:.75;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.owt em{font-size:11px;font-style:normal;color:var(--blue)}
 </style>
 </head>
@@ -1202,12 +1204,12 @@ async function owWikidata(q){const W='https://www.wikidata.org/w/api.php?origin=
  const lab=x=>((x.labels||{}).it||(x.labels||{}).en||{}).value||'';
  return E.slice(0,6).map(x=>{const inc=cid(x,'P571')[0],img=cid(x,'P18')[0];const mat=cid(x,'P186').map(v=>L[v.id]).filter(Boolean);
   return {src:'Wikidata',titolo:lab(x),autore:cid(x,'P170').map(v=>L[v.id]).filter(Boolean).join(', '),anno:inc&&inc.time?owYear(inc.time):'',tecnica:mat.length?owTec(mat.join(' su ').replace(/^pittura a olio su/i,'olio su')):'',
-   img:img?'https://commons.wikimedia.org/wiki/Special:FilePath/'+encodeURIComponent(img)+'?width=120':'',url:'https://www.wikidata.org/wiki/'+x.id}})}
+   img:img?'https://commons.wikimedia.org/wiki/Special:FilePath/'+encodeURIComponent(img)+'?width=320':'',file:img||'',url:'https://www.wikidata.org/wiki/'+x.id}})}
 async function owMet(q){const s=await owJ('https://collectionapi.metmuseum.org/public/collection/v1/search?hasImages=true&q='+encodeURIComponent(q));const ids=(s.objectIDs||[]).slice(0,4);
  const O=await Promise.all(ids.map(id=>owJ('https://collectionapi.metmuseum.org/public/collection/v1/objects/'+id).catch(()=>null)));
- return O.filter(o=>o&&o.title).map(o=>({src:'Metropolitan Museum',titolo:o.title,autore:o.artistDisplayName||'',anno:owYear(o.objectDate),tecnica:owTec(o.medium),img:o.primaryImageSmall||'',url:o.objectURL||''}))}
+ return O.filter(o=>o&&o.title).map(o=>({src:'Metropolitan Museum',titolo:o.title,autore:o.artistDisplayName||'',anno:owYear(o.objectDate),tecnica:owTec(o.medium),img:o.primaryImageSmall||'',big:o.primaryImage||o.primaryImageSmall||'',url:o.objectURL||''}))}
 async function owAic(q){const s=await owJ('https://api.artic.edu/api/v1/artworks/search?limit=4&fields=id,title,artist_title,date_display,medium_display,image_id&q='+encodeURIComponent(q));
- return (s.data||[]).map(o=>({src:'Art Institute of Chicago',titolo:o.title||'',autore:o.artist_title||'',anno:owYear(o.date_display),tecnica:owTec(o.medium_display),img:o.image_id?'https://www.artic.edu/iiif/2/'+o.image_id+'/full/120,/0/default.jpg':'',url:'https://www.artic.edu/artworks/'+o.id}))}
+ return (s.data||[]).map(o=>({src:'Art Institute of Chicago',titolo:o.title||'',autore:o.artist_title||'',anno:owYear(o.date_display),tecnica:owTec(o.medium_display),img:o.image_id?'https://www.artic.edu/iiif/2/'+o.image_id+'/full/400,/0/default.jpg':'',big:o.image_id?'https://www.artic.edu/iiif/2/'+o.image_id+'/full/1686,/0/default.jpg':'',big2:o.image_id?'https://www.artic.edu/iiif/2/'+o.image_id+'/full/843,/0/default.jpg':'',url:'https://www.artic.edu/artworks/'+o.id}))}
 function owQuery(){opRead();return [OP.des,OP.autore].map(x=>String(x||'').trim()).filter(Boolean).join(' ')}
 async function owSearch(){const q=owQuery();if(!q){OW.err='Scrivi il titolo o l\u2019autore, poi premi «Cerca sul web».';return owDraw()}
  OW={...OW,q,busy:true,res:null,err:'',paste:false};owDraw();
@@ -1231,11 +1233,23 @@ function owParse(t){const T=String(t||'').replace(/\r/g,'');const L=T.split('\n'
 function owFill(r){if(!r||!OP)return;opRead();const map=[['des','titolo','opDes'],['autore','autore','opAut'],['anno','anno','opAnno'],['tecnica','tecnica','opTec'],['tiratura','tiratura','opTir']];let n=0;
  map.forEach(([k,rk,id])=>{const v=String(r[rk]||'').trim();if(!v||String(OP[k]||'').trim())return;OP[k]=v;const e=document.getElementById(id);if(e)e.value=v;n++});
  OW.res=null;OW.paste=false;OW.err='';owDraw();opRefresh();toast(n?'Riempiti '+pl(n,'campo','campi')+' da '+r.src+(n<5?' (gli altri erano già scritti)':''):'I campi erano già tutti scritti: non ho cambiato nulla')}
+/* immagine a tutto schermo e «Usa come foto dell'opera» (scelte di Antonio 28/12/2026: tutte le immagini, fino a 2400 px come le foto caricate a mano) */
+async function owBigUrl(r){if(r.file){try{const j=await owJ('https://commons.wikimedia.org/w/api.php?origin=*&format=json&action=query&prop=imageinfo&iiprop=url&iiurlwidth=2400&titles='+encodeURIComponent('File:'+r.file));const pg=Object.values((j.query||{}).pages||{})[0];const ii=pg&&pg.imageinfo&&pg.imageinfo[0];if(ii)return [ii.thumburl||ii.url,ii.url]}catch(e){}return ['https://commons.wikimedia.org/wiki/Special:FilePath/'+encodeURIComponent(r.file)+'?width=2400']}
+ return [r.big,r.big2,r.img].filter(Boolean)}
+function owZoom(i){const r=OW.res&&OW.res[i];if(!r||!r.img)return;let z=document.getElementById('owZ');if(z)z.remove();z=document.createElement('div');z.id='owZ';z.className='owz-ov';z.setAttribute('role','dialog');z.setAttribute('aria-label',r.titolo||'Immagine');
+ z.innerHTML=`<img id="owZi" src="${esc(r.img)}" alt="${esc(r.titolo)}" referrerpolicy="no-referrer"><div class="owzc"><div class="owzt"><b>${esc(r.titolo)}</b><small>${esc([r.autore,r.anno,r.src].filter(Boolean).join(' · '))}</small></div><div class="owzb"><button type="button" class="btn pri" data-a="owUse" data-i="${i}">Usa come foto dell’opera</button><button type="button" class="btn" data-a="owPick" data-i="${i}">Riempi i dati</button><button type="button" class="btn" data-a="owZx">Chiudi</button></div></div>`;
+ document.body.appendChild(z);owBigUrl(r).then(U=>{const im=document.getElementById('owZi');if(im&&U[0]){const t=new Image();t.referrerPolicy='no-referrer';t.onload=()=>{if(im.isConnected)im.src=t.src};t.src=U[0]}})}
+function owZx(){const z=document.getElementById('owZ');if(z)z.remove()}
+async function owUse(i){const r=OW.res&&OW.res[i];if(!r||!OP)return;const b=document.querySelector('#owZ [data-a=owUse]');if(b){b.disabled=true;b.textContent='Scarico la foto…'}
+ const U=await owBigUrl(r);let blob=null;
+ for(const u of U){try{const c=new AbortController(),tm=setTimeout(()=>c.abort(),25000);const x=await fetch(u,{signal:c.signal,referrerPolicy:'no-referrer'});clearTimeout(tm);if(x.ok){const bl=await x.blob();if(/^image\//.test(bl.type)&&bl.size>2000){blob=bl;break}}}catch(e){}}
+ if(!blob){if(b){b.disabled=false;b.textContent='Usa come foto dell’opera'}toast('Questo sito non lascia scaricare la foto da qui: la apro in una nuova scheda, salvala e caricala con «Scegli la foto»');if(U[0])window.open(U[0],'_blank','noopener');return}
+ owZx();await opFile(new File([blob],'opera-'+today()+'.'+(/png/.test(blob.type)?'png':'jpg'),{type:blob.type}));toast('Foto dell’opera presa da '+r.src+': regolala se serve')}
 function owDraw(){const b=document.getElementById('opWeb');if(!b)return;
  const r=OW.res,head=`<div class="owb"><button type="button" class="btn sm pri" data-a="owGo" ${OW.busy?'disabled':''}>${OW.busy?'Cerco…':'Cerca sul web'}</button><button type="button" class="btn sm" data-a="owChrome">Apri in Chrome</button><button type="button" class="btn sm" data-a="owPaste" aria-expanded="${OW.paste}">Incolla dal sito</button></div>`;
  let body='';if(OW.err)body=`<p class="mute owm">${esc(OW.err)}</p>`;
  else if(OW.paste)body=`<label class="f full"><span>Testo copiato dalla pagina ufficiale</span><textarea id="owTxt" rows="4" placeholder="Seleziona sulla pagina titolo, autore, anno, tecnica e tiratura, copia e incolla qui"></textarea></label><div class="owb"><button type="button" class="btn sm pri" data-a="owRead">Ricava i dati</button><button type="button" class="btn sm ghost" data-a="owX">Annulla</button></div>`;
- else if(r)body=r.length?`<p class="mute owm">Tocca l\u2019opera giusta: riempio solo i campi vuoti.</p><div class="owl">${r.map((x,i)=>`<button type="button" class="owr" data-a="owPick" data-i="${i}"><span class="owi">${x.img?`<img src="${esc(x.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:''}</span><span class="owt"><b>${esc(x.titolo)}</b><small>${esc([x.autore,x.anno].filter(Boolean).join(', '))}</small><small>${esc(x.tecnica||'')}</small><em>${esc(x.src)}</em></span></button>`).join('')}</div><button type="button" class="lnk" data-a="owX">Chiudi i risultati</button>`:`<p class="mute owm">Nessun risultato per «${esc(OW.q)}». Prova con meno parole, oppure «Apri in Chrome» e poi «Incolla dal sito».</p>`;
+ else if(r)body=r.length?`<p class="mute owm">Tocca l\u2019opera giusta: riempio solo i campi vuoti.</p><div class="owl">${r.map((x,i)=>`<button type="button" class="owr" data-a="owPick" data-i="${i}"><span class="owi" ${x.img?`data-a="owZoom" data-i="${i}" title="Vedi a tutto schermo"`:''}>${x.img?`<img src="${esc(x.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="const p=this.parentNode;p.removeAttribute('data-a');p.innerHTML=''"><i class="owz" aria-hidden="true">⤢</i>`:''}</span><span class="owt"><b>${esc(x.titolo)}</b><small>${esc([x.autore,x.anno].filter(Boolean).join(', '))}</small><small>${esc(x.tecnica||'')}</small><em>${esc(x.src)}</em></span></button>`).join('')}</div><button type="button" class="lnk" data-a="owX">Chiudi i risultati</button>`:`<p class="mute owm">Nessun risultato per «${esc(OW.q)}». Prova con meno parole, oppure «Apri in Chrome» e poi «Incolla dal sito».</p>`;
  b.innerHTML=head+body}
 
 function operaView(id){const a=D.articoli.find(x=>x.id===id);if(!a)return;if(a.foto&&!+a.operaAR&&!ARC.has(a.foto))return fotoRatio(a.foto).then(()=>operaView(id));if(ofMobile())return operaFull(a);const d=opDims(a);const sala=VSALA||salaOf(a);
@@ -2837,7 +2851,10 @@ document.addEventListener('click',async e=>{
  if(a==='owChrome')return owChrome();
  if(a==='owPaste'){OW.paste=!OW.paste;OW.res=null;OW.err='';owDraw();if(OW.paste){const t=$('#owTxt');if(t)t.focus()}return}
  if(a==='owRead'){const t=$('#owTxt');const r=owParse(t?t.value:'');if(!r.titolo&&!r.autore&&!r.tecnica&&!r.anno&&!r.tiratura){OW.err='Non trovo titolo, autore, anno o tecnica in questo testo.';OW.paste=false;return owDraw()}OW.paste=false;OW.res=[r];return owDraw()}
- if(a==='owPick')return owFill(OW.res&&OW.res[+t.dataset.i]);
+ if(a==='owZoom')return owZoom(+t.dataset.i);
+ if(a==='owZx')return owZx();
+ if(a==='owUse')return owUse(+t.dataset.i);
+ if(a==='owPick'){owZx();return owFill(OW.res&&OW.res[+t.dataset.i])}
  if(a==='owX'){OW.res=null;OW.paste=false;OW.err='';return owDraw()}
  if(a==='gcMode'){GSELM=!GSELM;if(!GSELM)GSEL.clear();return render()}
  if(a==='gcSel'){const id=t.dataset.id;GSEL.has(id)?GSEL.delete(id):GSEL.add(id);return render()}
