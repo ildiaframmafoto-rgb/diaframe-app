@@ -122,6 +122,13 @@ html.lenis,html.lenis body{height:auto}
 .gcard.gon,.grow.gon{outline:3px solid var(--blue);outline-offset:2px;border-radius:18px}.gcard[data-a=gcSel]{cursor:pointer}
 .gcprev svg{width:100%;height:auto;max-height:60vh}
 @media(max-width:760px){.selbar.gcbar{flex-direction:row;flex-wrap:wrap;width:calc(100vw - 24px);gap:8px;z-index:70}.gcbar b{flex:1 1 100%;text-align:center}.gcbar .btn.pri{flex:1 1 auto}}
+
+/* cerca l'opera sul web */
+.opweb{margin-top:-4px}.owb{display:flex;flex-wrap:wrap;gap:8px}.owm{font-size:13px;margin:8px 0}
+.owl{display:flex;flex-direction:column;gap:6px;margin:8px 0;max-height:320px;overflow:auto}
+.owr{display:grid;grid-template-columns:56px minmax(0,1fr);gap:10px;align-items:center;text-align:left;padding:8px;border:1px solid var(--line);border-radius:12px;background:var(--card,transparent);cursor:pointer;color:inherit;font:inherit}
+.owr:hover{border-color:var(--blue)}.owi{width:56px;height:56px;border-radius:8px;overflow:hidden;background:var(--line)}.owi img{width:100%;height:100%;object-fit:cover}
+.owt{display:flex;flex-direction:column;min-width:0}.owt b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.owt small{font-size:12px;opacity:.75;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.owt em{font-size:11px;font-style:normal;color:var(--blue)}
 </style>
 </head>
 <body>
@@ -532,7 +539,7 @@ function fbStart() {
 }
 
 /* ---------- catalogo pubblico, senza prezzi, per chi ha solo il catalogo ---------- */
-const CAT_K = ['cod', 'des', 'um', 'larg', 'tinta', 'stile', 'essenza', 'sez', 'autore', 'tecnica', 'misure', 'nuovo', 'fotoAR', 'foto', 'pref', 'anno', 'operaW', 'operaH', 'operaCornice', 'operaParete', 'operaSala', 'fotoCat', 'operaAR', 'fotoT', 'profFoto', 'profH', 'profB', 'fotoSeam'];
+const CAT_K = ['cod', 'des', 'um', 'larg', 'tinta', 'stile', 'essenza', 'sez', 'autore', 'tecnica', 'tiratura', 'misure', 'nuovo', 'fotoAR', 'foto', 'pref', 'anno', 'operaW', 'operaH', 'operaCornice', 'operaParete', 'operaSala', 'fotoCat', 'operaAR', 'fotoT', 'profFoto', 'profH', 'profB', 'fotoSeam'];
 /* nelle copie pubbliche (catalogo, vetrina, pubblico) la descrizione non nomina i fornitori */
 const FORN_GEN = /^(arte|legno|oro|argento|cornici|cornice|srl|s\.r\.l\.?|spa|s\.p\.a\.?|snc|sas|trade|group|italia|di|e|&)$/i;
 function fornParole() { const w = new Set(['incom', 'paglia', 'salvadori', 'mascagni', 'pozzi', 'vetrotecni', 'nielsen', 'larson', 'roma moulding']); (D.fornitori || []).forEach(f => [f.sigla].forEach(x => String(x || '').split(/\s+/).forEach(p => { p = p.replace(/[^\p{L}\p{N}'-]/gu, ''); if (p.length >= 4 && !FORN_GEN.test(p)) w.add(p.toLowerCase()); }))); return [...w]; }
@@ -1679,7 +1686,7 @@ const opO=(a,sala)=>{const d=opDims(a);return{des:a.des,autore:a.autore,tecnica:
 function salaChips(sel,act,id){return `<div class="opsale" role="group" aria-label="Sala del museo">${SALE.map(([k,l,w,d,f])=>`<button type="button" data-a="${act}" data-v="${k}"${id?` data-id="${esc(id)}"`:''} class="${sel===k?'on':''}" title="${l}"><i style="background:linear-gradient(180deg,${w[1]} 0 62%,${f[0]} 62%)"></i><span>${l}</span></button>`).join('')}</div>`}
 
 function operaEdit(id){const a=id?D.articoli.find(x=>x.id===id):null;const d=a?opDims(a):{w:'',h:''};
- OP=a?{id:a.id,cod:a.cod,des:a.des||'',autore:a.autore||'',tecnica:a.tecnica||'',anno:a.anno||'',w:d.w||'',h:d.h||'',pr2:a.pr2||'',disp:+a.giac>0,foto:a.foto||'',cornice:a.operaCornice||'oro',sala:salaOf(a),cliente:a.operaCliente||'',note:a.note||''}:{des:'',autore:'',tecnica:'',anno:'',w:'',h:'',pr2:'',disp:true,foto:'',cornice:'oro',sala:'moderna',cliente:'',note:''};
+ OP=a?{id:a.id,cod:a.cod,des:a.des||'',autore:a.autore||'',tecnica:a.tecnica||'',tiratura:a.tiratura||'',anno:a.anno||'',w:d.w||'',h:d.h||'',pr2:a.pr2||'',disp:+a.giac>0,foto:a.foto||'',cornice:a.operaCornice||'oro',sala:salaOf(a),cliente:a.operaCliente||'',note:a.note||''}:{des:'',autore:'',tecnica:'',tiratura:'',anno:'',w:'',h:'',pr2:'',disp:true,foto:'',cornice:'oro',sala:'moderna',cliente:'',note:''};
  OP.crop={z:1,cx:.5,cy:.5};OP._img=null;OP.cropping=false;OP.auto=false;OP.free=true;
  if(OP.foto){const im=new Image();im.onload=()=>{if(OP&&im.width&&!OP._img){OP._img=im;OP.ar=im.width/im.height;opFotoUI()}};if(!isData(OP.foto)){im.crossOrigin='anonymous';im.onerror=()=>{if(im.crossOrigin){im.onerror=null;im.removeAttribute('crossorigin');im.src=OP.foto+''}}}im.src=OP.foto}
  const C=[['oro','Oro'],['nero','Nero'],['legno','Legno'],['bianco','Bianca'],['argento','Argento'],['none','Senza']];
@@ -1691,18 +1698,70 @@ function operaEdit(id){const a=id?D.articoli.find(x=>x.id===id):null;const d=a?o
   <p class="opmsg" id="opMsg" aria-live="polite">${OP.foto?'':'Puoi anche trascinare la foto sull’anteprima. Viene ridotta e adattata da sola.'}</p>
   <div class="opstep"><b>2</b><span>Titolo e misure reali</span></div>
   <label class="f full"><span>Titolo</span><input id="opDes" value="${esc(OP.des)}" placeholder="es. Veduta di Matera" required></label>
+  <div class="f full opweb" id="opWeb"></div>
   <div class="g2"><label class="f"><span>Larghezza cm</span><input id="opW" type="number" min="1" step="0.5" inputmode="decimal" value="${esc(OP.w)}"></label><label class="f"><span>Altezza cm</span><input id="opH" type="number" min="1" step="0.5" inputmode="decimal" value="${esc(OP.h)}"></label></div>
   <div class="opstep"><b>3</b><span>Come appare nel museo</span></div>
   <div class="f full"><span>Sala</span>${salaChips(OP.sala,'opSala')}</div>
   <div class="f full"><span>Cornice nell'anteprima</span><div class="seg2" role="group">${C.map(([k,l])=>`<button type="button" data-a="opCor" data-v="${k}" class="${OP.cornice===k?'on':''}">${l}</button>`).join('')}</div></div>
   <div class="opstep"><b>4</b><span>Scheda dell’opera</span></div>
   <div class="g2"><label class="f"><span>Autore</span><input id="opAut" value="${esc(OP.autore)}" placeholder="es. G. Rossi"></label><label class="f"><span>Anno</span><input id="opAnno" value="${esc(OP.anno)}" inputmode="numeric" placeholder="es. 2024"></label></div>
-  <label class="f full"><span>Tecnica</span><input id="opTec" value="${esc(OP.tecnica)}" list="opTecL" placeholder="es. Olio su tela"><datalist id="opTecL">${TECNICHE.map(x=>`<option value="${x}">`).join('')}</datalist></label>
+  <div class="g2"><label class="f"><span>Tecnica</span><input id="opTec" value="${esc(OP.tecnica)}" list="opTecL" placeholder="es. Olio su tela"><datalist id="opTecL">${TECNICHE.map(x=>`<option value="${x}">`).join('')}</datalist></label><label class="f"><span>Tiratura</span><input id="opTir" value="${esc(OP.tiratura)}" placeholder="es. 25/100, P.A., H.C."></label></div>
   <div class="g2"><label class="f"><span>Prezzo €</span><input id="opPr" type="number" min="0" step="1" inputmode="decimal" value="${esc(OP.pr2)}"></label><div class="f"><span>Stato</span><div class="seg2" role="group"><button type="button" data-a="opDisp" data-v="1" class="${OP.disp?'on':''}">Disponibile</button><button type="button" data-a="opDisp" data-v="0" class="${OP.disp?'':'on'}">Venduta</button></div></div></div>
   <label class="f full"><span>Cliente · se l’opera è di un cliente</span><select id="opCli"><option value="">Nessuno · opera della galleria</option>${opts(cl.map(x=>[x.id,x.nome]),OP.cliente)}</select></label>
   <label class="f full"><span>Note</span><textarea id="opNote" rows="2">${esc(OP.note)}</textarea></label>
   <div class="tools opbtn">${a?'<button type="button" class="btn del" data-a="opDel">Elimina</button>':''}<span style="flex:1"></span><button type="button" class="btn" data-a="close">Annulla</button><button class="btn pri opsave">Salva l’opera</button></div>
- </form></div>`,true);document.getElementById('sheet').classList.add('opsheet')}
+ </form></div>`,true);document.getElementById('sheet').classList.add('opsheet');OW={q:'',busy:false,res:null,paste:false,err:''};owDraw()}
+
+/* ---------- «Cerca sul web» nella scheda dell'opera (scelte di Antonio del 28/12/2026): Wikidata, Metropolitan Museum e Art Institute of Chicago (accesso pubblico, senza account); per gli altri siti «Apri in Chrome» + «Incolla dal sito». Riempie solo i campi vuoti: titolo, autore, anno, tecnica, tiratura ---------- */
+let OW={q:'',busy:false,res:null,paste:false,err:''};
+const OWTEC=[[/oil on canvas/i,'Olio su tela'],[/oil on (wood|panel|oak)/i,'Olio su tavola'],[/oil on paper/i,'Olio su carta'],[/oil on copper/i,'Olio su rame'],[/acrylic on canvas/i,'Acrilico su tela'],[/acrylic/i,'Acrilico'],[/watercolou?r/i,'Acquerello'],[/tempera/i,'Tempera'],[/gouache/i,'Gouache'],[/pastel/i,'Pastello'],[/charcoal/i,'Carboncino'],[/graphite|pencil/i,'Matita'],[/lithograph/i,'Litografia'],[/screenprint|serigraph|silkscreen/i,'Serigrafia'],[/etching/i,'Acquaforte'],[/engraving/i,'Incisione'],[/woodcut/i,'Xilografia'],[/drypoint/i,'Puntasecca'],[/aquatint/i,'Acquatinta'],[/giclée|giclee|inkjet/i,'Stampa giclée'],[/gelatin silver/i,'Stampa ai sali d\u2019argento'],[/photograph/i,'Fotografia'],[/bronze/i,'Bronzo'],[/marble/i,'Marmo'],[/mixed media/i,'Tecnica mista'],[/ink/i,'Inchiostro']];
+const owTec=t=>{t=String(t||'').trim();if(!t)return'';for(const[r,v]of OWTEC)if(r.test(t))return v;return t.charAt(0).toUpperCase()+t.slice(1)};
+const owYear=t=>{const m=String(t||'').match(/\b(1[2-9]\d\d|20\d\d)\b/);return m?m[1]:String(t||'').trim()};
+const owJ=async u=>{const c=new AbortController(),tm=setTimeout(()=>c.abort(),9000);try{const r=await fetch(u,{signal:c.signal});if(!r.ok)throw new Error(r.status);return await r.json()}finally{clearTimeout(tm)}};
+async function owWikidata(q){const W='https://www.wikidata.org/w/api.php?origin=*&format=json&';
+ const s=await owJ(W+'action=wbsearchentities&type=item&limit=12&language=it&uselang=it&search='+encodeURIComponent(q));const ids=(s.search||[]).map(x=>x.id);if(!ids.length)return[];
+ const e=await owJ(W+'action=wbgetentities&props=labels|claims|descriptions&languages=it|en&ids='+ids.join('|'));const E=Object.values(e.entities||{}).filter(x=>x.claims&&x.claims.P170);
+ const cid=(x,p)=>((x.claims[p]||[]).map(c=>c.mainsnak&&c.mainsnak.datavalue&&c.mainsnak.datavalue.value).filter(Boolean));
+ const need=new Set();E.forEach(x=>{cid(x,'P170').forEach(v=>need.add(v.id));cid(x,'P186').forEach(v=>need.add(v.id))});
+ const L={};const nl=[...need].slice(0,45);if(nl.length){const r=await owJ(W+'action=wbgetentities&props=labels&languages=it|en&ids='+nl.join('|'));Object.entries(r.entities||{}).forEach(([k,x])=>{L[k]=((x.labels||{}).it||(x.labels||{}).en||{}).value||''})}
+ const lab=x=>((x.labels||{}).it||(x.labels||{}).en||{}).value||'';
+ return E.slice(0,6).map(x=>{const inc=cid(x,'P571')[0],img=cid(x,'P18')[0];const mat=cid(x,'P186').map(v=>L[v.id]).filter(Boolean);
+  return {src:'Wikidata',titolo:lab(x),autore:cid(x,'P170').map(v=>L[v.id]).filter(Boolean).join(', '),anno:inc&&inc.time?owYear(inc.time):'',tecnica:mat.length?owTec(mat.join(' su ').replace(/^pittura a olio su/i,'olio su')):'',
+   img:img?'https://commons.wikimedia.org/wiki/Special:FilePath/'+encodeURIComponent(img)+'?width=120':'',url:'https://www.wikidata.org/wiki/'+x.id}})}
+async function owMet(q){const s=await owJ('https://collectionapi.metmuseum.org/public/collection/v1/search?hasImages=true&q='+encodeURIComponent(q));const ids=(s.objectIDs||[]).slice(0,4);
+ const O=await Promise.all(ids.map(id=>owJ('https://collectionapi.metmuseum.org/public/collection/v1/objects/'+id).catch(()=>null)));
+ return O.filter(o=>o&&o.title).map(o=>({src:'Metropolitan Museum',titolo:o.title,autore:o.artistDisplayName||'',anno:owYear(o.objectDate),tecnica:owTec(o.medium),img:o.primaryImageSmall||'',url:o.objectURL||''}))}
+async function owAic(q){const s=await owJ('https://api.artic.edu/api/v1/artworks/search?limit=4&fields=id,title,artist_title,date_display,medium_display,image_id&q='+encodeURIComponent(q));
+ return (s.data||[]).map(o=>({src:'Art Institute of Chicago',titolo:o.title||'',autore:o.artist_title||'',anno:owYear(o.date_display),tecnica:owTec(o.medium_display),img:o.image_id?'https://www.artic.edu/iiif/2/'+o.image_id+'/full/120,/0/default.jpg':'',url:'https://www.artic.edu/artworks/'+o.id}))}
+function owQuery(){opRead();return [OP.des,OP.autore].map(x=>String(x||'').trim()).filter(Boolean).join(' ')}
+async function owSearch(){const q=owQuery();if(!q){OW.err='Scrivi il titolo o l\u2019autore, poi premi «Cerca sul web».';return owDraw()}
+ OW={...OW,q,busy:true,res:null,err:'',paste:false};owDraw();
+ const P=await Promise.allSettled([owWikidata(q),owMet(q),owAic(q)]);const R=[];P.forEach(p=>{if(p.status==='fulfilled')R.push(...p.value)});
+ const seen=new Set();OW.res=R.filter(r=>{const k=(r.titolo+'|'+r.autore).toLowerCase();if(!r.titolo||seen.has(k))return false;seen.add(k);return true}).slice(0,12);
+ OW.busy=false;if(P.every(p=>p.status==='rejected'))OW.err='Non riesco a raggiungere i siti: controlla la connessione.';owDraw()}
+function owChrome(){const q=owQuery();const u='https://www.google.com/search?q='+encodeURIComponent(q?q+' opera':'opera d\u2019arte');window.open(u,'_blank','noopener')}
+/* testo copiato da un sito: righe con etichetta (Titolo:, Artista:, Anno:, Tecnica:, Tiratura:) e parole tipiche */
+function owParse(t){const T=String(t||'').replace(/\r/g,'');const L=T.split('\n').map(x=>x.trim()).filter(Boolean);const o={src:'Testo incollato',titolo:'',autore:'',anno:'',tecnica:'',tiratura:''};
+ const lab=(re)=>{for(const l of L){const m=l.match(re);if(m&&m[1].trim())return m[1].trim()}return''};
+ o.titolo=lab(/^(?:titolo|title|opera|nome dell['\u2019]opera)\s*[:\-\u2013]\s*(.+)$/i);o.autore=lab(/^(?:autore|artista|artist|author|di)\s*[:\-\u2013]\s*(.+)$/i);
+ o.anno=owYear(lab(/^(?:anno|data|year|date|datazione)\s*[:\-\u2013]\s*(.+)$/i));o.tecnica=lab(/^(?:tecnica|medium|technique|materiali?)\s*[:\-\u2013]\s*(.+)$/i);
+ o.tiratura=lab(/^(?:tiratura|edizione|edition|esemplare|numerazione)\s*[:\-\u2013]\s*(.+)$/i);
+ if(!o.tecnica){const K=['olio su tela','olio su tavola','acrilico su tela','acrilico','acquerello','tempera','tecnica mista','litografia','serigrafia','acquaforte','incisione','xilografia','puntasecca','acquatinta','giclée','stampa fine art','pastello','carboncino','matita','bronzo','fotografia'];const low=T.toLowerCase();const k=K.find(x=>low.includes(x));if(k)o.tecnica=k.charAt(0).toUpperCase()+k.slice(1);if(!o.tecnica){const v=owTec(T);if(v!==T.trim().charAt(0).toUpperCase()+T.trim().slice(1))o.tecnica=v}}
+ if(!o.anno){const m=T.match(/\b(1[2-9]\d\d|20\d\d)\b/);if(m)o.anno=m[1]}
+ if(!o.tiratura){const m=T.match(/\b(?:es\.?\s*)?(\d{1,3}\s*\/\s*\d{1,4})\b/)||T.match(/\b(P\.\s?A\.?|H\.\s?C\.?|E\.\s?A\.?|prova d['\u2019]autore|esemplare unico)(?!\w)/i);if(m)o.tiratura=m[1].replace(/\s+/g,'')}
+ const U=L.filter(l=>!/[:\u2013]/.test(l)&&l.length<=90&&!/\b\d+\s*[x×]\s*\d+/i.test(l));
+ if(!o.titolo&&U[0])o.titolo=U[0].replace(/^[«"\u201c]|[»"\u201d]$/g,'');
+ if(!o.autore){const c=U.find(l=>l!==o.titolo&&l.length<=60&&!/\d/.test(l)&&l.replace(/^[«"\u201c]|[»"\u201d]$/g,'')!==o.titolo);if(c)o.autore=c}
+ return o}
+function owFill(r){if(!r||!OP)return;opRead();const map=[['des','titolo','opDes'],['autore','autore','opAut'],['anno','anno','opAnno'],['tecnica','tecnica','opTec'],['tiratura','tiratura','opTir']];let n=0;
+ map.forEach(([k,rk,id])=>{const v=String(r[rk]||'').trim();if(!v||String(OP[k]||'').trim())return;OP[k]=v;const e=document.getElementById(id);if(e)e.value=v;n++});
+ OW.res=null;OW.paste=false;OW.err='';owDraw();opRefresh();toast(n?'Riempiti '+pl(n,'campo','campi')+' da '+r.src+(n<5?' (gli altri erano già scritti)':''):'I campi erano già tutti scritti: non ho cambiato nulla')}
+function owDraw(){const b=document.getElementById('opWeb');if(!b)return;
+ const r=OW.res,head=`<div class="owb"><button type="button" class="btn sm pri" data-a="owGo" ${OW.busy?'disabled':''}>${OW.busy?'Cerco…':'Cerca sul web'}</button><button type="button" class="btn sm" data-a="owChrome">Apri in Chrome</button><button type="button" class="btn sm" data-a="owPaste" aria-expanded="${OW.paste}">Incolla dal sito</button></div>`;
+ let body='';if(OW.err)body=`<p class="mute owm">${esc(OW.err)}</p>`;
+ else if(OW.paste)body=`<label class="f full"><span>Testo copiato dalla pagina ufficiale</span><textarea id="owTxt" rows="4" placeholder="Seleziona sulla pagina titolo, autore, anno, tecnica e tiratura, copia e incolla qui"></textarea></label><div class="owb"><button type="button" class="btn sm pri" data-a="owRead">Ricava i dati</button><button type="button" class="btn sm ghost" data-a="owX">Annulla</button></div>`;
+ else if(r)body=r.length?`<p class="mute owm">Tocca l\u2019opera giusta: riempio solo i campi vuoti.</p><div class="owl">${r.map((x,i)=>`<button type="button" class="owr" data-a="owPick" data-i="${i}"><span class="owi">${x.img?`<img src="${esc(x.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:''}</span><span class="owt"><b>${esc(x.titolo)}</b><small>${esc([x.autore,x.anno].filter(Boolean).join(', '))}</small><small>${esc(x.tecnica||'')}</small><em>${esc(x.src)}</em></span></button>`).join('')}</div><button type="button" class="lnk" data-a="owX">Chiudi i risultati</button>`:`<p class="mute owm">Nessun risultato per «${esc(OW.q)}». Prova con meno parole, oppure «Apri in Chrome» e poi «Incolla dal sito».</p>`;
+ b.innerHTML=head+body}
 
 function operaView(id){const a=D.articoli.find(x=>x.id===id);if(!a)return;if(a.foto&&!+a.operaAR&&!ARC.has(a.foto))return fotoRatio(a.foto).then(()=>operaView(id));if(ofMobile())return operaFull(a);const d=opDims(a);const sala=VSALA||salaOf(a);
  modal(`<div class="opshow" id="opshow">${museo(opO(a,sala),true)}</div>${salaChips(sala,'opViewSala',a.id)}<div class="tools" style="justify-content:space-between;margin-top:14px"><div><b>${esc(a.des||'')}</b><div class="mute">${esc([a.autore,a.tecnica,d.w&&d.h?nf(d.w,0)+' × '+nf(d.h,0)+' cm':''].filter(Boolean).join(' · '))}</div></div><div class="tools"><button class="btn pri" data-a="obOpen" data-id="${esc(a.id)}">Componi la cornice</button>${window.GUEST?'':`<button class="btn" data-a="ofEdit" data-id="${esc(a.id)}">Modifica</button>`}<button class="btn" data-a="close">Chiudi</button></div></div>`,true);document.getElementById('sheet').classList.add('opsheet')}
@@ -1723,7 +1782,7 @@ document.addEventListener('focusin',e=>{cliFill(e);if(e.target&&e.target.id==='e
 document.addEventListener('change',e=>{if(e.target&&e.target.id==='e_tinta'&&e.target.value==='__new'){e.target.value=TN.prev||'';tnOpen();return}if(EF&&e.target&&(e.target.id==='e_sez'||e.target.id==='e_um')){if(EF.img)efDraw();else efShow()}if(PF&&e.target&&/^e_(sez|um|tinta)$/.test(e.target.id))pfShow()});
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='tn_nome')return tnInput();if(e.target&&e.target.id==='tn_col'){TN.man=true;return tnPrev()}if(PF&&e.target&&/^e_(larg|profH|profB|des)$/.test(e.target.id))pfShow()});
 function opRefresh(){const v=$('#opv');if(v&&!OP.cropping)v.innerHTML=museo(OP)}
-function opRead(){const g=i=>{const e=document.getElementById(i);return e?e.value:''};Object.assign(OP,{des:g('opDes'),autore:g('opAut'),anno:g('opAnno'),tecnica:g('opTec'),w:g('opW'),h:g('opH'),pr2:g('opPr'),cliente:g('opCli'),note:g('opNote')})}
+function opRead(){const g=i=>{const e=document.getElementById(i);return e?e.value:''};Object.assign(OP,{des:g('opDes'),autore:g('opAut'),anno:g('opAnno'),tecnica:g('opTec'),tiratura:g('opTir'),w:g('opW'),h:g('opH'),pr2:g('opPr'),cliente:g('opCli'),note:g('opNote')})}
 function opMsg(t,err){const e=$('#opMsg');if(e){e.textContent=t;e.classList.toggle('err',!!err)}if(err)toast(t)}
 
 /* carica la foto: la riduce subito (max 2400 px) e apre il ritaglio sulle misure */
@@ -1773,7 +1832,7 @@ function opFotoUI(){const W=document.getElementById('opW'),H=document.getElement
 async function opSave(){opRead();if(OP.cropping)opCropOk();if(!OP.des.trim())return toast('Scrivi il titolo dell’opera');
  const nn=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');const twin=!OP.dupOk&&D.articoli.find(a=>a.id!==OP.id&&sezOf(a)==='opere'&&nn(a.des)===nn(OP.des)&&nn(a.autore)===nn(OP.autore));
  if(twin){const m=$('#opMsg');if(m){m.classList.add('err');m.innerHTML=`C’è già «${esc(twin.des)}»${twin.autore?' di '+esc(twin.autore):''} in galleria. <button type="button" class="lnk" data-a="dupOpen" data-id="${esc(twin.id)}">Apri quella esistente</button> · <button type="button" class="lnk" data-a="opDupOk">Salva comunque</button>`;m.scrollIntoView({block:'center',behavior:'smooth'})}return}const a=OP.id?D.articoli.find(x=>x.id===OP.id):null;const w=opNum(OP.w),h=opNum(OP.h),pr=opNum(OP.pr2);
- const o={...(a||{}),id:OP.id||uid('a'),cod:OP.cod||opNextCod(),des:OP.des.trim(),autore:OP.autore.trim(),tecnica:OP.tecnica.trim(),anno:OP.anno.trim(),misure:w&&h?cmTxt(w)+'×'+cmTxt(h)+' cm':'',operaW:w,operaH:h,operaCornice:OP.cornice,operaSala:OP.sala||'moderna',operaCliente:OP.cliente||'',um:'pz',sez:'opere',giac:OP.disp?1:0,pr2:pr,l2iva:true,pr1:a&&+a.pr1?a.pr1:r2(pr/(1+(+S.iva||22)/100)),costo:a?+a.costo||0:0,iva:a?a.iva:S.iva,foto:OP.foto||'',note:OP.note,larg:0};
+ const o={...(a||{}),id:OP.id||uid('a'),cod:OP.cod||opNextCod(),des:OP.des.trim(),autore:OP.autore.trim(),tecnica:OP.tecnica.trim(),tiratura:String(OP.tiratura||'').trim(),anno:OP.anno.trim(),misure:w&&h?cmTxt(w)+'×'+cmTxt(h)+' cm':'',operaW:w,operaH:h,operaCornice:OP.cornice,operaSala:OP.sala||'moderna',operaCliente:OP.cliente||'',um:'pz',sez:'opere',giac:OP.disp?1:0,pr2:pr,l2iva:true,pr1:a&&+a.pr1?a.pr1:r2(pr/(1+(+S.iva||22)/100)),costo:a?+a.costo||0:0,iva:a?a.iva:S.iva,foto:OP.foto||'',note:OP.note,larg:0};
  delete o.fotoAR;delete o.operaParete;if(!o.foto||!a||o.foto!==a.foto)delete o.fotoT;o.operaAR=OP.foto&&+OP.ar?r2(+OP.ar*1000)/1000:0;const b=document.querySelector('#opf .opsave'),bt=b?b.textContent:'';if(b){b.disabled=true;b.textContent='Salvataggio…'}
  const ok=await save('articoli',o);if(b){b.disabled=false;b.textContent=bt}
  if(ok===false){if(a){const i=D.articoli.findIndex(x=>x.id===a.id);if(i>=0)D.articoli[i]=a}else D.articoli=D.articoli.filter(x=>x.id!==o.id);return opMsg('L’opera non è stata salvata: controlla la connessione e premi di nuovo «Salva l’opera». Quello che hai scritto resta qui.',1)}
@@ -1817,7 +1876,7 @@ function gcCard(a,x,y){const d=opDims(a),mis=d.w&&d.h?cmTxt(d.w)+' × '+cmTxt(d.
  const T=String(a.des||a.cod||''),t=cut(T,32),t2=T.length>32?cut(T.slice(31).replace(/^\S*\s?/,''),32):'',o=t2?7:0;
  return '<g transform="translate('+x+' '+y+')"><text x="10" y="16" font-size="6.2" font-weight="700" fill="#111">'+esc(t)+'</text>'+(t2?'<text x="10" y="23" font-size="6.2" font-weight="700" fill="#111">'+esc(t2)+'</text>':'')+
  '<text x="10" y="'+(25+o)+'" font-size="4.4" fill="#222">'+esc(cut([a.autore,a.anno].filter(Boolean).join(', '),44))+'</text>'+
- '<text x="10" y="'+(31.5+o)+'" font-size="3.6" fill="#555" font-style="italic">'+esc(cut([a.tecnica,mis].filter(Boolean).join(' · '),56))+'</text>'+
+ '<text x="10" y="'+(31.5+o)+'" font-size="3.6" fill="#555" font-style="italic">'+esc(cut([a.tecnica,a.tiratura,mis].filter(Boolean).join(' · '),56))+'</text>'+
  '<line x1="10" y1="44" x2="95" y2="44" stroke="#999" stroke-width=".25"/>'+
  '<g fill="#000">'+bars(bits,10,48,bw,14)+'</g><text x="'+(10+bw/2)+'" y="66.5" font-size="2.8" text-anchor="middle" font-family="Courier New,monospace">'+esc(ascii(a.cod||''))+'</text>'+
  (GC.prezzo&&+a.pr2?'<text x="95" y="58" font-size="7" font-weight="700" text-anchor="end">'+esc(eur(a.pr2))+'</text>':'')+
@@ -3299,6 +3358,12 @@ document.addEventListener('click',async e=>{
  if(a==='docPrint'){const f=$('#docRf');if(f&&f.contentWindow)f.contentWindow.print();return}
  if(a==='galV'){GV=t.dataset.v;ls.set('f28galv',GV);return render()}
  if(a==='galF'){GFO=!GFO;return render()}
+ if(a==='owGo')return owSearch();
+ if(a==='owChrome')return owChrome();
+ if(a==='owPaste'){OW.paste=!OW.paste;OW.res=null;OW.err='';owDraw();if(OW.paste){const t=$('#owTxt');if(t)t.focus()}return}
+ if(a==='owRead'){const t=$('#owTxt');const r=owParse(t?t.value:'');if(!r.titolo&&!r.autore&&!r.tecnica&&!r.anno&&!r.tiratura){OW.err='Non trovo titolo, autore, anno o tecnica in questo testo.';OW.paste=false;return owDraw()}OW.paste=false;OW.res=[r];return owDraw()}
+ if(a==='owPick')return owFill(OW.res&&OW.res[+t.dataset.i]);
+ if(a==='owX'){OW.res=null;OW.paste=false;OW.err='';return owDraw()}
  if(a==='gcMode'){GSELM=!GSELM;if(!GSELM)GSEL.clear();return render()}
  if(a==='gcSel'){const id=t.dataset.id;GSEL.has(id)?GSEL.delete(id):GSEL.add(id);return render()}
  if(a==='gcAll'){galFilter(D.articoli.filter(x=>sezOf(x)==='opere')).forEach(x=>GSEL.add(x.id));return render()}

@@ -164,7 +164,7 @@ function fbStart() {
 }
 
 /* ---------- catalogo pubblico, senza prezzi, per chi ha solo il catalogo ---------- */
-const CAT_K = ['cod', 'des', 'um', 'larg', 'tinta', 'stile', 'essenza', 'sez', 'autore', 'tecnica', 'misure', 'nuovo', 'fotoAR', 'foto', 'pref', 'anno', 'operaW', 'operaH', 'operaCornice', 'operaParete', 'operaSala', 'fotoCat', 'operaAR', 'fotoT', 'profFoto', 'profH', 'profB', 'fotoSeam'];
+const CAT_K = ['cod', 'des', 'um', 'larg', 'tinta', 'stile', 'essenza', 'sez', 'autore', 'tecnica', 'tiratura', 'misure', 'nuovo', 'fotoAR', 'foto', 'pref', 'anno', 'operaW', 'operaH', 'operaCornice', 'operaParete', 'operaSala', 'fotoCat', 'operaAR', 'fotoT', 'profFoto', 'profH', 'profB', 'fotoSeam'];
 /* nelle copie pubbliche (catalogo, vetrina, pubblico) la descrizione non nomina i fornitori */
 const FORN_GEN = /^(arte|legno|oro|argento|cornici|cornice|srl|s\.r\.l\.?|spa|s\.p\.a\.?|snc|sas|trade|group|italia|di|e|&)$/i;
 function fornParole() { const w = new Set(['incom', 'paglia', 'salvadori', 'mascagni', 'pozzi', 'vetrotecni', 'nielsen', 'larson', 'roma moulding']); (D.fornitori || []).forEach(f => [f.sigla].forEach(x => String(x || '').split(/\s+/).forEach(p => { p = p.replace(/[^\p{L}\p{N}'-]/gu, ''); if (p.length >= 4 && !FORN_GEN.test(p)) w.add(p.toLowerCase()); }))); return [...w]; }
