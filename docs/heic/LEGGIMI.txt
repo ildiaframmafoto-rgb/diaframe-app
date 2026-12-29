@@ -1,0 +1,2 @@
+heic-to 1.6.7 (https://github.com/hoppergee/heic-to), con libheif: licenza GNU LGPL 3.0, file non modificato. Testo completo della licenza in LICENSE-heic-to.txt.
+Serve a Diaframe per aprire le foto HEIC dell iPhone nei browser che non le leggono (Chrome, app Mac/PC/Android).

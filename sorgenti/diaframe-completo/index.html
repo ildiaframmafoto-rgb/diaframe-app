@@ -426,11 +426,11 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--soft)}
 <div id="toast" hidden></div>
 <div class="fab"><div class="fabm" id="fabm" hidden><a href="#banco">Nuovo calcolo</a><button data-a="newJob">Nuovo lavoro</button><button data-a="edit" data-c="clienti">Nuovo cliente</button><button data-a="edit" data-c="articoli">Nuovo articolo</button><a href="#prova">Prova a parete</a></div><button class="fabb" data-a="fab" aria-label="Azioni rapide"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>
 <button class="totop" id="totop" data-a="top" aria-label="Torna su" hidden><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="m6 14 6-6 6 6" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
-<input type="file" id="fileImg" accept="image/*" hidden>
+<input type="file" id="fileImg" accept="image/*,.heic,.heif" hidden>
 <input type="file" id="fileJson" accept=".json,application/json" hidden>
-<input type="file" id="fileWall" accept="image/*" capture="environment" hidden>
-<input type="file" id="fileWallG" accept="image/*" hidden>
-<input type="file" id="fileArt" accept="image/*" hidden><input type="file" id="catPdfFile" accept="application/pdf,.pdf" multiple hidden><input type="file" id="fileProf" accept="image/*" hidden>
+<input type="file" id="fileWall" accept="image/*,.heic,.heif" capture="environment" hidden>
+<input type="file" id="fileWallG" accept="image/*,.heic,.heif" hidden>
+<input type="file" id="fileArt" accept="image/*,.heic,.heif" hidden><input type="file" id="catPdfFile" accept="application/pdf,.pdf" multiple hidden><input type="file" id="fileProf" accept="image/*,.heic,.heif" hidden>
 
 <script>
 {
@@ -1350,7 +1350,20 @@ function opRead(){const g=i=>{const e=document.getElementById(i);return e?e.valu
 function opMsg(t,err){const e=$('#opMsg');if(e){e.textContent=t;e.classList.toggle('err',!!err)}if(err)toast(t)}
 
 /* carica la foto: la riduce subito (max 2400 px) e apre il ritaglio sulle misure */
-async function opFile(f){if(!f||!OP)return;const heic=/hei[cf]/i.test((f.type||'')+' '+(f.name||''));
+/* Foto HEIC dell'iPhone: se il browser non le apre (Chrome, app Mac/PC/Android) le converte in JPG con heic-to (docs/heic/, caricato solo quando serve) */
+const isHeicF=f=>!!f&&/hei[cf]/i.test((f.type||'')+' '+(f.name||''));
+let HEICL=null;
+function heicLib(){return HEICL||(HEICL=new Promise((ok,no)=>{if(window.HeicTo)return ok(window.HeicTo);const sc=document.createElement('script');sc.src=new URL('../heic/heic-to.js?v=1',location.href).href;sc.onload=()=>window.HeicTo?ok(window.HeicTo):(HEICL=null,no(new Error('libreria')));sc.onerror=()=>{HEICL=null;no(new Error('rete'))};document.head.appendChild(sc)}))}
+async function heicFix(f){if(!isHeicF(f))return f;
+ try{const b=await createImageBitmap(f);if(b&&b.width){if(b.close)b.close();return f}}catch(e){}
+ toast('Converto la foto HEIC in JPG…');
+ const H=await heicLib(),blob=await (typeof H==='function'?H:H.heicTo)({blob:f,type:'image/jpeg',quality:.92});
+ return new File([blob],(f.name||'foto').replace(/\.(heic|heif)$/i,'')+'.jpg',{type:'image/jpeg',lastModified:Date.now()})}
+window.addEventListener('change',async e=>{const t=e.target;if(!t||t.type!=='file'||t.__hx||!t.files||![...t.files].some(isHeicF))return;e.stopImmediatePropagation();
+ let out=[];try{for(const f of [...t.files])out.push(await heicFix(f))}catch(err){t.value='';return toast('Non riesco ad aprire questa foto HEIC: salvala come JPG e riprova')}
+ try{const dt=new DataTransfer();out.forEach(f=>dt.items.add(f));t.files=dt.files}catch(err){return}
+ t.__hx=1;try{t.dispatchEvent(new Event('change',{bubbles:true}));if(typeof t.onchange==='function'&&!t.isConnected)t.onchange({target:t})}finally{t.__hx=0}},true);
+async function opFile(f){if(!f||!OP)return;if(isHeicF(f)){try{f=await heicFix(f)}catch(e){}}const heic=/hei[cf]/i.test((f.type||'')+' '+(f.name||''));
  if(!/^image\//.test(f.type||'')&&!/\.(jpe?g|png|webp|gif|heic|heif|bmp|tiff?)$/i.test(f.name||''))return opMsg('Questo file non è una foto: scegli un’immagine JPG o PNG.',1);
  opMsg('Preparo la foto…');let im=null;try{im=await createImageBitmap(f,{imageOrientation:'from-image'})}catch(e){try{im=await createImageBitmap(f)}catch(e2){im=null}}
  if(!im){const u=URL.createObjectURL(f);im=await new Promise(ok=>{const x=new Image();x.onload=()=>ok(x);x.onerror=()=>ok(null);x.src=u})}
