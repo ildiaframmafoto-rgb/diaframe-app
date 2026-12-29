@@ -22,6 +22,7 @@ Il titolare è Antonio, che scrive in italiano: rispondi sempre in italiano, in 
 | `capacitor.config.json`, `android-src/` | App Android (Capacitor) |
 | `.github/workflows/` | `release.yml` costruisce le tre app; `mac.yml` solo il Mac |
 | `strumenti/costruisci_sito.py` | Rigenera `docs/app/index.html` da `sorgenti/diaframe-completo/index.html` |
+| `strumenti/spot/` | Spot video di Diaframe per i clienti (60 s): scene, montaggio e musica originali; come rifarlo in `LEGGIMI.md` |
 | `docs/anim/` | Animazioni: `gsap.min.js` e `ScrollTrigger.min.js` (GSAP 3.15.1, licenza gratuita) e `lenis.min.js` (Lenis 1.3.32, MIT); licenze in `LICENZE.txt` |
 | `docs/3d/` | Inquadrature 3D: `viz.js` (Diaframe), `three.module.min.js` e `RoomEnvironment.js` (three.js 0.170, licenza MIT) |
 | `docs/heic/` | `heic-to.js` (heic-to 1.6.7 con libheif, licenza LGPL 3.0, file non modificato; `LICENSE-heic-to.txt`, `LEGGIMI.txt`): apre le foto HEIC dell'iPhone |
