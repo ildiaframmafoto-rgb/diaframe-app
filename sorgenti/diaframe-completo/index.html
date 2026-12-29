@@ -1216,6 +1216,17 @@ async function owSearch(){const q=owQuery();if(!q){OW.err='Scrivi il titolo o l\
  const P=await Promise.allSettled([owWikidata(q),owMet(q),owAic(q)]);const R=[];P.forEach(p=>{if(p.status==='fulfilled')R.push(...p.value)});
  const seen=new Set();OW.res=R.filter(r=>{const k=(r.titolo+'|'+r.autore).toLowerCase();if(!r.titolo||seen.has(k))return false;seen.add(k);return true}).slice(0,12);
  OW.busy=false;if(P.every(p=>p.status==='rejected'))OW.err='Non riesco a raggiungere i siti: controlla la connessione.';owDraw()}
+/* Google Lens (scelte di Antonio 29/12/2026): con la foto dell'opera già caricata la cerca con Lens (su ogni dispositivo); senza foto, su telefono e tablet apre la fotocamera di Lens nell'app Google */
+const owMob=()=>/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+const owAndroid=()=>/Android/i.test(navigator.userAgent);
+async function owLens(){opRead();const f=OP&&OP.foto;
+ if(f){const w=window.open('about:blank','_blank');let u=/^https:/.test(f)?f:'';
+  if(!u&&typeof fbUpload==='function'){toast('Preparo la foto per Google Lens…');try{const b=await (await fetch(f)).blob();u=await fbUpload('aste/lavori/lens/'+uid('l')+'.jpg',b)}catch(e){u=''}}
+  if(!u){if(w)w.close();return toast('Non riesco a preparare la foto: salva l’opera e riprova')}
+  const go='https://lens.google.com/uploadbyurl?url='+encodeURIComponent(u);if(w)w.location.href=go;else location.href=go;return}
+ if(!owMob())return toast('Carica prima la foto dell’opera: Google Lens la cerca sul web');
+ if(owAndroid()){location.href='intent://lens/#Intent;scheme=googleapp;package=com.google.android.googlequicksearchbox;S.browser_fallback_url='+encodeURIComponent('https://lens.google.com/')+';end';return}
+ const t0=Date.now();location.href='google://lens';setTimeout(()=>{if(!document.hidden&&Date.now()-t0<2600)window.open('https://lens.google.com/','_blank')},1800)}
 function owChrome(){const q=owQuery();const u='https://www.google.com/search?q='+encodeURIComponent(q?q+' opera':'opera d\u2019arte');window.open(u,'_blank','noopener')}
 /* testo copiato da un sito: righe con etichetta (Titolo:, Artista:, Anno:, Tecnica:, Tiratura:) e parole tipiche */
 function owParse(t){const T=String(t||'').replace(/\r/g,'');const L=T.split('\n').map(x=>x.trim()).filter(Boolean);const o={src:'Testo incollato',titolo:'',autore:'',anno:'',tecnica:'',tiratura:''};
@@ -1246,7 +1257,7 @@ async function owUse(i){const r=OW.res&&OW.res[i];if(!r||!OP)return;const b=docu
  if(!blob){if(b){b.disabled=false;b.textContent='Usa come foto dell’opera'}toast('Questo sito non lascia scaricare la foto da qui: la apro in una nuova scheda, salvala e caricala con «Scegli la foto»');if(U[0])window.open(U[0],'_blank','noopener');return}
  owZx();await opFile(new File([blob],'opera-'+today()+'.'+(/png/.test(blob.type)?'png':'jpg'),{type:blob.type}));toast('Foto dell’opera presa da '+r.src+': regolala se serve')}
 function owDraw(){const b=document.getElementById('opWeb');if(!b)return;
- const r=OW.res,head=`<div class="owb"><button type="button" class="btn sm pri" data-a="owGo" ${OW.busy?'disabled':''}>${OW.busy?'Cerco…':'Cerca sul web'}</button><button type="button" class="btn sm" data-a="owChrome">Apri in Chrome</button><button type="button" class="btn sm" data-a="owPaste" aria-expanded="${OW.paste}">Incolla dal sito</button></div>`;
+ const r=OW.res,head=`<div class="owb"><button type="button" class="btn sm pri" data-a="owGo" ${OW.busy?'disabled':''}>${OW.busy?'Cerco…':'Cerca sul web'}</button>${owMob()?'':'<button type="button" class="btn sm" data-a="owChrome">Apri in Chrome</button>'}<button type="button" class="btn sm" data-a="owLens">Google Lens</button><button type="button" class="btn sm" data-a="owPaste" aria-expanded="${OW.paste}">Incolla dal sito</button></div>`;
  let body='';if(OW.err)body=`<p class="mute owm">${esc(OW.err)}</p>`;
  else if(OW.paste)body=`<label class="f full"><span>Testo copiato dalla pagina ufficiale</span><textarea id="owTxt" rows="4" placeholder="Seleziona sulla pagina titolo, autore, anno, tecnica e tiratura, copia e incolla qui"></textarea></label><div class="owb"><button type="button" class="btn sm pri" data-a="owRead">Ricava i dati</button><button type="button" class="btn sm ghost" data-a="owX">Annulla</button></div>`;
  else if(r)body=r.length?`<p class="mute owm">Tocca l\u2019opera giusta: riempio solo i campi vuoti.</p><div class="owl">${r.map((x,i)=>`<button type="button" class="owr" data-a="owPick" data-i="${i}"><span class="owi" ${x.img?`data-a="owZoom" data-i="${i}" title="Vedi a tutto schermo"`:''}>${x.img?`<img src="${esc(x.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="const p=this.parentNode;p.removeAttribute('data-a');p.innerHTML=''"><i class="owz" aria-hidden="true">⤢</i>`:''}</span><span class="owt"><b>${esc(x.titolo)}</b><small>${esc([x.autore,x.anno].filter(Boolean).join(', '))}</small><small>${esc(x.tecnica||'')}</small><em>${esc(x.src)}</em></span></button>`).join('')}</div><button type="button" class="lnk" data-a="owX">Chiudi i risultati</button>`:`<p class="mute owm">Nessun risultato per «${esc(OW.q)}». Prova con meno parole, oppure «Apri in Chrome» e poi «Incolla dal sito».</p>`;
@@ -2849,6 +2860,7 @@ document.addEventListener('click',async e=>{
  if(a==='galF'){GFO=!GFO;return render()}
  if(a==='owGo')return owSearch();
  if(a==='owChrome')return owChrome();
+ if(a==='owLens')return owLens();
  if(a==='owPaste'){OW.paste=!OW.paste;OW.res=null;OW.err='';owDraw();if(OW.paste){const t=$('#owTxt');if(t)t.focus()}return}
  if(a==='owRead'){const t=$('#owTxt');const r=owParse(t?t.value:'');if(!r.titolo&&!r.autore&&!r.tecnica&&!r.anno&&!r.tiratura){OW.err='Non trovo titolo, autore, anno o tecnica in questo testo.';OW.paste=false;return owDraw()}OW.paste=false;OW.res=[r];return owDraw()}
  if(a==='owZoom')return owZoom(+t.dataset.i);
