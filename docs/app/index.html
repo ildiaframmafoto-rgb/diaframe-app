@@ -551,7 +551,22 @@ function fbTempo() { if (FBT || !COLS.every(c => loaded[c])) return; FBT = true;
 function fbFasiHTML() { let L = []; try { L = JSON.parse(localStorage.getItem('f28fasi') || '[]'); } catch (e) {} if (!L.length) return ''; const x = L[L.length - 1], dt = new Date(x.d); let p = 0; const n = v => String(v).replace('.', ','); return `<details style="margin:-10px 0 18px;font-size:13px"><summary class="mute">Ultima apertura nel dettaglio (${dt.toLocaleDateString('it-IT')} ${dt.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}, ${x.w <= 860 ? 'telefono' : 'computer'})</summary><table style="margin-top:6px;border-collapse:collapse">${x.f.map(f => { const d = Math.round((f.s - p) * 10) / 10; p = f.s; return `<tr><td style="padding:2px 12px 2px 0">${esc(f.n)}</td><td style="text-align:right;padding:2px 12px 2px 0"><b>${n(f.s)} s</b></td><td class="mute" style="text-align:right">+${n(d)} s</td></tr>`; }).join('')}</table></details>`; }
 function fbTempiHTML() { let L = []; try { L = JSON.parse(localStorage.getItem('f28tempi') || '[]'); } catch (e) {} if (!L.length) return ''; const m = L.reduce((a, x) => a + x.s, 0) / L.length; return `<p class="mute" style="font-size:13px;margin:-6px 0 18px">Velocità su questo dispositivo: dati pronti in media in <b>${String(Math.round(m * 10) / 10).replace('.', ',')} s</b> (ultime ${L.length} aperture: ${L.slice(-6).map(x => String(x.s).replace('.', ',') + ' s').join(' · ')})</p>`; }
 function fbRender() { if (FBR) return; FBR = requestAnimationFrame(() => { FBR = 0; render(); }); }
+/* Se il canale continuo di Firebase si inceppa (capitava sul telefono: archivio fermo 30 s), dopo 4 s senza dati
+   si chiude e si riapre l'archivio con il collegamento semplice (long polling), sempre in tempo reale. */
+let FB_GOT = false, FB_LP = false, FB_WD = 0, FB_GEN = 0;
+function fbGot() { if (FB_GOT) return; FB_GOT = true; clearTimeout(FB_WD); }
+async function fbSwitch() {
+  if (FB_GOT || FB_LP || navigator.onLine === false || !FBX) return;
+  FB_LP = true; FB_GEN++;
+  fase('Archivio fermo dopo 4 s: passo al collegamento semplice');
+  try { await FBX.F.terminate(FBX.fs); } catch (e) {}
+  try { FBX.fs = FBX.F.initializeFirestore(FBX.app, { localCache: FBX.F.memoryLocalCache(), experimentalForceLongPolling: true }); }
+  catch (e) { console.warn('Collegamento semplice non disponibile', e); return; }
+  if (FB_USER) fbStart();
+}
 function fbStart() {
+  clearTimeout(FB_WD); if (!FB_GOT && !FB_LP) FB_WD = setTimeout(fbSwitch, 4000);
+  const GEN = FB_GEN, errT = m => e => { if (GEN === FB_GEN) toast(m); };
   fase('Diaframe aperto');
   document.getElementById('glog')?.remove();
   const { F, fs } = FBX;
@@ -575,21 +590,21 @@ function fbStart() {
   if (FB_ROLE === 'ospite') {
     /* senza accesso: solo le aste disponibili, senza prezzi, costi, giacenze, fornitori, clienti o lavori; il banco resta sul dispositivo */
     mode = 'guest'; setStore(); B.listino = 2; B.cliente = '';
-    F.onSnapshot(F.collection(fs, 'pubblico'), s => { D.articoli = s.docs.map(d => noCat({ ...d.data(), id: d.id })); window.PUBLOAD = 1; fbRender(); }, () => toast('Catalogo non disponibile'));
+    F.onSnapshot(F.collection(fs, 'pubblico'), s => { fbGot(); D.articoli = s.docs.map(d => noCat({ ...d.data(), id: d.id })); window.PUBLOAD = 1; fbRender(); }, errT('Catalogo non disponibile'));
     F.onSnapshot(F.doc(fs, 'pubblico_info/studio'), s => { if (s.exists()) { S = { ...DEF, ...s.data() }; render(); } }, () => {});
     try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {}
     return render();
   }
   if (FB_ROLE === 'catalogo') {
     mode = 'guest'; setStore();
-    F.onSnapshot(F.collection(fs, 'catalogo'), s => { D.articoli = s.docs.map(d => noCat({ ...d.data(), id: d.id })); fbRender(); }, () => toast('Catalogo non disponibile'));
+    F.onSnapshot(F.collection(fs, 'catalogo'), s => { fbGot(); D.articoli = s.docs.map(d => noCat({ ...d.data(), id: d.id })); fbRender(); }, errT('Catalogo non disponibile'));
     F.onSnapshot(F.doc(fs, 'catalogo_info/studio'), s => { if (s.exists()) { S = { ...DEF, ...s.data() }; fbCheckOut(); render(); } }, () => {});
     db.doc(BANCO_DOC).onSnapshot(s => { if (s.exists) { const d = s.data(); if (d.dev !== DEV && (+d.ts || 0) > (+B.ts || 0)) { B = { ...d, righe: (d.righe || []).map(r => ({ ...r })) }; render(); } } }, () => {});
     return render();
   }
   if (FB_ROLE === 'cliente') {
     mode = 'guest'; setStore(); B.listino = 2; B.cliente = '';
-    F.onSnapshot(F.collection(fs, 'vetrina'), s => { D.articoli = s.docs.map(d => noCat({ ...d.data(), id: d.id })); window.PUBLOAD = 1; fbRender(); }, () => toast('Catalogo non disponibile'));
+    F.onSnapshot(F.collection(fs, 'vetrina'), s => { fbGot(); D.articoli = s.docs.map(d => noCat({ ...d.data(), id: d.id })); window.PUBLOAD = 1; fbRender(); }, errT('Catalogo non disponibile'));
     F.onSnapshot(F.doc(fs, 'vetrina_info/studio'), s => { if (s.exists()) { S = { ...DEF, ...s.data() }; fbCheckOut(); render(); } }, () => {});
     if (FB_ME.cli) F.onSnapshot(F.doc(fs, 'miei/' + FB_ME.cli), s => { MIEI = s.exists() ? (s.data().lavori || []) : []; if (view === 'miei') render(); }, () => {});
     F.onSnapshot(F.query(F.collection(fs, 'richieste'), F.where('uid', '==', FB_USER.uid)), s => { RICH = s.docs.map(d => ({ ...d.data(), id: d.id })); if (view === 'miei') render(); }, () => {});
@@ -598,7 +613,7 @@ function fbStart() {
   }
   mode = 'db'; setStore();
   F.onSnapshot(F.collection(fs, 'richieste'), s => { RICH = s.docs.map(d => ({ ...d.data(), id: d.id })); window.RICH_N = RICH.filter(r => r.stato === 'nuova').length; rqPulisci(); fbRender(); }, () => {});
-  COLS.forEach(c => db.collection(c).onSnapshot(s => { if (s.fromCache && loaded[c]) return; if (!s.fromCache) fase('Arrivati: ' + c); D[c] = s.docs.map(d => noCat({ ...d.data(), id: d.id })); if (!s.fromCache) loaded[c] = 1; fbTempo(); fbAutoBk(); fbRender(); }, () => toast('Errore archivio: ' + c)));
+  COLS.forEach(c => db.collection(c).onSnapshot(s => { if (s.fromCache && loaded[c]) return; if (!s.fromCache) { fbGot(); fase('Arrivati: ' + c); } D[c] = s.docs.map(d => noCat({ ...d.data(), id: d.id })); if (!s.fromCache) loaded[c] = 1; fbTempo(); fbAutoBk(); fbRender(); }, errT('Errore archivio: ' + c)));
   db.doc(BANCO_DOC).onSnapshot(s => { if (!s.exists) return; const d = s.data(); if (d.dev !== DEV && (+d.ts || 0) > (+B.ts || 0)) { B = { ...d, righe: (d.righe || []).map(r => ({ ...r })) }; ls.set('f28banco', B); if (view === 'banco' || view === 'prova') render(); } }, () => {});
   db.doc('config/studio').onSnapshot(s => { if (s.exists) S = { ...DEF, ...s.data() }; loaded.S = 1; fbCheckOut(); fbAutoBk(); render(); }, () => {});
   if (FB_ROLE === 'admin') F.onSnapshot(F.collection(fs, 'ruoli'), s => { FB_UTENTI = s.docs.map(d => ({ ...d.data(), uid: d.id })); if (view === 'accessi') render(); }, () => {});
