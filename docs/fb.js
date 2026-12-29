@@ -186,7 +186,7 @@ function catDel(id) { if (mode !== 'db' || !FBX) return; FBX.F.deleteDoc(FBX.F.d
 const vetOk = a => a && +a.giac > 0 && l2Iva(a) > 0;
 function vetProj(a) { const o = catProj(a); o.giac = 1; o.pr2 = l2Iva(a); o.l2iva = true; if (+a.iva) o.iva = +a.iva; return JSON.parse(JSON.stringify(o)); }
 function vetSync(a) { if (mode !== 'db' || !FBX || !a || !a.id) return; const r = FBX.F.doc(FBX.fs, 'vetrina/' + a.id); (vetOk(a) ? FBX.F.setDoc(r, vetProj(a)) : FBX.F.deleteDoc(r)).catch(() => {}); }
-const VET_S = ['nome', 'indirizzo', 'cap', 'citta', 'prov', 'tel', 'email', 'pass', 'sfrido', 'areaMin', 'soggetti', 'tinte', 'esciTutti', 'iva', 'ora', 'minuti', 'arrot', 'giorni', 'regS1', 'regS2', 'regInc', 'regBus', 'bStart', 'catDef'];
+const VET_S = ['nome', 'indirizzo', 'cap', 'citta', 'prov', 'tel', 'email', 'pass', 'sfrido', 'areaMin', 'soggetti', 'tinte', 'esciTutti', 'iva', 'ora', 'minuti', 'arrot', 'giorni', 'regS1', 'regS2', 'regInc', 'regBus', 'bStart', 'catDef', 'artisti'];
 function vetInfo() { if (mode !== 'db' || !FBX) return; const o = {}; VET_S.forEach(k => { if (S[k] != null) o[k] = S[k]; }); FBX.F.setDoc(FBX.F.doc(FBX.fs, 'vetrina_info/studio'), JSON.parse(JSON.stringify(o))).catch(() => {}); }
 function miProj(cid) {
   const L = D.commesse.filter(c => c.cliente === cid && c.stato !== 'annullato').sort((a, b) => (+b.num || 0) - (+a.num || 0)).map(c => { const t = tot(c); return { num: c.num, stato: c.stato, ricevuto: c.ricevuto || '', consegna: c.consegna || '', righe: (c.righe || []).map(r => { const v = r.cfg && typeof vizFromCfg === 'function' ? vizFromCfg(r.cfg, r.cfg.img) : null; return v ? { d: r.descr || '', q: +r.q || 1, viz: v } : { d: r.descr || '', q: +r.q || 1 }; }), tot: t.tot, acconto: +c.acconto || 0, saldo: t.saldo }; });
@@ -210,7 +210,7 @@ async function vetAll() {
   } catch (e) { toast('Copia per la prova senza accesso non aggiornata: pubblica le nuove regole di Firebase'); }
   return n;
 }
-function catInfo() { if (mode !== 'db' || !FBX) return; const o = {}; ['nome', 'indirizzo', 'cap', 'citta', 'prov', 'tel', 'email', 'pass', 'sfrido', 'areaMin', 'soggetti', 'tinte', 'esciTutti'].forEach(k => { if (S[k] != null) o[k] = S[k]; }); FBX.F.setDoc(FBX.F.doc(FBX.fs, 'catalogo_info/studio'), o).catch(() => {}); vetInfo(); pubInfo(); }
+function catInfo() { if (mode !== 'db' || !FBX) return; const o = {}; ['nome', 'indirizzo', 'cap', 'citta', 'prov', 'tel', 'email', 'pass', 'sfrido', 'areaMin', 'soggetti', 'tinte', 'esciTutti', 'artisti'].forEach(k => { if (S[k] != null) o[k] = S[k]; }); FBX.F.setDoc(FBX.F.doc(FBX.fs, 'catalogo_info/studio'), o).catch(() => {}); vetInfo(); pubInfo(); }
 async function catAll() { const { F, fs } = FBX; let n = 0; let b = F.writeBatch(fs); for (const a of D.articoli) { b.set(F.doc(fs, 'catalogo/' + a.id), JSON.parse(JSON.stringify(catProj(a)))); if (++n % 400 === 0) { await b.commit(); b = F.writeBatch(fs); } } await b.commit(); catInfo(); return n; }
 
 /* ---------- schermate di accesso ---------- */
