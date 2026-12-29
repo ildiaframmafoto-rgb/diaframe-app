@@ -193,6 +193,39 @@ html.vinizio .brand .lgm{filter:invert(1) brightness(2)}
  .lrb{min-height:38px;padding:0 14px;font-size:10.5px;letter-spacing:.16em}
 }
 @media(max-width:860px){.lr-op .lrt{padding-top:40px}}
+#ovw{position:fixed;inset:0;z-index:1200;background:#000;color:#fff;display:flex;flex-direction:column;overscroll-behavior:contain}
+.ovtop{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:calc(env(safe-area-inset-top) + 10px) 14px 6px;position:relative;z-index:4}
+.ovn{font-size:14px;color:#c9c9c9;font-variant-numeric:tabular-nums}
+.ovtb{display:flex;gap:8px;align-items:center}
+.ovb{min-width:44px;height:44px;padding:0 14px;border-radius:22px;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.08);color:#fff;font:600 15px var(--sf);display:inline-grid;place-items:center;cursor:pointer}
+.ovb.ovi{width:44px;padding:0;font:italic 600 20px Georgia,serif}.ovb.ovi.on{background:#fff;color:#000}
+.ovb.ovx{width:44px;padding:0;font-size:26px;line-height:1}
+.ovstage{flex:1;min-height:0;position:relative;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+.ovzw{position:absolute;inset:8px 16px;transform-origin:50% 50%;will-change:transform}
+.ovimg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;-webkit-user-drag:none}
+.ovph{position:absolute;inset:20%;color:#666}
+.ovfw{position:absolute;inset:12px 20px;display:grid;place-items:center}
+.ovsvg{width:100%;height:100%;filter:drop-shadow(0 14px 30px rgba(0,0,0,.6))}
+.ovwait{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;color:#ddd;text-align:center;padding:20px}
+.ovar{position:absolute;top:50%;transform:translateY(-50%);z-index:3;width:48px;height:48px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#fff;display:grid;place-items:center;cursor:pointer}
+.ovar svg{width:24px;height:24px}.ovl{left:12px}.ovr{right:12px}
+.ovbot{padding:10px 16px calc(env(safe-area-inset-bottom) + 16px);display:flex;flex-direction:column;align-items:center;gap:10px;position:relative;z-index:2}
+.ovact{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;width:100%;max-width:560px}
+.ovcta{min-height:48px;padding:0 26px;border:0;border-radius:12px;background:#fff;color:#000;font:600 16px var(--sf);cursor:pointer;flex:1 1 200px;max-width:320px}
+.ovb2{min-height:48px;padding:0 20px;border-radius:12px;border:1px solid rgba(255,255,255,.4);background:transparent;color:#fff;font:600 15px var(--sf);cursor:pointer;flex:1 1 150px;max-width:260px}
+.ovpl{display:flex;gap:8px;overflow-x:auto;max-width:100%;padding:2px 2px 4px;scrollbar-width:none}.ovpl::-webkit-scrollbar{display:none}
+.ovpc{flex:none;width:92px;height:64px;padding:2px;border-radius:10px;border:2px solid rgba(255,255,255,.18);background:#161616;cursor:pointer;color:#fff;font:600 14px var(--sf)}
+.ovpc svg{width:100%;height:100%;display:block;border-radius:7px}.ovpc.on{border-color:#fff}.ovpc.ovmore{width:72px}
+.ovdesc{margin:0;font-size:14px;color:#d8d8d8;text-align:center}.ovpr{margin:0;text-align:center;display:flex;flex-direction:column;gap:2px}.ovpr b{font-size:20px}.ovpr small{color:#bdbdbd;font-size:13px}
+.ovinfo{position:absolute;left:0;right:0;bottom:0;margin:0 auto;max-width:720px;z-index:5;background:rgba(24,24,26,.97);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-radius:20px 20px 0 0;padding:22px 24px calc(env(safe-area-inset-bottom) + 24px);max-height:70%;overflow:auto;transform:translateY(105%);transition:transform .32s cubic-bezier(.2,.8,.2,1);box-shadow:0 -10px 40px rgba(0,0,0,.5)}
+.ovinfo.on{transform:none}
+.ovinfo h2{font-family:var(--ngserif)!important;font-weight:400;font-size:28px;line-height:1.15;margin:0 0 6px}
+.ovinfo p{margin:6px 0;color:#d6d6d6;font-size:16px;line-height:1.45}.ovinfo .ovau{color:#fff;font-size:17px}
+.ovinfo .ovst{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px}.ovinfo .ovst b{color:#fff;font-size:20px}
+.ovinfo .ngst{background:rgba(255,255,255,.12);color:#fff}.ovinfo .ngst.sold{background:rgba(255,80,80,.18);color:#ffb4b4}
+.ovinfo .ovnote{white-space:pre-line;border-top:1px solid rgba(255,255,255,.14);padding-top:12px;margin-top:14px}
+@media(max-width:600px){.ovar{width:40px;height:40px;background:rgba(255,255,255,.1)}.ovl{left:6px}.ovr{right:6px}.ovzw{inset:4px 0}.ovfw{inset:8px 14px}.ovinfo h2{font-size:24px}}
+@media(prefers-reduced-motion:reduce){.ovinfo{transition:none}}
 </style>
 </head>
 <body>
@@ -1475,7 +1508,7 @@ function galCard(a){return `<article class="ngc ${GSELM&&GSEL.has(a.id)?'gon':''
 function galRow(a){return `<button class="ngrow ${GSELM&&GSEL.has(a.id)?'gon':''}" ${galAct(a)}><span class="ngth">${galCk(a)}${galPic(a)}</span><span class="ngrt"><b>${esc(a.des||a.cod)}</b><small>${esc([a.autore,a.anno].filter(Boolean).join(', '))}</small><small>${[a.tecnica,a.tiratura,galMisT(a)].filter(Boolean).map(esc).join(' · ')}</small></span><span class="ngrp">${+a.pr2?eur(a.pr2):''}${galSt(a)}</span></button>`}
 function galRefresh(keep){const b=document.getElementById('galBody');if(!b)return render();const y=scrollY;b.innerHTML=galBody();if(keep)scrollTo(0,y);galObs()}
 let GOBS=null;function galObs(){if(GOBS){GOBS.disconnect();GOBS=null}const m=document.getElementById('galMore');if(!m||!('IntersectionObserver'in window))return;GOBS=new IntersectionObserver(e=>{if(e.some(x=>x.isIntersecting)){GOBS.disconnect();GOBS=null;GLIM+=24;galRefresh(true)}},{rootMargin:'600px 0px'});GOBS.observe(m)}
-addEventListener('popstate',()=>{if(GART){GART='';GLIM=24;if(document.getElementById('galBody'))galRefresh()}});
+addEventListener('popstate',()=>{if($('#ovw'))return;if(GART){GART='';GLIM=24;if(document.getElementById('galBody'))galRefresh()}});
 let GQT=0;document.addEventListener('input',e=>{if(e.target&&e.target.id==='galQ'){clearTimeout(GQT);GQT=setTimeout(()=>{GQ=e.target.value.trim();GLIM=24;galRefresh()},180)}});
 document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset)return;
  if(t.dataset.gfk){const k=t.dataset.gfk,v=t.value;GF[k]=t.checked?[...new Set([...GF[k],v])]:GF[k].filter(x=>x!==v);GLIM=24;return galRefresh(true)}
@@ -1633,6 +1666,80 @@ function obDraw(){if(!OB)return;const a=D.articoli.find(x=>x.id===OB.id);if(!a)r
  <div class="obl">${P.map((y,i)=>`<button class="obc ${i===OB.sel?'on':''}" data-a="obPick" data-i="${i}" aria-pressed="${i===OB.sel}"><span class="obm">${obMini(a,y,'ob'+i,OB.sala)}</span><span class="obt"><b>${esc(y.m.cod)}</b><small>${esc(cut(y.m.des||'',46))}</small><em>${y.pass?'Con passepartout':'Senza passepartout'}${y.glass?' · vetro':''}</em></span><span class="obp">${obPrezzo(y,a)}</span></button>`).join('')}</div>
  <div class="obwhy"><h3>Perché la proposta ${OB.sel+1}</h3><ul>${obWhy(x,a).map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div>
  <div class="obact"><button class="btn ghost" data-a="obMore">Altre proposte</button>${act}</div></div></div>`)}
+/* ---------- Opera a tutto schermo dalla Galleria (scelte di Antonio del 29/12/2026): fondo nero, solo l'opera;
+   «i» fa salire il cartellino (pannello scuro); «Vedi con cornice» mette subito la cornice migliore intorno all'opera
+   con le altre proposte sotto; frecce, scorrimento col dito, ingrandimento con due dita o doppio tocco;
+   «Chiedi al negozio» per clienti e ospiti, «Modifica» per lo studio. ---------- */
+let OV=null;
+function galSeq(){const L0=GL0||[],nf=Object.values(GF).reduce((s,v)=>s+v.length,0),L=galSort(galFilter(L0).filter(a=>!GART||galAk(a)===GART)),grp=!GART&&!GQ&&!nf&&!GNEW&&!GDISP&&!GSELM;
+ if(!grp)return L.map(a=>a.id);const G=new Map();L.forEach(a=>{const k=galAk(a);if(!G.has(k))G.set(k,[]);G.get(k).push(a)});
+ return [...G.keys()].sort((a,b)=>a==='-'?1:b==='-'?-1:a.localeCompare(b,'it')).flatMap(k=>G.get(k).map(a=>a.id))}
+const ovArt=()=>OV&&D.articoli.find(x=>x.id===OV.L[OV.i]);
+function ovOpen(id){let L=galSeq();if(!L.includes(id))L=[id];
+ OV={L,i:L.indexOf(id),fr:false,info:false,cache:{},z:1,tx:0,ty:0};
+ let el=$('#ovw');if(!el){el=document.createElement('div');el.id='ovw';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('data-lenis-prevent','');document.body.appendChild(el)}
+ document.documentElement.classList.add('oflock');try{history.pushState({ov:1},'')}catch(e){}
+ ovDraw()}
+function ovClose(fromPop){const el=$('#ovw');if(el)el.remove();OV=null;if(!$('#obank')&&!$('#det')&&!$('#opfull'))document.documentElement.classList.remove('oflock');
+ if(!fromPop&&history.state&&history.state.ov){try{history.back()}catch(e){}}}
+addEventListener('popstate',()=>{if($('#ovw'))ovClose(true)});
+function ovGo(d){if(!OV||OV.L.length<2)return;OV.i=(OV.i+d+OV.L.length)%OV.L.length;OV.z=1;OV.tx=OV.ty=0;ovDraw()}
+function ovInfoHTML(a){const nt=(S.artisti||{})[galAk(a)]||'',showPr=!(window.GUEST&&!window.OSPITE);
+ return `<h2>${esc(a.des||a.cod)}</h2>${a.autore||a.anno?`<p class="ovau">${esc([a.autore,a.anno].filter(Boolean).join(', '))}</p>`:''}
+ ${[a.tecnica,a.tiratura,galMisT(a)].filter(Boolean).length?`<p>${[a.tecnica,a.tiratura,galMisT(a)].filter(Boolean).map(esc).join(' · ')}</p>`:''}
+ <p class="ovst">${showPr?(+a.pr2?`<b>${eur(a.pr2)}</b>`:'<span>Prezzo su richiesta</span>'):''}${galSt(a)}</p>${nt&&galAk(a)!=='-'?`<p class="ovnote">${esc(nt)}</p>`:''}`}
+/* l'opera con la cornice proposta intorno, in scala (millimetri) */
+function ovFramed(a,x){const dm=obDims(a),ar=+a.operaAR||ARC.get(a.foto)||0;let fw=dm.w,fh=dm.h;if(a.foto&&ar>0){const L=Math.max(fw,fh);if(ar>=1){fw=L;fh=L/ar}else{fh=L;fw=L*ar}}
+ const fr=+x.m.larg||30,pc=x.pass?x.pcm*10:0,W=fw*10,H=fh*10,FW=W+2*(fr+pc),FH=H+2*(fr+pc);
+ return `<svg class="ovsvg" viewBox="0 0 ${FW} ${FH}" role="img" aria-label="${esc((a.des||'Opera')+' con la cornice '+x.m.cod)}">${obFrame(0,0,FW,FH,fr,pc,x,'ovf')}${a.foto?`<image href="${esc(a.foto)}" x="${fr+pc}" y="${fr+pc}" width="${W}" height="${H}" preserveAspectRatio="xMidYMid slice"/>`:`<rect x="${fr+pc}" y="${fr+pc}" width="${W}" height="${H}" fill="#efe9df"/>`}${obGloss(0,0,FW,FH,fr,x)}</svg>`}
+async function ovProps(a){const c=OV.cache[a.id];if(c)return c;
+ if(a.foto&&!+a.operaAR&&!ARC.has(a.foto))await fotoRatio(a.foto).catch(()=>{});
+ const pal=await obPalette(a.fotoT||a.foto),list=obRank(a,pal),o={list,used:new Set(),P:[],sel:0};
+ ovNext(o);return OV?(OV.cache[a.id]=o):o}
+function ovNext(o){o.P=obPick(o.list,o.used);o.P.forEach(x=>o.used.add(x.m.cod));if(o.used.size>=new Set(o.list.map(x=>x.m.cod)).size)o.used=new Set(o.P.map(x=>x.m.cod));o.sel=0}
+function ovDraw(){const el=$('#ovw'),a=ovArt();if(!el||!a)return ovClose();const n=OV.L.length,ST=OBSTUDIO(),pub=window.CLI||window.OSPITE;
+ const top=`<div class="ovtop"><span class="ovn">${n>1?(OV.i+1)+' / '+n:''}</span><div class="ovtb">${ST?`<button class="ovb" data-a="ovEdit">Modifica</button>`:''}<button class="ovb ovi ${OV.info?'on':''}" data-a="ovInfo" aria-pressed="${OV.info}" aria-label="Informazioni sull'opera">i</button><button class="ovb ovx" data-a="ovClose" aria-label="Chiudi">×</button></div></div>`;
+ const arr=n>1?`<button class="ovar ovl" data-a="ovPrev" aria-label="Opera precedente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><button class="ovar ovr" data-a="ovNext" aria-label="Opera successiva"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>`:'';
+ const info=`<div class="ovinfo ${OV.info?'on':''}" aria-hidden="${!OV.info}">${ovInfoHTML(a)}</div>`;
+ if(!OV.fr){
+  el.innerHTML=`${top}<div class="ovstage" id="ovStage"><div class="ovzw" id="ovZw">${a.foto?`<img class="ovimg" id="ovImg" src="${esc(fTh(a))}" alt="${esc(a.des||'Opera')}" draggable="false">`:`<span class="ngph ovph"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true">${SEZI.opere}</svg></span>`}</div>${arr}</div>
+  <div class="ovbot"><div class="ovact"><button class="ovcta" data-a="ovFrame">Vedi con cornice</button>${pub?`<button class="ovb2" data-a="ovAsk">Chiedi al negozio</button>`:''}</div></div>${info}`;
+  if(a.foto&&a.fotoT&&a.fotoT!==a.foto){const id=a.id,im=new Image();im.onload=()=>{const t=$('#ovImg');if(t&&OV&&ovArt()&&ovArt().id===id)t.src=a.foto};im.src=a.foto}
+  ovZoomApply();ovPre();return}
+ const c=OV.cache[a.id];
+ if(!c){el.innerHTML=`${top}<div class="ovstage"><div class="ovwait"><span class="spin"></span><p>Scelgo la cornice migliore tra le aste in magazzino…</p></div>${arr}</div><div class="ovbot"><div class="ovact"><button class="ovb2" data-a="ovFrame">Senza cornice</button></div></div>${info}`;
+  const id=a.id;ovProps(a).then(()=>{if(OV&&OV.fr&&ovArt()&&ovArt().id===id)ovDraw()});return}
+ if(!c.P.length){el.innerHTML=`${top}<div class="ovstage"><div class="ovwait"><p>In magazzino non ci sono cornici disponibili per questa opera.</p></div>${arr}</div><div class="ovbot"><div class="ovact"><button class="ovb2" data-a="ovFrame">Senza cornice</button></div></div>${info}`;return}
+ const x=c.P[c.sel]||c.P[0];
+ const act=ST?`<button class="ovb2" data-a="ovBanco">Apri al banco</button><button class="ovcta" data-a="ovJob">Aggiungi a un lavoro</button>`:pub?`<button class="ovcta" data-a="ovAskF">Chiedi al negozio</button>`:'';
+ el.innerHTML=`${top}<div class="ovstage"><div class="ovfw">${ovFramed(a,x)}</div>${arr}</div>
+ <div class="ovbot ovbf"><div class="ovpl" role="group" aria-label="Cornici proposte">${c.P.map((y,i)=>`<button class="ovpc ${i===c.sel?'on':''}" data-a="ovPick" data-i="${i}" aria-pressed="${i===c.sel}" aria-label="Proposta ${i+1}: ${esc(y.m.cod)}${y.pass?' con passepartout':''}">${obMini(a,y,'ovm'+i,'buia')}</button>`).join('')}<button class="ovpc ovmore" data-a="ovMore">Altre</button></div>
+ <p class="ovdesc"><b>${esc(x.m.cod)}</b> · ${esc(cut(x.m.des||'',50))}${x.pass?' · con passepartout':''}${x.glass?' · vetro':''}</p>${OBCAT()?'':`<p class="ovpr">${obPrezzo(x,a)}</p>`}
+ <div class="ovact"><button class="ovb2" data-a="ovFrame">Senza cornice</button>${act}</div></div>${info}`}
+function ovPre(){[1,-1].forEach(d=>{if(!OV||OV.L.length<2)return;const b=D.articoli.find(x=>x.id===OV.L[(OV.i+d+OV.L.length)%OV.L.length]);if(b&&b.foto){const im=new Image();im.src=fTh(b)}})}
+function ovApplyB(){const a=ovArt(),c=a&&OV.cache[a.id],x=c&&c.P[c.sel];if(!x)return null;B=obB(x,a);OPENP={};saveB();return{a,x}}
+/* ingrandimento (due dita, doppio tocco, rotellina) e scorrimento col dito per cambiare opera */
+function ovZoomApply(){const w=$('#ovZw');if(w&&OV)w.style.transform=`translate(${OV.tx}px,${OV.ty}px) scale(${OV.z})`}
+function ovClamp(){const st=$('#ovStage');if(!st||!OV)return;const r=st.getBoundingClientRect(),mx=r.width*(OV.z-1)/2,my=r.height*(OV.z-1)/2;OV.tx=Math.max(-mx,Math.min(mx,OV.tx));OV.ty=Math.max(-my,Math.min(my,OV.ty))}
+function ovZoomAt(cx,cy,z){const st=$('#ovStage');if(!st||!OV)return;const r=st.getBoundingClientRect(),ox=cx-(r.left+r.width/2),oy=cy-(r.top+r.height/2),k=z/OV.z;OV.tx=ox-(ox-OV.tx)*k;OV.ty=oy-(oy-OV.ty)*k;OV.z=z;if(z<=1.01){OV.z=1;OV.tx=OV.ty=0}ovClamp();ovZoomApply()}
+(()=>{const P=new Map();let g=null,lastTap=0;
+ const inStage=e=>OV&&!OV.fr&&e.target.closest&&e.target.closest('#ovStage')&&!e.target.closest('.ovar');
+ addEventListener('pointerdown',e=>{if(!inStage(e))return;P.set(e.pointerId,{x:e.clientX,y:e.clientY});try{e.target.setPointerCapture(e.pointerId)}catch(x){}
+  if(P.size===2){const [a,b]=[...P.values()];g={pinch:1,d:Math.hypot(a.x-b.x,a.y-b.y)||1,z:OV.z}}else g={x:e.clientX,y:e.clientY,tx:OV.tx,ty:OV.ty,t:Date.now()}});
+ addEventListener('pointermove',e=>{if(!OV||!P.has(e.pointerId)||!g)return;P.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(g.pinch&&P.size>=2){const [a,b]=[...P.values()],d=Math.hypot(a.x-b.x,a.y-b.y);ovZoomAt((a.x+b.x)/2,(a.y+b.y)/2,Math.max(1,Math.min(5,g.z*d/g.d)));return}
+  if(OV.z>1){OV.tx=g.tx+e.clientX-g.x;OV.ty=g.ty+e.clientY-g.y;ovClamp();ovZoomApply()}});
+ const up=e=>{if(!OV||!P.has(e.pointerId))return;P.delete(e.pointerId);if(!g)return;
+  if(g.pinch){if(!P.size)g=null;else{const v=[...P.values()][0];g={x:v.x,y:v.y,tx:OV.tx,ty:OV.ty,t:0}}return}
+  const dx=e.clientX-g.x,dy=e.clientY-g.y,dt=Date.now()-g.t;g=null;
+  if(OV.z===1&&Math.abs(dx)>60&&Math.abs(dy)<90)return ovGo(dx<0?1:-1);
+  if(Math.abs(dx)<10&&Math.abs(dy)<10&&dt<300){const now=Date.now();if(now-lastTap<320){lastTap=0;ovZoomAt(e.clientX,e.clientY,OV.z>1?1:2.5)}else lastTap=now}};
+ addEventListener('pointerup',up);addEventListener('pointercancel',e=>{P.delete(e.pointerId);g=null});
+ addEventListener('wheel',e=>{if(!inStage(e))return;e.preventDefault();ovZoomAt(e.clientX,e.clientY,Math.max(1,Math.min(5,OV.z*(e.deltaY<0?1.15:1/1.15))))},{passive:false});
+ addEventListener('keydown',e=>{if(!OV||!$('#ovw')||$('#modal')&&!$('#modal').hidden)return;
+  if(e.key==='Escape'){e.preventDefault();if(OV.info){OV.info=false;ovDraw()}else ovClose()}
+  else if(e.key==='ArrowRight')ovGo(1);else if(e.key==='ArrowLeft')ovGo(-1);
+  else if(e.key==='i'&&!/input|textarea|select/i.test((e.target.tagName||''))){OV.info=!OV.info;ovDraw()}})})();
 function obClose(){const e=$('#obank');if(e)e.remove();if(!$('#opfull')&&!$('#det'))document.documentElement.classList.remove('oflock');OB=null}
 /* la proposta scelta va nel banco (con l'opera come «Vendita» se è disponibile e ha un prezzo) */
 function obApply(){if(!OB)return null;const a=D.articoli.find(x=>x.id===OB.id),x=OB.P[OB.sel];if(!a||!x)return null;B=obB(x,a);OPENP={};saveB();return{a,x}}
@@ -2931,7 +3038,19 @@ document.addEventListener('click',async e=>{
  if(a==='hPrev')return homeGo(homeI-1);
  if(a==='goGal'){filt.sez='opere';location.hash='articoli';return}
  if(a==='newOpera')return operaEdit();
- if(a==='opera')return opDet(t.dataset.id);
+ if(a==='opera')return ovOpen(t.dataset.id);
+ if(a==='ovClose')return ovClose();
+ if(a==='ovPrev')return ovGo(-1);
+ if(a==='ovNext')return ovGo(1);
+ if(a==='ovInfo'){if(OV){OV.info=!OV.info;ovDraw()}return}
+ if(a==='ovFrame'){if(OV){OV.fr=!OV.fr;OV.z=1;OV.tx=OV.ty=0;ovDraw()}return}
+ if(a==='ovPick'){const x=ovArt(),c=x&&OV.cache[x.id];if(c){c.sel=+t.dataset.i;ovDraw()}return}
+ if(a==='ovMore'){const x=ovArt(),c=x&&OV.cache[x.id];if(c){ovNext(c);ovDraw()}return}
+ if(a==='ovEdit'){const x=ovArt();if(!x)return;ovClose();return operaEdit(x.id)}
+ if(a==='ovAsk'){const x=ovArt();if(!x||typeof fbReqOpen!=='function')return;return fbReqOpen('asta',x.cod,{titolo:'Opera «'+cut(x.des||x.cod,80)+'»'+(x.autore?' di '+x.autore:'')})}
+ if(a==='ovAskF'){const r=ovApplyB();if(!r||typeof fbReqOpen!=='function')return;render();return fbReqOpen('banco',null,{titolo:'Opera «'+cut(r.a.des||r.a.cod,60)+'» con cornice '+r.x.m.cod})}
+ if(a==='ovBanco'){if(!ovApplyB())return;ovClose();if(location.hash!=='#banco')setTimeout(()=>{location.hash='banco'},60);else render();return toast('Proposta caricata al banco')}
+ if(a==='ovJob'){if(!ovApplyB())return;ovClose();render();return addToJob()}
  if(a==='detClose')return detClose();
  if(a==='detSel'){if(DET){DET.sel=+t.dataset.i;detShow()}return}
  if(a==='detRow'){if(DET){DET.i=+t.dataset.i;DET.sel=0;detLoad()}return}
