@@ -227,6 +227,36 @@ html.vinizio .brand .lgm{filter:invert(1) brightness(2)}
 .ovinfo .ovnote{white-space:pre-line;border-top:1px solid rgba(255,255,255,.14);padding-top:12px;margin-top:14px}
 @media(max-width:600px){.ovar{width:40px;height:40px;background:rgba(255,255,255,.1)}.ovl{left:6px}.ovr{right:6px}.ovzw{inset:4px 0}.ovfw{inset:8px 14px}.ovinfo h2{font-size:24px}}
 @media(prefers-reduced-motion:reduce){.ovinfo{transition:none}}
+/* parete vuota dello studio dietro l'opera con cornice */
+.ovwall{background:#e2dbd2;touch-action:auto}
+.ovwl{position:absolute;inset:0;transform-origin:50% 50%}.ovwl.mv{transition:transform 1.5s cubic-bezier(.3,.05,.15,1)}
+.ovwl>.ovwbg{position:absolute;max-width:none;display:block;user-select:none;-webkit-user-drag:none}
+.ovwl>.ovwf{position:absolute;padding:0;border:0;background:none;cursor:zoom-in}.ovwf.near{cursor:zoom-out}
+.ovwl .ovsvg{display:block;filter:drop-shadow(0 calc(var(--cm)*.25) calc(var(--cm)*.3) rgba(48,34,22,.45)) drop-shadow(0 calc(var(--cm)*1.8) calc(var(--cm)*2.2) rgba(48,34,22,.3))}
+.ovwall .ovar{background:rgba(20,16,12,.5)}.ovwall .ovwait{color:#2b241d;font-weight:500}
+.ovwz{position:absolute;right:14px;bottom:12px;z-index:3;min-height:44px;padding:0 18px;border:0;border-radius:22px;background:rgba(20,16,12,.6);color:#fff;font:600 15px var(--sf);cursor:pointer;white-space:nowrap;display:flex;align-items:center;gap:8px}.ovwz[hidden]{display:none}.ovwz svg{width:20px;height:20px;flex:none}
+.ovwz.sm{top:10px;bottom:auto;width:44px;padding:0;justify-content:center}.ovwz.sm span{display:none}
+@media(prefers-reduced-motion:reduce){.ovwl.mv{transition:none}}
+/* apertura della Galleria: lo studio con le luci che si accendono */
+#stu{position:relative;height:100vh;height:100svh;min-height:420px;margin-top:calc(var(--sbh,52px)*-1);background:#0c0a09 center/cover no-repeat;overflow:hidden;color:#fff}#stu[hidden]{display:none}
+#stu canvas{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity .5s}#stu.ok canvas{opacity:1}
+#stu::before,#stu::after{content:"";position:absolute;left:0;right:0;z-index:1;pointer-events:none}#stu::before{top:0;height:130px;background:linear-gradient(rgba(0,0,0,.5),transparent)}#stu::after{bottom:0;height:50%;background:linear-gradient(transparent,rgba(12,9,7,.8))}
+.stt{position:absolute;z-index:2;left:max(3vw,20px);right:max(3vw,20px);bottom:calc(env(safe-area-inset-bottom) + clamp(24px,6vh,64px))}
+.stt h2{margin:0;font-family:var(--ngserif)!important;font-weight:400;font-size:clamp(38px,6vw,76px);line-height:1.04;letter-spacing:-.02em;color:#fff}.stt p{margin:8px 0 0;font-size:clamp(16px,1.5vw,20px);color:#f0e9e2}
+.stb{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}.stb button{min-height:50px;padding:0 26px;border-radius:12px;font:600 16px var(--sf);cursor:pointer;white-space:nowrap}
+.stb .a{border:0;background:#fff;color:#000}.stb .b{border:1px solid rgba(255,255,255,.6);background:rgba(0,0,0,.22);color:#fff}
+html.vstu .fab{display:none}
+html.vstu .side{background:transparent!important;-webkit-backdrop-filter:none;backdrop-filter:none;border-bottom-color:transparent;color:#fff}
+html.vstu .side .nav a,html.vstu .side .nav button,html.vstu .side .nav summary,html.vstu .side .gbtn,html.vstu .side .store,html.vstu .side .app2,html.vstu .side #stxt{color:#fff!important}html.vstu .side .nav a.on{background:rgba(255,255,255,.18)}
+@media(min-width:861px){html.vstu .brand .lgl{display:none!important}html.vstu .brand .lgd{display:block!important}}html.vstu .brand .lgm{filter:invert(1) brightness(2)}
+@media(max-width:480px){.stb button{flex:1 1 0;padding:0 12px}}
+/* visita dello studio in 3D */
+#stvis{position:fixed;inset:0;z-index:1200;background:#1b1816;color:#fff;overscroll-behavior:contain}#stvis canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;outline:0}#stvis canvas:active{cursor:grabbing}
+.vist{position:absolute;z-index:2;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:calc(env(safe-area-inset-top) + 10px) 14px 30px 20px;background:linear-gradient(rgba(0,0,0,.55),transparent);pointer-events:none}.vist b{font:400 22px var(--ngserif)}.vist button{pointer-events:auto;background:rgba(0,0,0,.4)}
+.visb{position:absolute;z-index:2;left:0;right:0;bottom:0;padding:50px 16px calc(env(safe-area-inset-bottom) + 18px);background:linear-gradient(transparent,rgba(0,0,0,.65));text-align:center;pointer-events:none}.visb p{margin:0 0 12px;font-size:15px}.visb div{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.visb button{pointer-events:auto;min-height:46px;padding:0 18px;border:0;border-radius:23px;background:rgba(30,24,20,.72);color:#fff;font:600 15px var(--sf);cursor:pointer;white-space:nowrap}
+.visw{position:absolute;inset:0;z-index:1;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;padding:20px}
+@media(max-width:480px){.visb div{display:grid;grid-template-columns:1fr 1fr}.visb button{padding:0 8px}}
 </style>
 </head>
 <body>
@@ -296,6 +326,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--soft)}
  <nav class="nav" id="nav"></nav>
  <div class="store"><span class="dot" id="sdot"></span><span id="stxt">Collegamento all'archivio…</span></div>
 </aside>
+<section id="stu" hidden aria-label="Lo studio Il Diaframma"></section>
 <main id="main"></main>
 </div>
 
@@ -1394,7 +1425,7 @@ function render(){regTinte();pubPass();/* le conversioni una tantum (foto dei ca
  else m.innerHTML=({galleria:vGalleria,accessi:vAccessi,richieste:vRichieste,miei:vMiei,inizio:vInizio,home:vHome,carico:vCarico,catalogo:vCatalogo,prova:vProva,banco:vBanco,lavori:vLavori,clienti:vClienti,articoli:vArticoli,fornitori:vFornitori,ordini:vOrdini,fatture:vFatture,impostazioni:vImp,pronte:vPronte}[view]||vBanco)();
  m.insertAdjacentHTML('beforeend',footer());
  if(view==='prova')arAfter();
- document.documentElement.classList.toggle('vgaller',!!document.querySelector('.ngal'));document.documentElement.classList.toggle('vinizio',view==='inizio');homeAfter();animAfter();galObs();
+ document.documentElement.classList.toggle('vgaller',!!document.querySelector('.ngal'));document.documentElement.classList.toggle('vinizio',view==='inizio');stuAfter();homeAfter();animAfter();galObs();
  if(!guide.done&&!window.GUEST&&!window.CLI&&!ls.get('f28guide',0)&&$('#modal').hidden){guide.done=1;setTimeout(()=>{if($('#modal').hidden)guide(0)},350)}
  if(aid){const e=document.getElementById(aid);if(e){e.focus();try{if(sel!=null)e.setSelectionRange(sel,sel)}catch(x){}}}
  const mo=m.querySelector('button.more[data-a=more]');if(mo&&'IntersectionObserver' in window){const io=new IntersectionObserver(es=>{if(es.some(x=>x.isIntersecting)){io.disconnect();const y=scrollY;LIM+=80;render();scrollTo(0,y)}},{rootMargin:'600px'});io.observe(mo)}
@@ -2048,7 +2079,7 @@ function galCard(a){return `<article class="ngc ${GSELM&&GSEL.has(a.id)?'gon':''
 function galRow(a){return `<button class="ngrow ${GSELM&&GSEL.has(a.id)?'gon':''}" ${galAct(a)}><span class="ngth">${galCk(a)}${galPic(a)}</span><span class="ngrt"><b>${esc(a.des||a.cod)}</b><small>${esc([a.autore,a.anno].filter(Boolean).join(', '))}</small><small>${[a.tecnica,a.tiratura,galMisT(a)].filter(Boolean).map(esc).join(' · ')}</small></span><span class="ngrp">${+a.pr2?eur(a.pr2):''}${galSt(a)}</span></button>`}
 function galRefresh(keep){const b=document.getElementById('galBody');if(!b)return render();const y=scrollY;b.innerHTML=galBody();if(keep)scrollTo(0,y);galObs()}
 let GOBS=null;function galObs(){if(GOBS){GOBS.disconnect();GOBS=null}const m=document.getElementById('galMore');if(!m||!('IntersectionObserver'in window))return;GOBS=new IntersectionObserver(e=>{if(e.some(x=>x.isIntersecting)){GOBS.disconnect();GOBS=null;GLIM+=24;galRefresh(true)}},{rootMargin:'600px 0px'});GOBS.observe(m)}
-addEventListener('popstate',()=>{if($('#ovw'))return;if(GART){GART='';GLIM=24;if(document.getElementById('galBody'))galRefresh()}});
+addEventListener('popstate',()=>{if($('#ovw')||$('#stvis'))return;if(GART){GART='';GLIM=24;if(document.getElementById('galBody'))galRefresh()}});
 let GQT=0;document.addEventListener('input',e=>{if(e.target&&e.target.id==='galQ'){clearTimeout(GQT);GQT=setTimeout(()=>{GQ=e.target.value.trim();GLIM=24;galRefresh()},180)}});
 document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset)return;
  if(t.dataset.gfk){const k=t.dataset.gfk,v=t.value;GF[k]=t.checked?[...new Set([...GF[k],v])]:GF[k].filter(x=>x!==v);GLIM=24;return galRefresh(true)}
@@ -2219,8 +2250,8 @@ function ovOpen(id){let L=galSeq();if(!L.includes(id))L=[id];
  OV={L,i:L.indexOf(id),fr:false,info:false,cache:{},z:1,tx:0,ty:0};
  let el=$('#ovw');if(!el){el=document.createElement('div');el.id='ovw';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('data-lenis-prevent','');document.body.appendChild(el)}
  document.documentElement.classList.add('oflock');try{history.pushState({ov:1},'')}catch(e){}
- ovDraw()}
-function ovClose(fromPop){const el=$('#ovw');if(el)el.remove();OV=null;if(!$('#obank')&&!$('#det')&&!$('#opfull'))document.documentElement.classList.remove('oflock');
+ const pw=new Image();pw.src=stuUrl('parete.jpg'+STUV);stuPlay();ovDraw()}
+function ovClose(fromPop){const el=$('#ovw');if(el)el.remove();OV=null;stuPlay();if(!$('#obank')&&!$('#det')&&!$('#opfull'))document.documentElement.classList.remove('oflock');
  if(!fromPop&&history.state&&history.state.ov){try{history.back()}catch(e){}}}
 addEventListener('popstate',()=>{if($('#ovw'))ovClose(true)});
 function ovGo(d){if(!OV||OV.L.length<2)return;OV.i=(OV.i+d+OV.L.length)%OV.L.length;OV.z=1;OV.tx=OV.ty=0;ovDraw()}
@@ -2228,6 +2259,45 @@ function ovInfoHTML(a){const nt=(S.artisti||{})[galAk(a)]||'',showPr=!(window.GU
  return `<h2>${esc(a.des||a.cod)}</h2>${a.autore||a.anno?`<p class="ovau">${esc([a.autore,a.anno].filter(Boolean).join(', '))}</p>`:''}
  ${[a.tecnica,a.tiratura,galMisT(a)].filter(Boolean).length?`<p>${[a.tecnica,a.tiratura,galMisT(a)].filter(Boolean).map(esc).join(' · ')}</p>`:''}
  <p class="ovst">${showPr?(+a.pr2?`<b>${eur(a.pr2)}</b>`:'<span>Prezzo su richiesta</span>'):''}${galSt(a)}</p>${nt&&galAk(a)!=='-'?`<p class="ovnote">${esc(nt)}</p>`:''}`}
+/* ---------- Lo studio (scelte di Antonio del 31/12/2026): la Galleria si apre a tutto schermo sullo studio al buio e le
+   luci si accendono, ogni volta che si entra; «Visita lo studio» apre la visita in 3D; «Vedi con cornice» usa la parete
+   vuota. File in ../studio/ (LEGGIMI.txt), caricati solo quando servono. #stu sta fuori da #main, così un ridisegno
+   dell'archivio non fa ripartire le luci. ---------- */
+const stuUrl=f=>new URL('../studio/'+f,location.href).href,STUV='?v=1';
+let STU={on:false,g:null,p:null,vis:true},SVI=null;
+const stuGal=()=>(view==='galleria'||(view==='articoli'&&filt.sez==='opere'))&&mode!=='wait';
+function stuBar(){const e=$('#stu');document.documentElement.classList.toggle('vstu',!!e&&!e.hidden&&scrollY<e.offsetHeight-90)}
+function stuPlay(){const run=STU.on&&STU.vis&&!$('#stvis')&&!$('#ovw');if(STU.g&&STU.run!==run){STU.run=run;STU.g.attiva(run)}}
+function stuAfter(){const e=$('#stu'),on=stuGal();if(!e)return;
+ if(on&&!STU.on){STU.on=true;e.hidden=false;const sd=$('.side');if(sd&&sd.offsetHeight<90)e.style.setProperty('--sbh',sd.offsetHeight+'px');
+  if(!e.firstChild){e.innerHTML=`<canvas aria-hidden="true"></canvas><div class="stt"><h2>La nostra galleria</h2><p>Benvenuto allo studio Il Diaframma.</p><div class="stb"><button class="a" data-a="stuGo">Vedi le opere</button><button class="b" data-a="stuVis">Visita lo studio</button></div></div>`;
+   if('IntersectionObserver' in window)new IntersectionObserver(x=>{STU.vis=x[x.length-1].isIntersecting;stuPlay()}).observe(e)}
+  scrollTo(0,0);
+  if(STU.g)STU.g.rivedi();
+  else if(!STU.p)STU.p=import(stuUrl('luci.js'+STUV)).then(m=>m.avviaLuci(e)).then(g=>{STU.g=g;g.rivedi();e.classList.add('ok');stuPlay()}).catch(x=>{console.warn('studio',x);e.style.backgroundImage=`url("${stuUrl('aperta.jpg'+STUV)}")`})}
+ else if(!on&&STU.on){STU.on=false;e.hidden=true}
+ stuPlay();stuBar()}
+addEventListener('scroll',()=>{if(STU.on)stuBar()},{passive:true});addEventListener('resize',()=>{if(STU.on)stuBar()});
+function stuGo(){const g=document.querySelector('.ngal')||$('#main');if(!g)return;const y=Math.max(0,g.getBoundingClientRect().top+scrollY-76);if(LEN)LEN.scrollTo(y);else scrollTo({top:y,behavior:RM()?'auto':'smooth'})}
+function visOpen(){if($('#stvis'))return;const el=document.createElement('div');el.id='stvis';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Visita dello studio');el.setAttribute('data-lenis-prevent','');
+ el.innerHTML=`<canvas tabindex="0" aria-label="Studio in 3D: trascina per guardarti intorno"></canvas><div class="visw"><span class="spin"></span><p>Preparo lo studio…</p></div><div class="vist"><b>Lo studio</b><button class="ovb ovx" data-a="visClose" aria-label="Chiudi">×</button></div><div class="visb" hidden><p>Trascina per guardarti intorno, tocca un quadro per avvicinarti.</p><div>${[['ingresso','Ingresso'],['sinistra','Parete sinistra'],['fondo','Parete di fondo'],['destra','Parete destra']].map(([k,l])=>`<button data-a="visVai" data-v="${k}">${l}</button>`).join('')}</div></div>`;
+ document.body.appendChild(el);document.documentElement.classList.add('oflock');try{history.pushState({vis:1},'')}catch(e){}stuPlay();el.querySelector('canvas').focus();
+ import(stuUrl('visita.js'+STUV)).then(m=>{if(!el.isConnected)return;return m.avviaVisita(el,{onStato(k,x){const w=el.querySelector('.visw');if(k==='carico'&&w&&x)w.querySelector('p').textContent='Preparo lo studio… '+Math.min(100,Math.round(x*100))+'%'}})})
+  .then(v=>{if(!v)return;if(!el.isConnected){v.chiudi();return}SVI=v;el.querySelector('.visw').remove();el.querySelector('.visb').hidden=false})
+  .catch(e=>{console.warn('visita',e);const w=el.querySelector('.visw');if(w)w.innerHTML='<p>La visita in 3D non si apre su questo dispositivo.</p>'})}
+function visClose(pop){const el=$('#stvis');if(!el)return;if(SVI){try{SVI.chiudi()}catch(e){}SVI=null}el.remove();document.documentElement.classList.remove('oflock');stuPlay();if(!pop&&history.state&&history.state.vis){try{history.back()}catch(e){}}}
+addEventListener('popstate',()=>{if($('#stvis'))setTimeout(()=>visClose(true),0)});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#stvis')){e.preventDefault();visClose()}});
+/* parete vuota: 708,3 × 398,4 cm con il centro a 150 cm da terra. L'opera è sempre in misura reale: si parte da lontano e ci si avvicina */
+const PAR_W=708.3,PAR_H=398.4;
+function ovWall(a,x){return `<div class="ovwl" id="ovWl"><img class="ovwbg" src="${stuUrl('parete.jpg'+STUV)}" alt="">${a&&x?`<button class="ovwf" data-a="ovNear" aria-label="Avvicinati o allontanati">${ovFramed(a,x)}</button>`:''}</div>`}
+function ovWallFit(anim){const l=$('#ovWl');if(!l||!OV)return;const W=l.clientWidth,H=l.clientHeight;if(!W||!H)return;const far=Math.max(W/PAR_W,H/PAR_H),bt=l.querySelector('.ovwf'),b=l.querySelector('.ovwbg');let k=far;
+ if(bt){const v=bt.firstElementChild.viewBox.baseVal,w=v.width/10,h=v.height/10;k=Math.max(far,Math.min(W*.74/w,H*.74/h));Object.assign(bt.style,{width:w*k+'px',height:h*k+'px',left:(W-w*k)/2+'px',top:(H-h*k)/2+'px'})}
+ Object.assign(b.style,{width:PAR_W*k+'px',height:PAR_H*k+'px',left:(W-PAR_W*k)/2+'px',top:(H-PAR_H*k)/2+'px'});l.style.setProperty('--cm',k+'px');
+ const T=n=>`scale(${n?1:far/k})`,z=l.parentElement.querySelector('.ovwz');
+ if(anim){l.classList.remove('mv');l.style.transform=T(anim==='in'?false:!OV.near);l.getBoundingClientRect();l.classList.add('mv')}else l.classList.remove('mv');
+ l.style.transform=T(OV.near);if(bt)bt.classList.toggle('near',OV.near);if(z){const t=OV.near?'Tutta la parete':'Avvicinati';z.hidden=far/k>.9||H<120;z.classList.toggle('sm',H<360);z.setAttribute('aria-label',t);z.innerHTML=`<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M13 13l4.5 4.5M6 8.5h5${OV.near?'':'M8.5 6v5'}"/></svg><span>${t}</span>`}}
+addEventListener('resize',()=>ovWallFit());
 /* l'opera con la cornice proposta intorno, in scala (millimetri) */
 function ovFramed(a,x){const dm=obDims(a),ar=+a.operaAR||ARC.get(a.foto)||0;let fw=dm.w,fh=dm.h;if(a.foto&&ar>0){const L=Math.max(fw,fh);if(ar>=1){fw=L;fh=L/ar}else{fh=L;fw=L*ar}}
  const fr=+x.m.larg||30,pc=x.pass?x.pcm*10:0,W=fw*10,H=fh*10,FW=W+2*(fr+pc),FH=H+2*(fr+pc);
@@ -2241,21 +2311,21 @@ function ovDraw(){const el=$('#ovw'),a=ovArt();if(!el||!a)return ovClose();const
  const top=`<div class="ovtop"><span class="ovn">${n>1?(OV.i+1)+' / '+n:''}</span><div class="ovtb">${ST?`<button class="ovb" data-a="ovEdit">Modifica</button>`:''}<button class="ovb ovi ${OV.info?'on':''}" data-a="ovInfo" aria-pressed="${OV.info}" aria-label="Informazioni sull'opera">i</button><button class="ovb ovx" data-a="ovClose" aria-label="Chiudi">×</button></div></div>`;
  const arr=n>1?`<button class="ovar ovl" data-a="ovPrev" aria-label="Opera precedente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><button class="ovar ovr" data-a="ovNext" aria-label="Opera successiva"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>`:'';
  const info=`<div class="ovinfo ${OV.info?'on':''}" aria-hidden="${!OV.info}">${ovInfoHTML(a)}</div>`;
- if(!OV.fr){
+ if(!OV.fr){OV.wid=null;
   el.innerHTML=`${top}<div class="ovstage" id="ovStage"><div class="ovzw" id="ovZw">${a.foto?`<img class="ovimg" id="ovImg" src="${esc(fTh(a))}" alt="${esc(a.des||'Opera')}" draggable="false">`:`<span class="ngph ovph"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true">${SEZI.opere}</svg></span>`}</div>${arr}</div>
   <div class="ovbot"><div class="ovact"><button class="ovcta" data-a="ovFrame">Vedi con cornice</button>${pub?`<button class="ovb2" data-a="ovAsk">Chiedi al negozio</button>`:''}</div></div>${info}`;
   if(a.foto&&a.fotoT&&a.fotoT!==a.foto){const id=a.id,im=new Image();im.onload=()=>{const t=$('#ovImg');if(t&&OV&&ovArt()&&ovArt().id===id)t.src=a.foto};im.src=a.foto}
   ovZoomApply();ovPre();return}
  const c=OV.cache[a.id];
- if(!c){el.innerHTML=`${top}<div class="ovstage"><div class="ovwait"><span class="spin"></span><p>Scelgo la cornice migliore tra le aste in magazzino…</p></div>${arr}</div><div class="ovbot"><div class="ovact"><button class="ovb2" data-a="ovFrame">Senza cornice</button></div></div>${info}`;
+ if(!c){el.innerHTML=`${top}<div class="ovstage ovwall">${ovWall()}<div class="ovwait"><span class="spin"></span><p>Scelgo la cornice migliore tra le aste in magazzino…</p></div>${arr}</div><div class="ovbot"><div class="ovact"><button class="ovb2" data-a="ovFrame">Senza cornice</button></div></div>${info}`;ovWallFit();
   const id=a.id;ovProps(a).then(()=>{if(OV&&OV.fr&&ovArt()&&ovArt().id===id)ovDraw()});return}
- if(!c.P.length){el.innerHTML=`${top}<div class="ovstage"><div class="ovwait"><p>In magazzino non ci sono cornici disponibili per questa opera.</p></div>${arr}</div><div class="ovbot"><div class="ovact"><button class="ovb2" data-a="ovFrame">Senza cornice</button></div></div>${info}`;return}
+ if(!c.P.length){el.innerHTML=`${top}<div class="ovstage ovwall">${ovWall()}<div class="ovwait"><p>In magazzino non ci sono cornici disponibili per questa opera.</p></div>${arr}</div><div class="ovbot"><div class="ovact"><button class="ovb2" data-a="ovFrame">Senza cornice</button></div></div>${info}`;ovWallFit();return}
  const x=c.P[c.sel]||c.P[0];
  const act=ST?`<button class="ovb2" data-a="ovBanco">Apri al banco</button><button class="ovcta" data-a="ovJob">Aggiungi a un lavoro</button>`:pub?`<button class="ovcta" data-a="ovAskF">Chiedi al negozio</button>`:'';
- el.innerHTML=`${top}<div class="ovstage"><div class="ovfw">${ovFramed(a,x)}</div>${arr}</div>
- <div class="ovbot ovbf"><div class="ovpl" role="group" aria-label="Cornici proposte">${c.P.map((y,i)=>`<button class="ovpc ${i===c.sel?'on':''}" data-a="ovPick" data-i="${i}" aria-pressed="${i===c.sel}" aria-label="Proposta ${i+1}: ${esc(y.m.cod)}${y.pass?' con passepartout':''}">${obMini(a,y,'ovm'+i,'buia')}</button>`).join('')}<button class="ovpc ovmore" data-a="ovMore">Altre</button></div>
+ el.innerHTML=`${top}<div class="ovstage ovwall">${ovWall(a,x)}<button class="ovwz" data-a="ovNear"></button>${arr}</div>
+ <div class="ovbot ovbf"><div class="ovpl" role="group" aria-label="Cornici proposte">${c.P.map((y,i)=>`<button class="ovpc ${i===c.sel?'on':''}" data-a="ovPick" data-i="${i}" aria-pressed="${i===c.sel}" aria-label="Proposta ${i+1}: ${esc(y.m.cod)}${y.pass?' con passepartout':''}">${obMini(a,y,'ovm'+i,'moderna')}</button>`).join('')}<button class="ovpc ovmore" data-a="ovMore">Altre</button></div>
  <p class="ovdesc"><b>${esc(x.m.cod)}</b> · ${esc(cut(x.m.des||'',50))}${x.pass?' · con passepartout':''}${x.glass?' · vetro':''}</p>${OBCAT()?'':`<p class="ovpr">${obPrezzo(x,a)}</p>`}
- <div class="ovact"><button class="ovb2" data-a="ovFrame">Senza cornice</button>${act}</div></div>${info}`}
+ <div class="ovact"><button class="ovb2" data-a="ovFrame">Senza cornice</button>${act}</div></div>${info}`;const first=OV.wid!==a.id;if(first){OV.wid=a.id;OV.near=true}ovWallFit(first?'in':'')}
 function ovPre(){[1,-1].forEach(d=>{if(!OV||OV.L.length<2)return;const b=D.articoli.find(x=>x.id===OV.L[(OV.i+d+OV.L.length)%OV.L.length]);if(b&&b.foto){const im=new Image();im.src=fTh(b)}})}
 function ovApplyB(){const a=ovArt(),c=a&&OV.cache[a.id],x=c&&c.P[c.sel];if(!x)return null;B=obB(x,a);OPENP={};saveB();return{a,x}}
 /* ingrandimento (due dita, doppio tocco, rotellina) e scorrimento col dito per cambiare opera */
@@ -3576,6 +3646,7 @@ document.addEventListener('click',async e=>{
  if(a==='hGo')return homeGo(+t.dataset.i);
  if(a==='hNext')return homeGo(homeI+1);
  if(a==='hPrev')return homeGo(homeI-1);
+ if(a==='stuGo')return stuGo();if(a==='stuVis')return visOpen();if(a==='visClose')return visClose();if(a==='visVai'){if(SVI)SVI.vai(t.dataset.v);return}if(a==='ovNear'){if(OV){OV.near=!OV.near;const l=$('#ovWl');if(l)l.classList.add('mv');ovWallFit('go')}return}
  if(a==='goGal'){if(window.GUEST||window.CLI){location.hash='galleria';return}filt.sez='opere';location.hash='articoli';return}
  if(a==='newOpera')return operaEdit();
  if(a==='opera')return ovOpen(t.dataset.id);

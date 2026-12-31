@@ -1,0 +1,7 @@
+Studio Il Diaframma: apertura della Galleria, visita in 3D e parete vuota (31/12/2026)
+
+luci.js + g_*.jpg + gruppi.json  apertura: quattro gruppi di luce sommati (T lampada, L parete sinistra, B fondo, R destra)
+visita.js + studio3d.js + studio.glb + lm_*.jpg + luci.json  visita in 3D con luci gia' calcolate
+parete.jpg  parete vuota: la foto e' larga 708,3 cm e il suo centro e' a 150 cm da terra
+aperta.jpg  studio con le luci accese, per i dispositivi senza grafica 3D
+GLTFLoader.js, BufferGeometryUtils.js  three.js 0.170, licenza MIT (docs/3d/LICENSE-three.txt), cambiato solo il percorso di import
