@@ -9,7 +9,15 @@ function fase(n) { if (FASIOK || FASI.some(f => f.n === n)) return; FASI.push({ 
 function fasiSalva() { if (FASIOK) return; FASIOK = true; try { const nv = performance.getEntriesByType('navigation')[0]; if (nv && nv.domContentLoadedEventEnd) FASI.unshift({ n: 'Pagina scaricata', s: Math.round(nv.domContentLoadedEventEnd / 100) / 10 }); FASI.sort((a, b) => a.s - b.s); const L = JSON.parse(localStorage.getItem('f28fasi') || '[]'); L.push({ d: Date.now(), w: innerWidth, f: FASI.slice() }); localStorage.setItem('f28fasi', JSON.stringify(L.slice(-5))); } catch (e) {} }
 /* «Prova una cornice» senza accesso: indirizzo …/app/?prova (link e QR code) */
 let FB_PROVA = /[?&]prova\b/.test(location.search);
-let MIEI = [], RICH = [], FB_RQ = null;
+/* «Scrivici» senza accesso: indirizzo …/app/?scrivi o pulsante nella pagina d'accesso (accesso anonimo solo in memoria, nessuna entrata nell'app) */
+let FB_SCRIVI = /[?&]scrivi\b/.test(location.search);
+let MIEI = [], RICH = [], FB_RQ = null, RICH_IDS = null;
+/* avviso allo studio quando arriva una richiesta nuova mentre Diaframe è aperto (il numero resta su «Richieste» nel Menu) */
+function rqAvviso() {
+  const N = RICH.filter(r => r.stato === 'nuova' && RICH_IDS && !RICH_IDS.has(r.id));
+  RICH_IDS = new Set(RICH.map(r => r.id));
+  if (N.length) toast(N.length > 1 ? N.length + ' nuove richieste: le trovi in Menu → Richieste' : 'Nuova richiesta da ' + (N[0].nome || N[0].cliNome || 'un cliente') + ': la trovi in Menu → Richieste');
+}
 
 async function fbLoad() {
   if (FBX) return FBX;
@@ -81,6 +89,10 @@ async function connect() {
   U.onAuthStateChanged(FBX.auth, async user => {
     fase(user ? 'Accesso riconosciuto' : 'Nessun accesso salvato');
     if (FB_BOOT) return;
+    if (FB_SCRIVI && (!user || user.isAnonymous)) {
+      if (!user) { try { await U.setPersistence(FBX.auth, U.inMemoryPersistence); await U.signInAnonymously(FBX.auth); } catch (e) { FB_SCRIVI = false; fbLoginScreen('Il modulo per scriverci non è disponibile in questo momento: chiama lo studio.'); } return; }
+      FB_USER = user; return fbScrivi();
+    }
     if (!user && FB_PROVA) { FB_PROVA = false; try { await U.setPersistence(FBX.auth, U.browserSessionPersistence); await U.signInAnonymously(FBX.auth); return; } catch (e) { return fbLoginScreen('La prova senza accesso non è disponibile in questo momento.'); } }
     if (!user) { FB_USER = null; let m = ''; try { if (sessionStorage.getItem('f28uscito')) { m = 'Sei uscito da Diaframe su tutti i dispositivi: rientra con nome utente e password.'; sessionStorage.removeItem('f28uscito'); } } catch (e) {} return fbLoginScreen(m); }
     FB_USER = user;
@@ -173,7 +185,7 @@ function fbStart() {
     return render();
   }
   mode = 'db'; setStore();
-  F.onSnapshot(F.collection(fs, 'richieste'), s => { RICH = s.docs.map(d => ({ ...d.data(), id: d.id })); window.RICH_N = RICH.filter(r => r.stato === 'nuova').length; rqPulisci(); fbRender(); }, () => {});
+  F.onSnapshot(F.collection(fs, 'richieste'), s => { RICH = s.docs.map(d => ({ ...d.data(), id: d.id })); rqAvviso(); window.RICH_N = RICH.filter(r => r.stato === 'nuova').length; rqPulisci(); fbRender(); }, () => {});
   COLS.forEach(c => db.collection(c).onSnapshot(s => { if (s.fromCache && loaded[c]) return; if (!s.fromCache) { fbGot(); fase('Arrivati: ' + c); } D[c] = s.docs.map(d => noCat({ ...d.data(), id: d.id })); if (!s.fromCache) loaded[c] = 1; fbTempo(); fbAutoBk(); fbRender(); }, errT('Errore archivio: ' + c)));
   db.doc(BANCO_DOC).onSnapshot(s => { if (!s.exists) return; const d = s.data(); if (d.dev !== DEV && (+d.ts || 0) > (+B.ts || 0)) { B = { ...d, righe: (d.righe || []).map(r => ({ ...r })) }; ls.set('f28banco', B); if (view === 'banco' || view === 'prova') render(); } }, () => {});
   db.doc('config/studio').onSnapshot(s => { if (s.exists) S = { ...DEF, ...s.data() }; loaded.S = 1; fbCheckOut(); fbAutoBk(); render(); }, () => {});
@@ -245,8 +257,9 @@ async function fbLoginScreen(msg) {
    <label>Nome utente<input id="glu" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
    <label>Password<input id="glp" name="password" type="password" autocomplete="${first ? 'new-password' : 'current-password'}" required minlength="${first ? 8 : 1}"></label>
    ${first ? '<label>Ripeti la password<input id="glp2" type="password" autocomplete="new-password" required></label>' : '<label class="glr"><input type="checkbox" id="glr" checked> Ricordami su questo dispositivo</label>'}
-   <div class="gle" role="alert">${esc(msg)}</div><button id="glb">${first ? 'Crea l\'amministratore' : 'Accedi'}</button>${first ? '' : '<button type="button" id="glprova">Prova una cornice<small>Senza accesso: catalogo, configuratore e prova a parete</small></button>'}</form>`);
+   <div class="gle" role="alert">${esc(msg)}</div><button id="glb">${first ? 'Crea l\'amministratore' : 'Accedi'}</button>${first ? '' : '<button type="button" id="glprova">Prova una cornice<small>Senza accesso: catalogo, configuratore e prova a parete</small></button><button type="button" id="glscrivi">Scrivici<small>Una domanda o un preventivo, senza accesso</small></button>'}</form>`);
   el.querySelector('#glprova')?.addEventListener('click', async () => { const b = el.querySelector('#glprova'); b.disabled = true; try { await FBX.U.setPersistence(FBX.auth, FBX.U.browserSessionPersistence); await FBX.U.signInAnonymously(FBX.auth); } catch (x) { b.disabled = false; el.querySelector('.gle').textContent = 'La prova senza accesso non è disponibile in questo momento.'; } });
+  el.querySelector('#glscrivi')?.addEventListener('click', async () => { const b = el.querySelector('#glscrivi'); b.disabled = true; FB_SCRIVI = true; try { await FBX.U.setPersistence(FBX.auth, FBX.U.inMemoryPersistence); await FBX.U.signInAnonymously(FBX.auth); } catch (x) { FB_SCRIVI = false; b.disabled = false; el.querySelector('.gle').textContent = 'Il modulo per scriverci non è disponibile in questo momento: chiama lo studio.'; } });
   el.querySelector('#glf').addEventListener('submit', async e => {
     e.preventDefault();
     const b = el.querySelector('#glb'), er = el.querySelector('.gle'), u = DF.norm(el.querySelector('#glu').value), p = el.querySelector('#glp').value;
@@ -403,6 +416,49 @@ async function fbUpload(path, blob) {
   return await S.getDownloadURL(ref);
 }
 
+/* ---------- «Scrivici»: richiesta di chi non ha l'accesso, dalla pagina d'accesso ---------- */
+const SCR_CAT = [['misura', 'Cornice su misura'], ['opera', 'Opera d\'arte'], ['pronta', 'Cornice pronta'], ['altro', 'Altro']];
+const SCR_LIM = 3;
+function scrConta() { try { const o = JSON.parse(localStorage.getItem('f28scr') || 'null'), d = new Date().toDateString(); return o && o.d === d ? o.n : 0; } catch (e) { return 0; } }
+async function fbScrivi() {
+  try { const s = await FBX.F.getDoc(FBX.F.doc(FBX.fs, 'pubblico_info/studio')); if (s.exists()) S = { ...DEF, ...s.data() }; } catch (e) {}
+  const el = fbScreen(`<form id="glf" class="glsc" novalidate autocomplete="on"><img src="../img/mark-white.png" alt="" class="glm"><img src="../img/logo-word.png" alt="il diaframma" class="glw"><h1>Scrivici</h1>
+   <p>Ti ricontattiamo noi al più presto.${S.tel ? ' Se preferisci, chiama il ' + esc(S.tel) + '.' : ''}</p>
+   <fieldset class="glcat"><legend>Di cosa hai bisogno?</legend><div>${SCR_CAT.map(([k, l]) => `<label><input type="radio" name="sccat" value="${k}"><span>${esc(l)}</span></label>`).join('')}</div></fieldset>
+   <label>Nome e cognome<input id="scNome" maxlength="60" autocomplete="name" required></label>
+   <label>Telefono<input id="scTel" type="tel" maxlength="20" autocomplete="tel" inputmode="tel" required></label>
+   <label>Email (facoltativa)<input id="scMail" type="email" maxlength="100" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false"></label>
+   <label>Messaggio<textarea id="scMsg" rows="4" maxlength="500" placeholder="Es. vorrei incorniciare una stampa 50 × 70 cm, o sapere se un'opera è ancora disponibile…"></textarea></label>
+   <label class="glr glok"><input type="checkbox" id="scOk"> Ho letto l'informativa e acconsento a essere ricontattato da Il Diaframma su questa richiesta.</label>${rqInformativa()}
+   <div class="gle" role="alert"></div><button id="glb">Invia il messaggio</button><a class="glback" href="./">Torna all'accesso</a></form>`);
+  el.querySelector('#glf').addEventListener('submit', async e => {
+    e.preventDefault();
+    const q = x => el.querySelector(x), er = q('.gle'), b = q('#glb'), fail = m => { er.textContent = m; b.disabled = false; };
+    const cat = (q('input[name=sccat]:checked') || {}).value, nome = q('#scNome').value.replace(/\s+/g, ' ').trim(), tel = q('#scTel').value.replace(/[^\d+ ]/g, '').trim(), email = q('#scMail').value.trim().toLowerCase(), msg = q('#scMsg').value.trim().slice(0, 500);
+    er.textContent = '';
+    if (!cat) return fail('Scegli di cosa hai bisogno');
+    if (nome.length < 2) return fail('Scrivi nome e cognome');
+    if (!/^[+]?[0-9 ]{6,20}$/.test(tel)) return fail('Scrivi un numero di telefono valido');
+    if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return fail('Controlla l\'email');
+    if (!q('#scOk').checked) return fail('Serve il consenso per essere ricontattato');
+    if (scrConta() >= SCR_LIM) return fail('Hai già scritto ' + SCR_LIM + ' volte oggi: chiama lo studio' + (S.tel ? ' al ' + S.tel : ''));
+    b.disabled = true;
+    const { F, fs } = FBX, uid = FB_USER.uid, id = 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), lr = F.doc(fs, 'limiti/' + uid);
+    try {
+      const l = await F.getDoc(lr), d = l.exists() ? l.data() : null, nuovo = !d || !d.t || Date.now() - d.t.toMillis() >= 864e5;
+      if (!nuovo && d.n >= SCR_LIM) return fail('Hai già scritto ' + SCR_LIM + ' volte oggi: chiama lo studio' + (S.tel ? ' al ' + S.tel : ''));
+      const o = { tipo: 'msg', cat, titolo: 'Scrivici · ' + SCR_CAT.find(x => x[0] === cat)[1], righe: [], totale: 0, msg, nome, tel, uid, ospite: true, consenso: true, creato: Date.now(), stato: 'nuova' };
+      if (email) o.email = email;
+      const bt = F.writeBatch(fs);
+      bt.set(lr, nuovo ? { n: 1, t: F.serverTimestamp() } : { n: d.n + 1, t: d.t });
+      bt.set(F.doc(fs, 'richieste/' + id), o);
+      await bt.commit();
+      try { localStorage.setItem('f28scr', JSON.stringify({ d: new Date().toDateString(), n: scrConta() + 1 })); } catch (x) {}
+      fbScreen(`<div id="glf"><img src="../img/mark-white.png" alt="" class="glm"><img src="../img/logo-word.png" alt="il diaframma" class="glw"><h1>Grazie</h1><p>Abbiamo ricevuto il tuo messaggio: lo studio ti ricontatta al numero ${esc(tel)}.</p><a id="glb" href="./">Torna all'accesso</a><a id="glprova" href="./?prova">Prova una cornice<small>Senza accesso: catalogo, configuratore e prova a parete</small></a></div>`);
+    } catch (x) { fail('Invio non riuscito: riprova fra poco o chiama lo studio' + (S.tel ? ' al ' + S.tel : '')); }
+  });
+}
+
 /* ---------- «I miei lavori» (cliente) e «Richieste» (studio) ---------- */
 const RQ_ST = { nuova: 'Nuova', presa: 'Presa in carico' };
 const fbDt = t => t ? new Date(t).toLocaleString('it-IT', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
@@ -410,15 +466,15 @@ const fbD = d => d ? new Date(d + (String(d).length === 10 ? 'T12:00' : '')).toL
 function rqCard(r, adm) {
   const c = adm ? cli(r.cli) : null;
   return `<article class="rq${r.stato === 'nuova' ? ' new' : ''}"><div class="rqh"><b>${esc(r.titolo || 'Richiesta')}</b><span class="rqs ${r.stato}">${adm ? RQ_ST[r.stato] || r.stato : r.stato === 'nuova' ? 'Inviata' : 'Presa in carico'}</span></div>
-  <p class="mute rqm">${adm ? `<b>${esc(c ? c.nome : r.cliNome || r.nome || 'Cliente')}</b>${c && c.tel ? ' · ' + esc(c.tel) : r.tel ? ' · <a href="tel:' + esc(r.tel.replace(/ /g, '')) + '">' + esc(r.tel) + '</a>' : ''}${r.ospite ? ' · <span class="rqo">senza accesso</span>' : ''} · ` : ''}${fbDt(r.creato)}</p>
+  <p class="mute rqm">${adm ? `<b>${esc(c ? c.nome : r.cliNome || r.nome || 'Cliente')}</b>${c && c.tel ? ' · ' + esc(c.tel) : r.tel ? ' · <a href="tel:' + esc(r.tel.replace(/ /g, '')) + '">' + esc(r.tel) + '</a>' : ''}${r.email ? ' · <a href="mailto:' + esc(r.email) + '">' + esc(r.email) + '</a>' : ''}${r.ospite ? ' · <span class="rqo">senza accesso</span>' : ''} · ` : ''}${fbDt(r.creato)}</p>
   ${(r.righe || []).length ? `<ul class="rql">${r.righe.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
   ${+r.totale ? `<p class="rqt"><b>${eur(r.totale)}</b> <span class="mute">IVA inclusa, prezzo al momento della richiesta</span></p>` : ''}
   ${r.msg ? `<blockquote class="rqq">${esc(r.msg)}</blockquote>` : ''}
-  ${adm ? `<div class="tools"><button class="btn sm pri" data-a="fbRqBanco" data-id="${esc(r.id)}">Apri al banco</button>${c ? `<button class="btn sm" data-a="edit" data-c="clienti" data-id="${esc(c.id)}">Scheda cliente</button>` : ''}${r.stato === 'nuova' ? `<button class="btn sm" data-a="fbRqDone" data-id="${esc(r.id)}">Presa in carico</button>` : ''}<button class="btn sm del" data-a="fbRqDel" data-id="${esc(r.id)}">Elimina</button></div>` : ''}</article>`;
+  ${adm ? `<div class="tools">${r.tipo === 'msg' ? '' : `<button class="btn sm pri" data-a="fbRqBanco" data-id="${esc(r.id)}">Apri al banco</button>`}${c ? `<button class="btn sm" data-a="edit" data-c="clienti" data-id="${esc(c.id)}">Scheda cliente</button>` : ''}${r.stato === 'nuova' ? `<button class="btn sm" data-a="fbRqDone" data-id="${esc(r.id)}">Presa in carico</button>` : ''}<button class="btn sm del" data-a="fbRqDel" data-id="${esc(r.id)}">Elimina</button></div>` : ''}</article>`;
 }
 function vRichieste() {
   const L = [...RICH].sort((a, b) => (b.stato === 'nuova') - (a.stato === 'nuova') || (+b.creato || 0) - (+a.creato || 0)), n = L.filter(r => r.stato === 'nuova').length;
-  return `<div class="head"><div><h1>Richieste</h1><p>Arrivano dai clienti con l'accesso, dal catalogo e dal configuratore. ${n ? pl(n, 'nuova', 'nuove') + '.' : 'Nessuna nuova.'} Con «Apri al banco» la richiesta diventa un preventivo da aggiungere a un lavoro.</p></div></div>`
+  return `<div class="head"><div><h1>Richieste</h1><p>Arrivano dai clienti con l'accesso, da chi prova una cornice senza accesso e dal modulo «Scrivici» della pagina d'accesso. ${n ? pl(n, 'nuova', 'nuove') + '.' : 'Nessuna nuova.'} Con «Apri al banco» la richiesta diventa un preventivo da aggiungere a un lavoro.</p></div></div>`
     + (L.length ? `<div class="rqg">${L.map(r => rqCard(r, true)).join('')}</div>` : '<div class="empty">Nessuna richiesta. Le crei tu le credenziali dei clienti in «Accessi», ruolo «Cliente».</div>');
 }
 const MI_ST = { preventivo: 'Preventivo', lavorazione: 'In lavorazione', pronto: 'Pronto da ritirare', consegnato: 'Consegnato' };
@@ -487,7 +543,7 @@ function rqInformativa() {
   const T = 'Studio Fotografico Il Diaframma', ind = [S.indirizzo, [S.cap, S.citta, S.prov ? '(' + S.prov + ')' : ''].filter(Boolean).join(' ')].filter(Boolean).join(', ');
   return `<details class="rqinf"><summary>Leggi l'informativa sulla privacy</summary><div>
   <p><b>Chi tratta i dati.</b> ${esc(T)}${ind ? ', ' + esc(ind) : ''}${S.piva ? ', P.IVA ' + esc(S.piva) : ''}${S.email ? ', ' + esc(S.email) : ''}${S.tel ? ', tel. ' + esc(S.tel) : ''}.</p>
-  <p><b>Quali dati.</b> Nome, telefono, il messaggio e la cornice che hai configurato.</p>
+  <p><b>Quali dati.</b> Nome, telefono, l'email se la scrivi, il messaggio e la cornice che hai configurato.</p>
   <p><b>Perché.</b> Solo per risponderti e prepararti un preventivo (base: la tua richiesta e il tuo consenso, art. 6.1 a e b del Regolamento UE 2016/679). Non li usiamo per pubblicità e non li cediamo a nessuno.</p>
   <p><b>Dove e per quanto.</b> Sono conservati sui server protetti di Google Firebase, che li tratta per nostro conto con le garanzie previste dal Regolamento; il sito usa reCAPTCHA di Google per bloccare i robot. Le richieste si cancellano da sole dopo 12 mesi.</p>
   <p><b>I tuoi diritti.</b> Puoi chiedere in ogni momento di vedere, correggere o cancellare i tuoi dati e ritirare il consenso, scrivendo o telefonando ai recapiti qui sopra. Puoi anche rivolgerti al Garante per la protezione dei dati personali (www.garanteprivacy.it).</p>

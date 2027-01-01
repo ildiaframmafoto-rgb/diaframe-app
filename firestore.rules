@@ -59,19 +59,21 @@ service cloud.firestore {
     match /vetrina_info/{id} { allow read: if vetrina(); allow write: if completo(); }
     // I lavori di ogni cliente, in copia ridotta: li legge solo il cliente collegato a quella scheda.
     match /miei/{cid} { allow read: if completo() || (cliente() && scheda().cli == cid); allow write: if completo(); }
-    // Richiesta senza accesso: solo i campi previsti, con nome, telefono e consenso, e il contatore aumentato nello stesso invio.
+    // Richiesta senza accesso («Prova una cornice» o modulo «Scrivici»): solo i campi previsti, con nome, telefono e consenso, e il contatore aumentato nello stesso invio.
     function richiestaOspite() {
       let d = request.resource.data;
       let L = /databases/$(database)/documents/limiti/$(request.auth.uid);
-      return ospite() && d.keys().hasOnly(['tipo', 'titolo', 'righe', 'banco', 'cod', 'totale', 'msg', 'nome', 'tel', 'uid', 'ospite', 'consenso', 'creato', 'stato'])
+      return ospite() && d.keys().hasOnly(['tipo', 'titolo', 'righe', 'banco', 'cod', 'totale', 'msg', 'nome', 'tel', 'email', 'cat', 'uid', 'ospite', 'consenso', 'creato', 'stato'])
         && d.uid == request.auth.uid && d.ospite == true && d.consenso == true && d.stato == 'nuova' && d.totale == 0
-        && d.tipo in ['banco', 'asta'] && d.creato is int
+        && d.tipo in ['banco', 'asta', 'msg'] && d.creato is int
         && d.titolo is string && d.titolo.size() <= 120 && d.righe is list && d.righe.size() <= 12
         && d.msg is string && d.msg.size() <= 500
         && d.nome is string && d.nome.size() >= 2 && d.nome.size() <= 60
         && d.tel is string && d.tel.matches('^[+]?[0-9 ]{6,20}$')
         && (!('banco' in d) || (d.banco is map && d.banco.size() <= 25))
         && (!('cod' in d) || (d.cod is string && d.cod.size() <= 60))
+        && (!('email' in d) || (d.email is string && d.email.size() <= 100 && d.email.matches('^[^@ ]+@[^@ ]+[.][^@ ]+$')))
+        && (!('cat' in d) || d.cat in ['misura', 'opera', 'pronta', 'altro'])
         && existsAfter(L) && (!exists(L) || getAfter(L).data.n != get(L).data.n || getAfter(L).data.t != get(L).data.t);
     }
     // Richieste dei clienti allo studio: il cliente crea e rilegge solo le sue, lo studio le gestisce.
