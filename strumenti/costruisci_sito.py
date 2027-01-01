@@ -65,7 +65,7 @@ a#glprova,a#glb{text-decoration:none;box-sizing:border-box;display:block}a#glpro
 .glcat input:checked+span{border-color:#2997ff;background:rgba(41,151,255,.18);font-weight:600}.glcat input:focus-visible+span{box-shadow:0 0 0 3px rgba(41,151,255,.35)}
 .glback{display:inline-block;margin-top:14px;color:#2997ff;font-size:14px;text-decoration:none}
 .rqinf{margin:8px 0 0;font-size:12.5px;color:var(--mute)}.rqinf summary{cursor:pointer;color:var(--blue,#0071e3);font-size:13px}.rqinf div{max-height:220px;overflow:auto;margin-top:6px;padding:10px 12px;border-radius:10px;background:light-dark(#f5f5f7,#1c1c1e)}.rqinf p{margin:0 0 7px}
-.rqok{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:var(--mute);margin:10px 0 0}.rqok input{margin-top:3px}
+.rqok{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:var(--mute);margin:10px 0 0}.rqok input{margin-top:2px;flex:none;width:20px!important;height:20px!important;min-height:0!important;padding:0!important;accent-color:var(--blue,#0071e3)}
 .rqo{font-size:12px;padding:1px 7px;border-radius:980px;background:light-dark(#fff4e5,#3a2a12);color:light-dark(#a05a00,#ffb340)}
 /* Accessi: modulo che si adatta al telefono */
 .accf{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 14px;align-items:end}
