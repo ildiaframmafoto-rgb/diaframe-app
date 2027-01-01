@@ -11,6 +11,18 @@ function fasiSalva() { if (FASIOK) return; FASIOK = true; try { const nv = perfo
 let FB_PROVA = /[?&]prova\b/.test(location.search);
 /* «Scrivici» senza accesso: indirizzo …/app/?scrivi o pulsante nella pagina d'accesso (accesso anonimo solo in memoria, nessuna entrata nell'app) */
 let FB_SCRIVI = /[?&]scrivi\b/.test(location.search);
+/* buono del volantino: il QR porta …/app/?prova&buono=CODICE e il codice resta scritto sul dispositivo */
+try { const m = location.search.match(/[?&]buono=([A-Za-z0-9_-]{2,20})/); if (m) localStorage.setItem('f28buono', m[1].toUpperCase()); } catch (e) {}
+function buonoMio() { try { return localStorage.getItem('f28buono') || ''; } catch (e) { return ''; } }
+/* a ospiti e clienti con il buono salvato: un messaggio di benvenuto una volta per sessione */
+function buonoBenvenuto() {
+  if (!(window.OSPITE || window.CLI) || typeof buonoOk !== 'function') return;
+  try { if (sessionStorage.getItem('f28buonoV')) return; } catch (e) {}
+  const c = buonoMio(); if (!c || !buonoOk() || c !== buonoS().cod) return;
+  try { sessionStorage.setItem('f28buonoV', '1'); } catch (e) {}
+  toast('Buono ' + c + ' attivo: ' + buonoTxt() + '. Lo usi con «Chiedi al negozio».');
+  clearTimeout(toast.t); toast.t = setTimeout(() => { $('#toast').hidden = true; }, 9000);
+}
 let MIEI = [], RICH = [], FB_RQ = null, RICH_IDS = null;
 /* avviso allo studio quando arriva una richiesta nuova mentre Diaframe è aperto (il numero resta su «Richieste» nel Menu) */
 function rqAvviso() {
@@ -164,7 +176,7 @@ function fbStart() {
     /* senza accesso: solo le aste disponibili, senza prezzi, costi, giacenze, fornitori, clienti o lavori; il banco resta sul dispositivo */
     mode = 'guest'; setStore(); B.listino = 2; B.cliente = '';
     F.onSnapshot(F.collection(fs, 'pubblico'), s => { fbGot(); D.articoli = s.docs.map(d => noCat({ ...d.data(), id: d.id })); window.PUBLOAD = 1; fbRender(); }, errT('Catalogo non disponibile'));
-    F.onSnapshot(F.doc(fs, 'pubblico_info/studio'), s => { if (s.exists()) { S = { ...DEF, ...s.data() }; render(); } }, () => {});
+    F.onSnapshot(F.doc(fs, 'pubblico_info/studio'), s => { if (s.exists()) { S = { ...DEF, ...s.data() }; render(); setTimeout(buonoBenvenuto, 3600); } }, () => {});
     try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {}
     return render();
   }
@@ -178,7 +190,7 @@ function fbStart() {
   if (FB_ROLE === 'cliente') {
     mode = 'guest'; setStore(); B.listino = 2; B.cliente = '';
     F.onSnapshot(F.collection(fs, 'vetrina'), s => { fbGot(); D.articoli = s.docs.map(d => noCat({ ...d.data(), id: d.id })); window.PUBLOAD = 1; fbRender(); }, errT('Catalogo non disponibile'));
-    F.onSnapshot(F.doc(fs, 'vetrina_info/studio'), s => { if (s.exists()) { S = { ...DEF, ...s.data() }; fbCheckOut(); render(); } }, () => {});
+    F.onSnapshot(F.doc(fs, 'vetrina_info/studio'), s => { if (s.exists()) { S = { ...DEF, ...s.data() }; fbCheckOut(); render();  setTimeout(buonoBenvenuto, 3600); } }, () => {});
     if (FB_ME.cli) F.onSnapshot(F.doc(fs, 'miei/' + FB_ME.cli), s => { MIEI = s.exists() ? (s.data().lavori || []) : []; if (view === 'miei') render(); }, () => {});
     F.onSnapshot(F.query(F.collection(fs, 'richieste'), F.where('uid', '==', FB_USER.uid)), s => { RICH = s.docs.map(d => ({ ...d.data(), id: d.id })); if (view === 'miei') render(); }, () => {});
     db.doc(BANCO_DOC).onSnapshot(s => { if (s.exists) { const d = s.data(); if (d.dev !== DEV && (+d.ts || 0) > (+B.ts || 0)) { B = { ...d, righe: (d.righe || []).map(r => ({ ...r })), listino: 2, cliente: '' }; render(); } } }, () => {});
@@ -215,7 +227,7 @@ function catDel(id) { if (mode !== 'db' || !FBX) return; FBX.F.deleteDoc(FBX.F.d
 const vetOk = a => a && +a.giac > 0 && l2Iva(a) > 0;
 function vetProj(a) { const o = catProj(a); o.giac = 1; o.pr2 = l2Iva(a); o.l2iva = true; if (+a.iva) o.iva = +a.iva; return JSON.parse(JSON.stringify(o)); }
 function vetSync(a) { if (mode !== 'db' || !FBX || !a || !a.id) return; const r = FBX.F.doc(FBX.fs, 'vetrina/' + a.id); (vetOk(a) ? FBX.F.setDoc(r, vetProj(a)) : FBX.F.deleteDoc(r)).catch(() => {}); }
-const VET_S = ['nome', 'indirizzo', 'cap', 'citta', 'prov', 'tel', 'email', 'pass', 'sfrido', 'areaMin', 'soggetti', 'tinte', 'esciTutti', 'iva', 'ora', 'minuti', 'arrot', 'giorni', 'regS1', 'regS2', 'regInc', 'regBus', 'bStart', 'catDef', 'artisti'];
+const VET_S = ['nome', 'indirizzo', 'cap', 'citta', 'prov', 'tel', 'email', 'pass', 'sfrido', 'areaMin', 'soggetti', 'tinte', 'esciTutti', 'iva', 'ora', 'minuti', 'arrot', 'giorni', 'regS1', 'regS2', 'regInc', 'regBus', 'bStart', 'catDef', 'artisti', 'buonoOn', 'buonoCod', 'buonoPerc', 'buonoMin', 'buonoScad'];
 function vetInfo() { if (mode !== 'db' || !FBX) return; const o = {}; VET_S.forEach(k => { if (S[k] != null) o[k] = S[k]; }); FBX.F.setDoc(FBX.F.doc(FBX.fs, 'vetrina_info/studio'), JSON.parse(JSON.stringify(o))).catch(() => {}); }
 function miProj(cid) {
   const L = D.commesse.filter(c => c.cliente === cid && c.stato !== 'annullato').sort((a, b) => (+b.num || 0) - (+a.num || 0)).map(c => { const t = tot(c); return { num: c.num, stato: c.stato, ricevuto: c.ricevuto || '', consegna: c.consegna || '', righe: (c.righe || []).map(r => { const v = r.cfg && typeof vizFromCfg === 'function' ? vizFromCfg(r.cfg, r.cfg.img) : null; return v ? { d: r.descr || '', q: +r.q || 1, viz: v } : { d: r.descr || '', q: +r.q || 1 }; }), tot: t.tot, acconto: +c.acconto || 0, saldo: t.saldo }; });
@@ -467,6 +479,7 @@ function rqCard(r, adm) {
   const c = adm ? cli(r.cli) : null;
   return `<article class="rq${r.stato === 'nuova' ? ' new' : ''}"><div class="rqh"><b>${esc(r.titolo || 'Richiesta')}</b><span class="rqs ${r.stato}">${adm ? RQ_ST[r.stato] || r.stato : r.stato === 'nuova' ? 'Inviata' : 'Presa in carico'}</span></div>
   <p class="mute rqm">${adm ? `<b>${esc(c ? c.nome : r.cliNome || r.nome || 'Cliente')}</b>${c && c.tel ? ' · ' + esc(c.tel) : r.tel ? ' · <a href="tel:' + esc(r.tel.replace(/ /g, '')) + '">' + esc(r.tel) + '</a>' : ''}${r.email ? ' · <a href="mailto:' + esc(r.email) + '">' + esc(r.email) + '</a>' : ''}${r.ospite ? ' · <span class="rqo">senza accesso</span>' : ''} · ` : ''}${fbDt(r.creato)}</p>
+  ${adm && r.buono ? `<p class="rqbu">Buono <b>${esc(r.buono)}</b> · ${typeof buonoNota === 'function' ? buonoNota(r.cli, r.tel) : ''}</p>` : !adm && r.buono ? `<p class="rqbu">Buono <b>${esc(r.buono)}</b> indicato</p>` : ''}
   ${(r.righe || []).length ? `<ul class="rql">${r.righe.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
   ${+r.totale ? `<p class="rqt"><b>${eur(r.totale)}</b> <span class="mute">IVA inclusa, prezzo al momento della richiesta</span></p>` : ''}
   ${r.msg ? `<blockquote class="rqq">${esc(r.msg)}</blockquote>` : ''}
@@ -495,13 +508,14 @@ async function fbReqOspite(btn) {
   if (nome.length < 2) return toast('Scrivi nome e cognome');
   if (!/^[+]?[0-9 ]{6,20}$/.test(tel)) return toast('Scrivi un numero di telefono valido');
   if (!$('#rqOk').checked) return toast('Serve il consenso per essere ricontattato');
+  const bu = rqBuonoLeggi(); if (bu === null) return toast('Codice sconto non valido o scaduto');
   btn.disabled = true;
   const { F, fs } = FBX, uid = FB_USER.uid, id = 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), lr = F.doc(fs, 'limiti/' + uid);
   try {
     const l = await F.getDoc(lr), d = l.exists() ? l.data() : null, nuovo = !d || !d.t || Date.now() - d.t.toMillis() >= 864e5;
     if (!nuovo && d.n >= 3) { btn.disabled = false; return toast('Hai già inviato 3 richieste oggi: chiama lo studio' + (S.tel ? ' al ' + S.tel : '')); }
     const o = { tipo: FB_RQ.tipo, titolo: String(FB_RQ.titolo || '').slice(0, 120), righe: (FB_RQ.righe || []).slice(0, 12).map(x => String(x).slice(0, 200)), totale: 0, msg, nome, tel, uid, ospite: true, consenso: true, creato: Date.now(), stato: 'nuova' };
-    if (FB_RQ.banco) o.banco = FB_RQ.banco; if (FB_RQ.cod) o.cod = String(FB_RQ.cod).slice(0, 60);
+    if (FB_RQ.banco) o.banco = FB_RQ.banco; if (FB_RQ.cod) o.cod = String(FB_RQ.cod).slice(0, 60); if (bu) o.buono = bu;
     const b = F.writeBatch(fs);
     b.set(lr, nuovo ? { n: 1, t: F.serverTimestamp() } : { n: d.n + 1, t: d.t });
     b.set(F.doc(fs, 'richieste/' + id), JSON.parse(JSON.stringify(o)));
@@ -528,9 +542,24 @@ function fbReqOpen(kind, cod, extra) {
   <p class="mute" style="margin-top:0">La richiesta arriva allo studio Il Diaframma, che ti risponde${S.tel ? ' (oppure chiama il ' + esc(S.tel) + ')' : ''}.</p>
   <div class="rq" style="margin-bottom:14px"><div class="rqh"><b>${esc(it.titolo)}</b></div><ul class="rql">${it.righe.map(x => `<li>${esc(x)}</li>`).join('')}</ul>${it.totale ? `<p class="rqt"><b>${eur(it.totale)}</b> <span class="mute">IVA inclusa</span></p>` : ''}</div>
   ${window.OSPITE ? `<div class="form" style="grid-template-columns:1fr 1fr;margin-bottom:10px"><label class="f"><span>Nome e cognome</span><input id="rqNome" maxlength="60" autocomplete="name" required></label><label class="f"><span>Telefono</span><input id="rqTel" type="tel" maxlength="20" autocomplete="tel" inputmode="tel" required></label></div>` : ''}
+  ${rqBuonoF(it)}
   <label class="f"><span>Messaggio (facoltativo)</span><textarea id="rqMsg" rows="3" maxlength="${window.OSPITE ? 500 : 1000}" placeholder="Es. vorrei passare sabato mattina, o preferisco un colore più scuro…"></textarea></label>
   ${window.OSPITE ? `<label class="rqok"><input type="checkbox" id="rqOk"> Ho letto l'informativa e acconsento a essere ricontattato da Il Diaframma su questa richiesta. Nome e telefono servono solo a questo.</label>${rqInformativa()}` : ''}
   <div class="foot"><button class="btn" data-a="close">Annulla</button><button class="btn pri" data-a="fbReqSend">Invia la richiesta</button></div>`);
+}
+/* campo del buono nel modulo: solo cornici su misura e cornici pronte, finché il buono vale */
+function rqBuonoOk(it) { if (typeof buonoOk !== 'function' || !buonoOk()) return false; if (it.tipo === 'banco') return true; const a = it.cod && art(it.cod); return !!a && sezOf(a) === 'tavolo'; }
+function rqBuonoF(it) {
+  if (!rqBuonoOk(it)) return '';
+  return `<label class="f rqbuf"><span>Codice sconto (facoltativo)</span><input id="rqBuono" maxlength="20" autocapitalize="characters" spellcheck="false" value="${esc(buonoMio())}" placeholder="Es. ${esc(buonoS().cod)}"><small>Buono di benvenuto: ${esc(buonoTxt())}. Lo sconto si applica in negozio.</small></label>`;
+}
+/* legge il codice scritto: '' se vuoto, null se sbagliato */
+function rqBuonoLeggi() {
+  const el = $('#rqBuono'); if (!el) return '';
+  const v = el.value.trim().toUpperCase(); if (!v) return '';
+  if (v !== buonoS().cod || !buonoOk()) return null;
+  try { localStorage.setItem('f28buono', v); } catch (e) {}
+  return v;
 }
 /* Privacy: le richieste senza accesso (nome e telefono) si cancellano da sole dopo 12 mesi, come dice l'informativa */
 const RQ_GIORNI = 365; let RQ_PUL = 0;
@@ -582,9 +611,10 @@ async function fbPwSave(btn) {
 async function fbReqSend(btn) {
   if (window.OSPITE) return fbReqOspite(btn);
   if (!FB_RQ || !FB_ME || !FB_ME.cli) return toast('Il tuo accesso non è collegato a una scheda: chiedi allo studio');
+  const bu = rqBuonoLeggi(); if (bu === null) return toast('Codice sconto non valido o scaduto');
   btn.disabled = true;
   const { F, fs } = FBX, id = 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-  const o = { ...FB_RQ, msg: ($('#rqMsg') || {}).value ? $('#rqMsg').value.trim().slice(0, 1000) : '', uid: FB_USER.uid, cli: FB_ME.cli, cliNome: FB_ME.cliNome || FB_ME.nome || '', creato: Date.now(), stato: 'nuova' };
+  const o = { ...FB_RQ, ...(bu ? { buono: bu } : {}), msg: ($('#rqMsg') || {}).value ? $('#rqMsg').value.trim().slice(0, 1000) : '', uid: FB_USER.uid, cli: FB_ME.cli, cliNome: FB_ME.cliNome || FB_ME.nome || '', creato: Date.now(), stato: 'nuova' };
   try { await F.setDoc(F.doc(fs, 'richieste/' + id), JSON.parse(JSON.stringify(o))); FB_RQ = null; close(); toast('Richiesta inviata allo studio: la trovi in «I miei lavori»'); }
   catch (x) { btn.disabled = false; toast('Invio non riuscito: riprova fra poco'); }
 }

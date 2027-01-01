@@ -63,7 +63,7 @@ service cloud.firestore {
     function richiestaOspite() {
       let d = request.resource.data;
       let L = /databases/$(database)/documents/limiti/$(request.auth.uid);
-      return ospite() && d.keys().hasOnly(['tipo', 'titolo', 'righe', 'banco', 'cod', 'totale', 'msg', 'nome', 'tel', 'email', 'cat', 'uid', 'ospite', 'consenso', 'creato', 'stato'])
+      return ospite() && d.keys().hasOnly(['tipo', 'titolo', 'righe', 'banco', 'cod', 'totale', 'msg', 'nome', 'tel', 'email', 'cat', 'buono', 'uid', 'ospite', 'consenso', 'creato', 'stato'])
         && d.uid == request.auth.uid && d.ospite == true && d.consenso == true && d.stato == 'nuova' && d.totale == 0
         && d.tipo in ['banco', 'asta', 'msg'] && d.creato is int
         && d.titolo is string && d.titolo.size() <= 120 && d.righe is list && d.righe.size() <= 12
@@ -74,6 +74,7 @@ service cloud.firestore {
         && (!('cod' in d) || (d.cod is string && d.cod.size() <= 60))
         && (!('email' in d) || (d.email is string && d.email.size() <= 100 && d.email.matches('^[^@ ]+@[^@ ]+[.][^@ ]+$')))
         && (!('cat' in d) || d.cat in ['misura', 'opera', 'pronta', 'altro'])
+        && (!('buono' in d) || (d.buono is string && d.buono.size() <= 20))
         && existsAfter(L) && (!exists(L) || getAfter(L).data.n != get(L).data.n || getAfter(L).data.t != get(L).data.t);
     }
     // Richieste dei clienti allo studio: il cliente crea e rilegge solo le sue, lo studio le gestisce.

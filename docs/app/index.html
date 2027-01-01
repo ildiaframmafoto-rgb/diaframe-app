@@ -516,6 +516,18 @@ function fasiSalva() { if (FASIOK) return; FASIOK = true; try { const nv = perfo
 let FB_PROVA = /[?&]prova\b/.test(location.search);
 /* «Scrivici» senza accesso: indirizzo …/app/?scrivi o pulsante nella pagina d'accesso (accesso anonimo solo in memoria, nessuna entrata nell'app) */
 let FB_SCRIVI = /[?&]scrivi\b/.test(location.search);
+/* buono del volantino: il QR porta …/app/?prova&buono=CODICE e il codice resta scritto sul dispositivo */
+try { const m = location.search.match(/[?&]buono=([A-Za-z0-9_-]{2,20})/); if (m) localStorage.setItem('f28buono', m[1].toUpperCase()); } catch (e) {}
+function buonoMio() { try { return localStorage.getItem('f28buono') || ''; } catch (e) { return ''; } }
+/* a ospiti e clienti con il buono salvato: un messaggio di benvenuto una volta per sessione */
+function buonoBenvenuto() {
+  if (!(window.OSPITE || window.CLI) || typeof buonoOk !== 'function') return;
+  try { if (sessionStorage.getItem('f28buonoV')) return; } catch (e) {}
+  const c = buonoMio(); if (!c || !buonoOk() || c !== buonoS().cod) return;
+  try { sessionStorage.setItem('f28buonoV', '1'); } catch (e) {}
+  toast('Buono ' + c + ' attivo: ' + buonoTxt() + '. Lo usi con «Chiedi al negozio».');
+  clearTimeout(toast.t); toast.t = setTimeout(() => { $('#toast').hidden = true; }, 9000);
+}
 let MIEI = [], RICH = [], FB_RQ = null, RICH_IDS = null;
 /* avviso allo studio quando arriva una richiesta nuova mentre Diaframe è aperto (il numero resta su «Richieste» nel Menu) */
 function rqAvviso() {
@@ -669,7 +681,7 @@ function fbStart() {
     /* senza accesso: solo le aste disponibili, senza prezzi, costi, giacenze, fornitori, clienti o lavori; il banco resta sul dispositivo */
     mode = 'guest'; setStore(); B.listino = 2; B.cliente = '';
     F.onSnapshot(F.collection(fs, 'pubblico'), s => { fbGot(); D.articoli = s.docs.map(d => noCat({ ...d.data(), id: d.id })); window.PUBLOAD = 1; fbRender(); }, errT('Catalogo non disponibile'));
-    F.onSnapshot(F.doc(fs, 'pubblico_info/studio'), s => { if (s.exists()) { S = { ...DEF, ...s.data() }; render(); } }, () => {});
+    F.onSnapshot(F.doc(fs, 'pubblico_info/studio'), s => { if (s.exists()) { S = { ...DEF, ...s.data() }; render(); setTimeout(buonoBenvenuto, 3600); } }, () => {});
     try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {}
     return render();
   }
@@ -683,7 +695,7 @@ function fbStart() {
   if (FB_ROLE === 'cliente') {
     mode = 'guest'; setStore(); B.listino = 2; B.cliente = '';
     F.onSnapshot(F.collection(fs, 'vetrina'), s => { fbGot(); D.articoli = s.docs.map(d => noCat({ ...d.data(), id: d.id })); window.PUBLOAD = 1; fbRender(); }, errT('Catalogo non disponibile'));
-    F.onSnapshot(F.doc(fs, 'vetrina_info/studio'), s => { if (s.exists()) { S = { ...DEF, ...s.data() }; fbCheckOut(); render(); } }, () => {});
+    F.onSnapshot(F.doc(fs, 'vetrina_info/studio'), s => { if (s.exists()) { S = { ...DEF, ...s.data() }; fbCheckOut(); render();  setTimeout(buonoBenvenuto, 3600); } }, () => {});
     if (FB_ME.cli) F.onSnapshot(F.doc(fs, 'miei/' + FB_ME.cli), s => { MIEI = s.exists() ? (s.data().lavori || []) : []; if (view === 'miei') render(); }, () => {});
     F.onSnapshot(F.query(F.collection(fs, 'richieste'), F.where('uid', '==', FB_USER.uid)), s => { RICH = s.docs.map(d => ({ ...d.data(), id: d.id })); if (view === 'miei') render(); }, () => {});
     db.doc(BANCO_DOC).onSnapshot(s => { if (s.exists) { const d = s.data(); if (d.dev !== DEV && (+d.ts || 0) > (+B.ts || 0)) { B = { ...d, righe: (d.righe || []).map(r => ({ ...r })), listino: 2, cliente: '' }; render(); } } }, () => {});
@@ -720,7 +732,7 @@ function catDel(id) { if (mode !== 'db' || !FBX) return; FBX.F.deleteDoc(FBX.F.d
 const vetOk = a => a && +a.giac > 0 && l2Iva(a) > 0;
 function vetProj(a) { const o = catProj(a); o.giac = 1; o.pr2 = l2Iva(a); o.l2iva = true; if (+a.iva) o.iva = +a.iva; return JSON.parse(JSON.stringify(o)); }
 function vetSync(a) { if (mode !== 'db' || !FBX || !a || !a.id) return; const r = FBX.F.doc(FBX.fs, 'vetrina/' + a.id); (vetOk(a) ? FBX.F.setDoc(r, vetProj(a)) : FBX.F.deleteDoc(r)).catch(() => {}); }
-const VET_S = ['nome', 'indirizzo', 'cap', 'citta', 'prov', 'tel', 'email', 'pass', 'sfrido', 'areaMin', 'soggetti', 'tinte', 'esciTutti', 'iva', 'ora', 'minuti', 'arrot', 'giorni', 'regS1', 'regS2', 'regInc', 'regBus', 'bStart', 'catDef', 'artisti'];
+const VET_S = ['nome', 'indirizzo', 'cap', 'citta', 'prov', 'tel', 'email', 'pass', 'sfrido', 'areaMin', 'soggetti', 'tinte', 'esciTutti', 'iva', 'ora', 'minuti', 'arrot', 'giorni', 'regS1', 'regS2', 'regInc', 'regBus', 'bStart', 'catDef', 'artisti', 'buonoOn', 'buonoCod', 'buonoPerc', 'buonoMin', 'buonoScad'];
 function vetInfo() { if (mode !== 'db' || !FBX) return; const o = {}; VET_S.forEach(k => { if (S[k] != null) o[k] = S[k]; }); FBX.F.setDoc(FBX.F.doc(FBX.fs, 'vetrina_info/studio'), JSON.parse(JSON.stringify(o))).catch(() => {}); }
 function miProj(cid) {
   const L = D.commesse.filter(c => c.cliente === cid && c.stato !== 'annullato').sort((a, b) => (+b.num || 0) - (+a.num || 0)).map(c => { const t = tot(c); return { num: c.num, stato: c.stato, ricevuto: c.ricevuto || '', consegna: c.consegna || '', righe: (c.righe || []).map(r => { const v = r.cfg && typeof vizFromCfg === 'function' ? vizFromCfg(r.cfg, r.cfg.img) : null; return v ? { d: r.descr || '', q: +r.q || 1, viz: v } : { d: r.descr || '', q: +r.q || 1 }; }), tot: t.tot, acconto: +c.acconto || 0, saldo: t.saldo }; });
@@ -972,6 +984,7 @@ function rqCard(r, adm) {
   const c = adm ? cli(r.cli) : null;
   return `<article class="rq${r.stato === 'nuova' ? ' new' : ''}"><div class="rqh"><b>${esc(r.titolo || 'Richiesta')}</b><span class="rqs ${r.stato}">${adm ? RQ_ST[r.stato] || r.stato : r.stato === 'nuova' ? 'Inviata' : 'Presa in carico'}</span></div>
   <p class="mute rqm">${adm ? `<b>${esc(c ? c.nome : r.cliNome || r.nome || 'Cliente')}</b>${c && c.tel ? ' · ' + esc(c.tel) : r.tel ? ' · <a href="tel:' + esc(r.tel.replace(/ /g, '')) + '">' + esc(r.tel) + '</a>' : ''}${r.email ? ' · <a href="mailto:' + esc(r.email) + '">' + esc(r.email) + '</a>' : ''}${r.ospite ? ' · <span class="rqo">senza accesso</span>' : ''} · ` : ''}${fbDt(r.creato)}</p>
+  ${adm && r.buono ? `<p class="rqbu">Buono <b>${esc(r.buono)}</b> · ${typeof buonoNota === 'function' ? buonoNota(r.cli, r.tel) : ''}</p>` : !adm && r.buono ? `<p class="rqbu">Buono <b>${esc(r.buono)}</b> indicato</p>` : ''}
   ${(r.righe || []).length ? `<ul class="rql">${r.righe.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
   ${+r.totale ? `<p class="rqt"><b>${eur(r.totale)}</b> <span class="mute">IVA inclusa, prezzo al momento della richiesta</span></p>` : ''}
   ${r.msg ? `<blockquote class="rqq">${esc(r.msg)}</blockquote>` : ''}
@@ -1000,13 +1013,14 @@ async function fbReqOspite(btn) {
   if (nome.length < 2) return toast('Scrivi nome e cognome');
   if (!/^[+]?[0-9 ]{6,20}$/.test(tel)) return toast('Scrivi un numero di telefono valido');
   if (!$('#rqOk').checked) return toast('Serve il consenso per essere ricontattato');
+  const bu = rqBuonoLeggi(); if (bu === null) return toast('Codice sconto non valido o scaduto');
   btn.disabled = true;
   const { F, fs } = FBX, uid = FB_USER.uid, id = 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), lr = F.doc(fs, 'limiti/' + uid);
   try {
     const l = await F.getDoc(lr), d = l.exists() ? l.data() : null, nuovo = !d || !d.t || Date.now() - d.t.toMillis() >= 864e5;
     if (!nuovo && d.n >= 3) { btn.disabled = false; return toast('Hai già inviato 3 richieste oggi: chiama lo studio' + (S.tel ? ' al ' + S.tel : '')); }
     const o = { tipo: FB_RQ.tipo, titolo: String(FB_RQ.titolo || '').slice(0, 120), righe: (FB_RQ.righe || []).slice(0, 12).map(x => String(x).slice(0, 200)), totale: 0, msg, nome, tel, uid, ospite: true, consenso: true, creato: Date.now(), stato: 'nuova' };
-    if (FB_RQ.banco) o.banco = FB_RQ.banco; if (FB_RQ.cod) o.cod = String(FB_RQ.cod).slice(0, 60);
+    if (FB_RQ.banco) o.banco = FB_RQ.banco; if (FB_RQ.cod) o.cod = String(FB_RQ.cod).slice(0, 60); if (bu) o.buono = bu;
     const b = F.writeBatch(fs);
     b.set(lr, nuovo ? { n: 1, t: F.serverTimestamp() } : { n: d.n + 1, t: d.t });
     b.set(F.doc(fs, 'richieste/' + id), JSON.parse(JSON.stringify(o)));
@@ -1033,9 +1047,24 @@ function fbReqOpen(kind, cod, extra) {
   <p class="mute" style="margin-top:0">La richiesta arriva allo studio Il Diaframma, che ti risponde${S.tel ? ' (oppure chiama il ' + esc(S.tel) + ')' : ''}.</p>
   <div class="rq" style="margin-bottom:14px"><div class="rqh"><b>${esc(it.titolo)}</b></div><ul class="rql">${it.righe.map(x => `<li>${esc(x)}</li>`).join('')}</ul>${it.totale ? `<p class="rqt"><b>${eur(it.totale)}</b> <span class="mute">IVA inclusa</span></p>` : ''}</div>
   ${window.OSPITE ? `<div class="form" style="grid-template-columns:1fr 1fr;margin-bottom:10px"><label class="f"><span>Nome e cognome</span><input id="rqNome" maxlength="60" autocomplete="name" required></label><label class="f"><span>Telefono</span><input id="rqTel" type="tel" maxlength="20" autocomplete="tel" inputmode="tel" required></label></div>` : ''}
+  ${rqBuonoF(it)}
   <label class="f"><span>Messaggio (facoltativo)</span><textarea id="rqMsg" rows="3" maxlength="${window.OSPITE ? 500 : 1000}" placeholder="Es. vorrei passare sabato mattina, o preferisco un colore più scuro…"></textarea></label>
   ${window.OSPITE ? `<label class="rqok"><input type="checkbox" id="rqOk"> Ho letto l'informativa e acconsento a essere ricontattato da Il Diaframma su questa richiesta. Nome e telefono servono solo a questo.</label>${rqInformativa()}` : ''}
   <div class="foot"><button class="btn" data-a="close">Annulla</button><button class="btn pri" data-a="fbReqSend">Invia la richiesta</button></div>`);
+}
+/* campo del buono nel modulo: solo cornici su misura e cornici pronte, finché il buono vale */
+function rqBuonoOk(it) { if (typeof buonoOk !== 'function' || !buonoOk()) return false; if (it.tipo === 'banco') return true; const a = it.cod && art(it.cod); return !!a && sezOf(a) === 'tavolo'; }
+function rqBuonoF(it) {
+  if (!rqBuonoOk(it)) return '';
+  return `<label class="f rqbuf"><span>Codice sconto (facoltativo)</span><input id="rqBuono" maxlength="20" autocapitalize="characters" spellcheck="false" value="${esc(buonoMio())}" placeholder="Es. ${esc(buonoS().cod)}"><small>Buono di benvenuto: ${esc(buonoTxt())}. Lo sconto si applica in negozio.</small></label>`;
+}
+/* legge il codice scritto: '' se vuoto, null se sbagliato */
+function rqBuonoLeggi() {
+  const el = $('#rqBuono'); if (!el) return '';
+  const v = el.value.trim().toUpperCase(); if (!v) return '';
+  if (v !== buonoS().cod || !buonoOk()) return null;
+  try { localStorage.setItem('f28buono', v); } catch (e) {}
+  return v;
 }
 /* Privacy: le richieste senza accesso (nome e telefono) si cancellano da sole dopo 12 mesi, come dice l'informativa */
 const RQ_GIORNI = 365; let RQ_PUL = 0;
@@ -1087,9 +1116,10 @@ async function fbPwSave(btn) {
 async function fbReqSend(btn) {
   if (window.OSPITE) return fbReqOspite(btn);
   if (!FB_RQ || !FB_ME || !FB_ME.cli) return toast('Il tuo accesso non è collegato a una scheda: chiedi allo studio');
+  const bu = rqBuonoLeggi(); if (bu === null) return toast('Codice sconto non valido o scaduto');
   btn.disabled = true;
   const { F, fs } = FBX, id = 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-  const o = { ...FB_RQ, msg: ($('#rqMsg') || {}).value ? $('#rqMsg').value.trim().slice(0, 1000) : '', uid: FB_USER.uid, cli: FB_ME.cli, cliNome: FB_ME.cliNome || FB_ME.nome || '', creato: Date.now(), stato: 'nuova' };
+  const o = { ...FB_RQ, ...(bu ? { buono: bu } : {}), msg: ($('#rqMsg') || {}).value ? $('#rqMsg').value.trim().slice(0, 1000) : '', uid: FB_USER.uid, cli: FB_ME.cli, cliNome: FB_ME.cliNome || FB_ME.nome || '', creato: Date.now(), stato: 'nuova' };
   try { await F.setDoc(F.doc(fs, 'richieste/' + id), JSON.parse(JSON.stringify(o))); FB_RQ = null; close(); toast('Richiesta inviata allo studio: la trovi in «I miei lavori»'); }
   catch (x) { btn.disabled = false; toast('Invio non riuscito: riprova fra poco'); }
 }
@@ -1131,7 +1161,7 @@ const STATI=[['preventivo','Preventivo'],['lavorazione','In lavorazione'],['pron
 const SN=Object.fromEntries(STATI);
 const TINTE={oro:['#b8892f','#ecc96f','#6b4c14','#f3d58a'],argento:['#a4a7ac','#e4e6ea','#5b5e64','#f2f3f5'],nero:['#26231f','#4d4842','#0d0c0b','#6a645c'],bianco:['#e9e6de','#ffffff','#b3aea3','#ffffff'],legno:['#a8723f','#d4a26c','#68411d','#deb787'],avorio:['#e6dbc0','#f7f0de','#b8ab8a','#fbf6ea'],'':['#7a5a3c','#a98460','#4a331f','#c09b74']};
 const PASSC={nero:'#1f1d1b',avorio:'#efe5cf',bianco:'#f8f6f0',oro:'#d9bf7d',argento:'#d5d7da',legno:'#cfae84','':'#f4f1ea'};
-const DEF={nome:'La tua corniceria',indirizzo:'',cap:'',citta:'',prov:'',tel:'',email:'',piva:'',iva:22,ora:25,minuti:20,arrot:1,sfrido:10,pass:5,areaMin:0.1,ricarico:100,giorni:7,regS1:30,regS2:60,
+const DEF={buonoOn:'1',buonoCod:'BENVENUTO15',buonoPerc:15,buonoMin:50,buonoScad:'2027-03-31',nome:'La tua corniceria',indirizzo:'',cap:'',citta:'',prov:'',tel:'',email:'',piva:'',iva:22,ora:25,minuti:20,arrot:1,sfrido:10,pass:5,areaMin:0.1,ricarico:100,giorni:7,regS1:30,regS2:60,
  soggetti:['Acquerello','Arazzo','Attestato','Batik','Carta geografica','Cornice sola','Dipinto','Diploma','Disegno','Foto','Grafica','Incisione','Papiro','Pergamena','Poster','Puzzle','Ricamo','Ritratto','Specchio','Stampa','Tempera'],
  msg1:'Aperto da martedì a sabato, 9–12.30 e 15–19.',msg2:'Vi ringraziamo per la preferenza accordataci e vi preghiamo di ritirare i lavori al più presto possibile.',
  preA:'A vostra richiesta vi forniamo il presente preventivo.',preF:"Consegna entro 30 giorni dalla conferma dell'ordine.\nPagamento: un terzo all'ordine e il rimanente alla consegna.\nVi ringraziamo per averci interpellati e vi salutiamo cordialmente.",
@@ -1193,7 +1223,7 @@ async function salvaTutto(){if(mode!=='db'){persistLocal();ls.set('f28banco',B);
  SV.last=Date.now();svUpd();toast('Tutto salvato e verificato su Firebase alle '+new Date().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}))}
 addEventListener('beforeunload',e=>{if(!svBusy())return;if(/Electron/i.test(navigator.userAgent)&&!(window.diaframeMac&&window.diaframeMac.avvisoUscita))return;if(bT)bFlush();e.preventDefault();e.returnValue=''});
 function shrink(f,M,qual,cb){const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const sc=Math.min(1,M/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext('2d').drawImage(im,0,0,c.width,c.height);cb(c.toDataURL('image/jpeg',qual),c.width,c.height)};im.onerror=()=>toast('Immagine non leggibile');im.src=r.result};r.readAsDataURL(f)}
-async function saveS(){if(typeof catInfo==='function')catInfo();if(mode==='db'){try{await db.doc('config/studio').set(JSON.parse(JSON.stringify(S)))}catch(e){toast('Impostazioni non salvate')}}else persistLocal()}
+async function saveS(){if(typeof catInfo==='function')catInfo();if(typeof vetInfo==='function'){vetInfo();pubInfo()}if(mode==='db'){try{await db.doc('config/studio').set(JSON.parse(JSON.stringify(S)))}catch(e){toast('Impostazioni non salvate')}}else persistLocal()}
 async function connectClaude(){
  const C=window.claude;if(!C||!C.use){startLocal();return}
  const timer=setTimeout(()=>{if(mode==='wait')startLocal()},10000);
@@ -1403,6 +1433,17 @@ function setMatSect(){const L=bStart(),catO=c=>CATS.map((x,j)=>`<option value="$
  <div class="sbl">${L.map((r,i)=>`<div class="sbr"><select data-sb="${i}" data-k="c" aria-label="Voce">${catO(r.c)}</select><select data-sb="${i}" data-k="a" aria-label="Articolo"><option value="">— nessun articolo —</option>${artGroups(D.articoli,r.a)}</select><button class="x" data-a="sbDel" data-i="${i}" aria-label="Togli">×</button></div>`).join('')}</div>
  <div class="tools" style="margin-top:10px"><button class="btn sm" data-a="sbAdd">+ Aggiungi un materiale</button><button class="lnk" data-a="sbReset">Ripristina quelli di fabbrica</button></div>
  <details class="sbd"><summary>Articolo proposto per ogni voce del banco</summary><div class="sbl">${CATS.map((x,j)=>`<label class="sbr2"><span>${esc(x.n)}</span><select data-cd="${j}"><option value="">— nessuno —</option>${artGroups(D.articoli,catDef(j))}</select></label>`).join('')}</div></details></div></div>`}
+/* ---------- buono di benvenuto del volantino (scelte di Antonio del 01/01/2027) ---------- */
+function buonoS(){return{on:String(S.buonoOn)!=='0',cod:String(S.buonoCod||'').trim().toUpperCase(),perc:+S.buonoPerc||0,min:+S.buonoMin||0,scad:S.buonoScad||''}}
+function buonoOk(){const b=buonoS();return b.on&&b.cod&&b.perc>0&&(!b.scad||today()<=b.scad)}
+const buonoData=d=>d?new Date(d+'T12:00').toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'}):'';
+function buonoTxt(){const b=buonoS();return `${b.perc}% sul primo acquisto di cornici su misura e cornici pronte${b.min?', con una spesa minima di '+eur(b.min):''}${b.scad?', entro il '+buonoData(b.scad):''}`}
+/* il cliente ha già lavori o ha già usato il buono? (per telefono o scheda) */
+function buonoStor(cid,tel,skip){const dg=x=>String(x||'').replace(/\D/g,'').slice(-9),t=dg(tel);const cs=(D.clienti||[]).filter(c=>(cid&&c.id===cid)||(t.length>=6&&dg(c.tel)===t));const ids=new Set(cs.map(c=>c.id));const J=(D.commesse||[]).filter(j=>ids.has(j.cliente)&&j.id!==skip);return{cli:cs[0],lav:J.length,usato:J.some(j=>j.buono)}}
+function buonoNota(cid,tel,skip){const h=buonoStor(cid,tel,skip);return h.usato?'<b class="bno">Ha già usato il buono</b>':h.lav?`<b class="bno">Non è il primo acquisto: ${h.lav>1?h.lav+' lavori già fatti':'1 lavoro già fatto'}${h.cli?' ('+esc(h.cli.nome)+')':''}</b>`:'<b class="bsi">Primo acquisto: nessun lavoro con questo '+(cid?'cliente':'telefono')+'</b>'}
+function setBuonoSect(fld){const b=buonoS();return `<div class="sect"><div><h3>Buono di benvenuto</h3><p>Il codice del volantino. Il cliente lo scrive (o lo trova già scritto dal QR) quando chiede al negozio; tu lo applichi nel lavoro.</p></div><div>
+ <div class="form"><label class="f"><span>Attivo</span><select data-s="buonoOn"><option value="1"${b.on?' selected':''}>Sì</option><option value="0"${b.on?'':' selected'}>No</option></select></label>${fld('buonoCod','Codice')}${fld('buonoPerc','Sconto %','number')}${fld('buonoMin','Spesa minima €','number')}${fld('buonoScad','Valido fino al','date')}</div>
+ <p class="mute" style="margin:10px 0 0">Link per il QR: <b style="word-break:break-all">${esc(DLSITE+'app/?prova&buono='+encodeURIComponent(b.cod))}</b></p></div></div>`}
 function setRegSect(fld){const row=(k,l)=>`<tr><td>${l}</td>${[0,1,2].map(i=>`<td><input type="number" step="0.5" min="0" data-sr="${k}" data-i="${i}" value="${regP(k,i)||''}" placeholder="0,00" aria-label="${l} ${REGT[i]}"></td>`).join('')}</tr>`;
  return `<div class="sect"><div><h3>Confezione regalo</h3><p>Prezzi IVA inclusa. La misura si sceglie da sola dal lato lungo della cornice finita.</p></div><div>
  <div class="form">${fld('regS1','Piccola fino a cm','number')}${fld('regS2','Media fino a cm (oltre: grande)','number')}</div>
@@ -1764,7 +1805,7 @@ function vJob(id){
   <div class="tools" style="margin-top:10px"><button class="btn sm" data-a="rAdd">+ Riga libera</button><button class="btn sm" data-a="rReg">+ Confezione regalo</button><button class="btn sm" data-a="toBanco">+ Cornice dal banco</button>${(c.righe||[]).some(r=>r.cfg&&vizFromCfg(r.cfg))?'<button class="btn sm" data-a="jDet">Anteprime</button>':''}${(c.righe||[]).length?'<button class="btn sm" data-a="qkShareJ">Anteprima WhatsApp</button>':''}</div>
   <label class="f" style="margin-top:18px"><span>Note interne</span><textarea id="jNote" data-c="note">${esc(c.note)}</textarea></label>
  </div><div class="panel">
-  <div class="form" style="grid-template-columns:1fr 1fr"><label class="f full"><span>Cliente</span>${cliPick('jCli')}<select id="jCli" data-c="cliente" data-lazy="cli"><option value="">Cliente al banco</option>${(()=>{const k=cli(c.cliente);return k?`<option value="${esc(k.id)}" selected>${esc(k.nome)}</option>`:''})()}</select><button type="button" class="lnk clinew" data-a="cliNew" data-t="job">+ Nuovo cliente</button></label><label class="f"><span>Ricevuto il</span><input id="jRic" type="date" data-c="ricevuto" value="${esc(c.ricevuto)}"></label><label class="f"><span>Consegna prevista</span><input id="jCon" type="date" data-c="consegna" value="${esc(c.consegna)}"></label><label class="f"><span>Sconto %</span><input id="jScp" type="number" data-c="scontoPerc" value="${esc(c.scontoPerc)}"></label><label class="f"><span>Sconto €</span><input id="jSc" type="number" step="0.01" data-c="sconto" value="${esc(c.sconto)}"></label><label class="f full"><span>Acconto ricevuto €</span><input id="jAcc" type="number" step="0.01" data-c="acconto" value="${esc(c.acconto)}"></label></div>
+  <div class="form" style="grid-template-columns:1fr 1fr"><label class="f full"><span>Cliente</span>${cliPick('jCli')}<select id="jCli" data-c="cliente" data-lazy="cli"><option value="">Cliente al banco</option>${(()=>{const k=cli(c.cliente);return k?`<option value="${esc(k.id)}" selected>${esc(k.nome)}</option>`:''})()}</select><button type="button" class="lnk clinew" data-a="cliNew" data-t="job">+ Nuovo cliente</button></label><label class="f"><span>Ricevuto il</span><input id="jRic" type="date" data-c="ricevuto" value="${esc(c.ricevuto)}"></label><label class="f"><span>Consegna prevista</span><input id="jCon" type="date" data-c="consegna" value="${esc(c.consegna)}"></label><label class="f"><span>Sconto %</span><input id="jScp" type="number" data-c="scontoPerc" value="${esc(c.scontoPerc)}"></label><label class="f"><span>Sconto €</span><input id="jSc" type="number" step="0.01" data-c="sconto" value="${esc(c.sconto)}"></label>${c.buono?`<div class="f full jbu"><span>Buono <b>${esc(c.buono)}</b> applicato: −${esc(c.scontoPerc)}%</span><button class="btn sm" data-a="jBuonoOff">Togli</button></div>`:buonoOk()?`<div class="f full jbu"><button class="btn sm" data-a="jBuono">Applica buono ${esc(buonoS().cod)} · −${buonoS().perc}%</button><span>${c.cliente?buonoNota(c.cliente,'',c.id):''}${buonoS().min&&tot({...c,scontoPerc:0,sconto:0}).tot<buonoS().min?' <b class="bno">Sotto la spesa minima di '+eur(buonoS().min)+'</b>':''}</span></div>`:''}<label class="f full"><span>Acconto ricevuto €</span><input id="jAcc" type="number" step="0.01" data-c="acconto" value="${esc(c.acconto)}"></label></div>
   ${calBox(c)}
   <table class="totals" style="margin-top:16px"><tr><td>Imponibile</td><td class="num">${eur(t.imp)}</td></tr>${t.sc?`<tr><td>Sconto</td><td class="num">− ${eur(t.sc)}</td></tr>`:''}<tr><td>IVA</td><td class="num">${eur(t.iva)}</td></tr><tr class="t"><td>Totale</td><td class="num">${eur(t.tot)}</td></tr><tr><td>Acconto</td><td class="num">${eur(c.acconto)}</td></tr><tr><td><b>Saldo</b></td><td class="num"><b>${eur(t.saldo)}</b></td></tr></table>
   ${k&&k.tel?`<p class="mute" style="font-size:13.5px">Tel. ${esc(k.tel)}${k.note?' · '+esc(k.note):''}</p>`:''}
@@ -2491,7 +2532,7 @@ function vImp(){
  <h2 class="seth" id="settaggi">Settaggi</h2>
  <div class="sect"><div><h3>Prezzi e calcolo</h3><p>Usati dal banco di calcolo. Lo sfrido si aggiunge alle aste; la superficie minima vale per vetri e cartoni.</p></div><div class="form">${fld('iva','IVA %','number')}${fld('ora','Prezzo manodopera € / ora','number')}${fld('minuti','Minuti di manodopera predefiniti','number')}${fld('arrot','Arrotondamento prezzo finale €','number')}${fld('sfrido','Sfrido aste %','number')}${fld('areaMin','Superficie minima mq','number')}${fld('pass','Passepartout predefinito cm','number')}${fld('ricarico','Ricarico sul costo se manca il listino %','number')}${fld('giorni','Giorni di consegna predefiniti','number')}</div></div>
  ${setMatSect()}
- ${setRegSect(fld)}
+ ${setBuonoSect(fld)}${setRegSect(fld)}
  ${dlSect()}
  <div class="sect"><div><h3>Sito e app dello studio</h3><p>Il sito Diaframe e le app per Windows, Mac e Android mostrano configuratore, catalogo, prova a parete e galleria, senza prezzi.</p></div><div><p style="margin:0 0 12px">Quando cambi aste, foto o opere, esporta il catalogo e caricalo nel pannello di amministrazione del sito, nella scheda «Catalogo».</p><div class="tools"><button class="btn pri" data-a="expSito">Esporta il catalogo per il sito</button><a class="btn" href="https://ildiaframmafoto-rgb.github.io/diaframe-app/#admin" target="_blank" rel="noopener">Apri l'amministrazione del sito</a></div></div></div>
  <div class="sect"><div><h3>Calendario delle consegne</h3><p>Usa il connettore Google Calendar del tuo account Claude.</p></div><div><label class="tgl"><input type="checkbox" data-a="calAuto" ${S.calAuto?'checked':''}><span>Metti in automatico nel calendario Google la consegna di ogni lavoro attivo, e aggiornala quando cambi la data</span></label></div></div>
@@ -3863,6 +3904,7 @@ document.addEventListener('click',async e=>{
  if(a==='doc'){const k=t.dataset.k;if(k==='ordine'){const o=D.ordini.find(x=>x.id===$('#sheet').dataset.ord);return showDoc('ordine',o,'Ordine '+o.num)}
   let c=job();if(k==='ddt'&&!c.ddt){c={...c,ddt:{num:Math.max(0,...D.commesse.map(x=>x.ddt?+x.ddt.num:0))+1,data:today()}};await save('commesse',c)}
   return showDoc(k,c,{ricevuta:'Ricevuta lavoro '+c.num,preventivo:'Preventivo '+c.num,ddt:'DDT '+c.ddt?.num,fattura:'Fattura '+c.fattura?.num}[k])}
+ if(a==='jBuono'||a==='jBuonoOff'){const c=job();if(!c)return;const b=buonoS(),on=a==='jBuono';await save('commesse',{...c,buono:on?b.cod:'',scontoPerc:on?b.perc:0});render();return toast(on?'Buono applicato: −'+b.perc+'% sul lavoro':'Buono tolto')}
  if(a==='edit'){if(window.GUEST||window.CLI)return;return edit(t.dataset.c,id)}
  if(a==='cliPickGo'){const se=$('#'+t.dataset.for);if(se){cliFill({target:se});se.value=id;se.dispatchEvent(new Event('input',{bubbles:true}));se.dispatchEvent(new Event('change',{bubbles:true}))}const k=cli(id);if(k)toast('Scelto '+k.nome);return}
  if(a==='cliNew'){CLIAFTER=t.dataset.t||'';return edit('clienti')}
@@ -4278,6 +4320,8 @@ tr.click:hover td{background:light-dark(#fafafc,#232325)}
 .shelf{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:-6px 0 24px;padding:4px 2px 8px}
 .shelf::-webkit-scrollbar{display:none}
 .h1s{color:var(--mute);font-weight:600}
+.jbu{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;font-size:13.5px}.bno{color:#b25000;font-weight:600}.bsi{color:#1e7b34;font-weight:600}.rqbu{font-size:13px;margin:0 0 8px}
+.rqbuf{margin:6px 0 14px}.rqbuf small{display:block;color:var(--mute);font-size:12.5px;margin-top:4px;line-height:1.35}
 .shf{flex:none;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:96px;padding:12px 10px 10px;border:0;border-radius:18px;background:none;color:var(--ink);cursor:pointer;font:inherit;transition:background .2s}
 .shf svg{width:46px;height:46px;color:light-dark(#6e6e73,#a1a1a6);transition:color .2s,transform .25s}
 .shf span{font-size:13.5px;font-weight:500}
