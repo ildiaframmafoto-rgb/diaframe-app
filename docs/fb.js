@@ -164,7 +164,7 @@ function fbStart() {
   document.documentElement.classList.toggle('isadmin', FB_ROLE === 'admin');
   window.GUEST = FB_ROLE === 'catalogo' || FB_ROLE === 'ospite';
   /* ospiti e clienti: niente Home né Catalogo (scelta di Antonio del 01/01/2027): la pagina iniziale è la schermata Opere / Su misura / Pronte */
-  const keep = FB_ROLE === 'catalogo' ? ['home', 'galleria', 'banco', 'pronte', 'catalogo', 'prova'] : FB_ROLE === 'ospite' ? ['galleria', 'banco', 'pronte', 'prova'] : FB_ROLE === 'cliente' ? ['galleria', 'banco', 'pronte', 'prova', 'miei'] : null;
+  const keep = FB_ROLE === 'catalogo' ? ['home', 'galleria', 'banco', 'pronte', 'valestra', 'catalogo', 'prova'] : FB_ROLE === 'ospite' ? ['galleria', 'banco', 'pronte', 'valestra', 'prova'] : FB_ROLE === 'cliente' ? ['galleria', 'banco', 'pronte', 'valestra', 'prova', 'miei'] : null;
   if (FB_ROLE === 'cliente' && !VIEWS.some(v => v[0] === 'miei')) VIEWS.push(['miei', 'I miei lavori']);
   if (['admin', 'completo'].includes(FB_ROLE) && !VIEWS.some(v => v[0] === 'richieste')) VIEWS.splice(VIEWS.findIndex(v => v[0] === 'clienti') + 1, 0, ['richieste', 'Richieste']);
   if (!VIEWS.some(v => v[0] === 'galleria')) VIEWS.splice(1, 0, ['galleria', 'Galleria']);
@@ -205,7 +205,7 @@ function fbStart() {
 }
 
 /* ---------- catalogo pubblico, senza prezzi, per chi ha solo il catalogo ---------- */
-const CAT_K = ['cod', 'des', 'um', 'larg', 'tinta', 'stile', 'essenza', 'sez', 'autore', 'tecnica', 'tiratura', 'misure', 'nuovo', 'fotoAR', 'foto', 'pref', 'anno', 'operaW', 'operaH', 'operaCornice', 'operaParete', 'operaSala', 'fotoCat', 'operaAR', 'fotoT', 'profFoto', 'profH', 'profB', 'fotoSeam', 'telaio', 'tser', 'lung', 'tipoAcc', 'artigiano', 'lama', 'lungT', 'manico', 'serieN', 'incis'];
+const CAT_K = ['cod', 'des', 'um', 'larg', 'tinta', 'stile', 'essenza', 'sez', 'autore', 'tecnica', 'tiratura', 'misure', 'nuovo', 'fotoAR', 'foto', 'pref', 'anno', 'operaW', 'operaH', 'operaCornice', 'operaParete', 'operaSala', 'fotoCat', 'operaAR', 'fotoT', 'profFoto', 'profH', 'profB', 'fotoSeam', 'telaio', 'tser', 'lung', 'tipoAcc', 'artigiano', 'lama', 'lungT', 'manico', 'serieN', 'incis', 'ctipo'];
 /* nelle copie pubbliche (catalogo, vetrina, pubblico) la descrizione non nomina i fornitori */
 const FORN_GEN = /^(arte|legno|oro|argento|cornici|cornice|srl|s\.r\.l\.?|spa|s\.p\.a\.?|snc|sas|trade|group|italia|di|e|&)$/i;
 function fornParole() { const w = new Set(['incom', 'paglia', 'salvadori', 'mascagni', 'pozzi', 'vetrotecni', 'nielsen', 'larson', 'roma moulding']); (D.fornitori || []).forEach(f => [f.sigla].forEach(x => String(x || '').split(/\s+/).forEach(p => { p = p.replace(/[^\p{L}\p{N}'-]/gu, ''); if (p.length >= 4 && !FORN_GEN.test(p)) w.add(p.toLowerCase()); }))); return [...w]; }
@@ -214,9 +214,10 @@ function catProj(a) { const o = {}; CAT_K.forEach(k => { if (a[k] != null && a[k
 function catSync(a) { if (mode !== 'db' || !FBX || !a || !a.id) return; FBX.F.setDoc(FBX.F.doc(FBX.fs, 'catalogo/' + a.id), JSON.parse(JSON.stringify(catProj(a)))).catch(() => {}); vetSync(a); pubSync(a); }
 /* ---------- «Prova una cornice» senza accesso: solo aste e opere disponibili in negozio, senza prezzi né quantità ---------- */
 /* le aste senza prezzo (né Listino 2) non si mostrano agli ospiti; «da prezzare» vuol dire solo che manca il Listino 1 */
+const vlPriv = a => a && sezOf(a) === 'coltelli' && a.ctipo === 'priv';
 const pubOk = a => a && +a.giac > 0 && (sezOf(a) !== 'cornici' || l2Iva(a) > 0);
 /* prezzo al pubblico (Listino 2 IVA inclusa) solo se l'asta ha un prezzo: serve per la forbice indicativa al banco e per le opere in galleria */
-function pubProj(a) { const o = catProj(a); delete o.pref; o.giac = 1; if (vetOk(a)) { o.pr2 = l2Iva(a); o.l2iva = true; if (+a.iva) o.iva = +a.iva; } return o; }
+function pubProj(a) { const o = catProj(a); delete o.pref; o.giac = 1; if (vetOk(a) && !vlPriv(a)) { o.pr2 = l2Iva(a); o.l2iva = true; if (+a.iva) o.iva = +a.iva; } return o; }
 function pubSync(a) { if (mode !== 'db' || !FBX || !a || !a.id) return; const r = FBX.F.doc(FBX.fs, 'pubblico/' + a.id); (pubOk(a) ? FBX.F.setDoc(r, JSON.parse(JSON.stringify(pubProj(a)))) : FBX.F.deleteDoc(r)).catch(() => {}); }
 const PUB_S = () => VET_S.filter(k => k !== 'esciTutti').concat('piva');
 function pubInfo() { if (mode !== 'db' || !FBX) return; const o = {}; PUB_S().forEach(k => { if (S[k] != null) o[k] = S[k]; }); FBX.F.setDoc(FBX.F.doc(FBX.fs, 'pubblico_info/studio'), JSON.parse(JSON.stringify(o))).catch(() => {}); }
@@ -224,10 +225,10 @@ function catDel(id) { if (mode !== 'db' || !FBX) return; FBX.F.deleteDoc(FBX.F.d
 
 /* ---------- vista cliente: vetrina con i prezzi al pubblico (solo articoli con giacenza) e lavori del cliente ----------
    Nessun costo, fornitore o quantità: «giac» vale sempre 1 (vuol dire solo «in vendita»). */
-const vetOk = a => a && +a.giac > 0 && l2Iva(a) > 0;
-function vetProj(a) { const o = catProj(a); o.giac = 1; o.pr2 = l2Iva(a); o.l2iva = true; if (+a.iva) o.iva = +a.iva; return JSON.parse(JSON.stringify(o)); }
+const vetOk = a => a && +a.giac > 0 && (l2Iva(a) > 0 || vlPriv(a));
+function vetProj(a) { const o = catProj(a); o.giac = 1; if (!vlPriv(a)) { o.pr2 = l2Iva(a); o.l2iva = true; if (+a.iva) o.iva = +a.iva; } return JSON.parse(JSON.stringify(o)); }
 function vetSync(a) { if (mode !== 'db' || !FBX || !a || !a.id) return; const r = FBX.F.doc(FBX.fs, 'vetrina/' + a.id); (vetOk(a) ? FBX.F.setDoc(r, vetProj(a)) : FBX.F.deleteDoc(r)).catch(() => {}); }
-const VET_S = ['nome', 'indirizzo', 'cap', 'citta', 'prov', 'tel', 'email', 'pass', 'sfrido', 'areaMin', 'soggetti', 'tinte', 'esciTutti', 'iva', 'ora', 'minuti', 'arrot', 'giorni', 'regS1', 'regS2', 'regInc', 'regBus', 'bStart', 'catDef', 'artisti', 'buonoOn', 'buonoCod', 'buonoPerc', 'buonoMin', 'buonoScad'];
+const VET_S = ['nome', 'indirizzo', 'cap', 'citta', 'prov', 'tel', 'email', 'pass', 'sfrido', 'areaMin', 'soggetti', 'tinte', 'esciTutti', 'iva', 'ora', 'minuti', 'arrot', 'giorni', 'regS1', 'regS2', 'regInc', 'regBus', 'bStart', 'catDef', 'artisti', 'buonoOn', 'buonoCod', 'buonoPerc', 'buonoMin', 'buonoScad', 'valStoria', 'valArtNome', 'valArtBio', 'valArtFoto'];
 function vetInfo() { if (mode !== 'db' || !FBX) return; const o = {}; VET_S.forEach(k => { if (S[k] != null) o[k] = S[k]; }); FBX.F.setDoc(FBX.F.doc(FBX.fs, 'vetrina_info/studio'), JSON.parse(JSON.stringify(o))).catch(() => {}); }
 function miProj(cid) {
   const L = D.commesse.filter(c => c.cliente === cid && c.stato !== 'annullato').sort((a, b) => (+b.num || 0) - (+a.num || 0)).map(c => { const t = tot(c); return { num: c.num, stato: c.stato, ricevuto: c.ricevuto || '', consegna: c.consegna || '', righe: (c.righe || []).map(r => { const v = r.cfg && typeof vizFromCfg === 'function' ? vizFromCfg(r.cfg, r.cfg.img) : null; return v ? { d: r.descr || '', q: +r.q || 1, viz: v } : { d: r.descr || '', q: +r.q || 1 }; }), tot: t.tot, acconto: +c.acconto || 0, saldo: t.saldo }; });
@@ -251,7 +252,7 @@ async function vetAll() {
   } catch (e) { toast('Copia per la prova senza accesso non aggiornata: pubblica le nuove regole di Firebase'); }
   return n;
 }
-function catInfo() { if (mode !== 'db' || !FBX) return; const o = {}; ['nome', 'indirizzo', 'cap', 'citta', 'prov', 'tel', 'email', 'pass', 'sfrido', 'areaMin', 'soggetti', 'tinte', 'esciTutti', 'artisti'].forEach(k => { if (S[k] != null) o[k] = S[k]; }); FBX.F.setDoc(FBX.F.doc(FBX.fs, 'catalogo_info/studio'), o).catch(() => {}); vetInfo(); pubInfo(); }
+function catInfo() { if (mode !== 'db' || !FBX) return; const o = {}; ['nome', 'indirizzo', 'cap', 'citta', 'prov', 'tel', 'email', 'pass', 'sfrido', 'areaMin', 'soggetti', 'tinte', 'esciTutti', 'artisti', 'valStoria', 'valArtNome', 'valArtBio', 'valArtFoto'].forEach(k => { if (S[k] != null) o[k] = S[k]; }); FBX.F.setDoc(FBX.F.doc(FBX.fs, 'catalogo_info/studio'), o).catch(() => {}); vetInfo(); pubInfo(); }
 async function catAll() { const { F, fs } = FBX; let n = 0; let b = F.writeBatch(fs); for (const a of D.articoli) { b.set(F.doc(fs, 'catalogo/' + a.id), JSON.parse(JSON.stringify(catProj(a)))); if (++n % 400 === 0) { await b.commit(); b = F.writeBatch(fs); } } await b.commit(); catInfo(); return n; }
 
 /* ---------- schermate di accesso ---------- */
