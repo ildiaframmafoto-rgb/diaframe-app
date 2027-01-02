@@ -205,7 +205,7 @@ function fbStart() {
 }
 
 /* ---------- catalogo pubblico, senza prezzi, per chi ha solo il catalogo ---------- */
-const CAT_K = ['cod', 'des', 'um', 'larg', 'tinta', 'stile', 'essenza', 'sez', 'autore', 'tecnica', 'tiratura', 'misure', 'nuovo', 'fotoAR', 'foto', 'pref', 'anno', 'operaW', 'operaH', 'operaCornice', 'operaParete', 'operaSala', 'fotoCat', 'operaAR', 'fotoT', 'profFoto', 'profH', 'profB', 'fotoSeam', 'telaio', 'tser', 'lung', 'tipoAcc', 'artigiano', 'lama', 'lungT', 'manico', 'serieN', 'incis', 'ctipo'];
+const CAT_K = ['cod', 'des', 'um', 'larg', 'tinta', 'stile', 'essenza', 'sez', 'autore', 'tecnica', 'tiratura', 'misure', 'nuovo', 'fotoAR', 'foto', 'pref', 'anno', 'operaW', 'operaH', 'operaCornice', 'operaParete', 'operaSala', 'fotoCat', 'operaAR', 'fotoT', 'profFoto', 'profH', 'profB', 'fotoSeam', 'telaio', 'tser', 'lung', 'tipoAcc', 'artigiano', 'lama', 'lungT', 'manico', 'serieN', 'incis', 'ctipo', 'sog', 'coll', 'creato'];
 /* nelle copie pubbliche (catalogo, vetrina, pubblico) la descrizione non nomina i fornitori */
 const FORN_GEN = /^(arte|legno|oro|argento|cornici|cornice|srl|s\.r\.l\.?|spa|s\.p\.a\.?|snc|sas|trade|group|italia|di|e|&)$/i;
 function fornParole() { const w = new Set(['incom', 'paglia', 'salvadori', 'mascagni', 'pozzi', 'vetrotecni', 'nielsen', 'larson', 'roma moulding']); (D.fornitori || []).forEach(f => [f.sigla].forEach(x => String(x || '').split(/\s+/).forEach(p => { p = p.replace(/[^\p{L}\p{N}'-]/gu, ''); if (p.length >= 4 && !FORN_GEN.test(p)) w.add(p.toLowerCase()); }))); return [...w]; }
@@ -537,6 +537,7 @@ function fbReqOpen(kind, cod, extra) {
     it = { tipo: 'asta', cod: a.cod, titolo: 'Asta ' + a.cod, righe: [cut(a.des || '', 80) + (+a.larg ? ' · ' + nf(a.larg, 0) + ' mm' : '')], totale: 0 };
   }
   if (extra && extra.titolo) it.titolo = cut(extra.titolo, 120);
+  if (extra && Array.isArray(extra.righe) && extra.righe.length) it.righe = extra.righe.slice(0, 12).map(x => cut(String(x), 120));
   if (window.OSPITE) it.totale = 0;
   FB_RQ = it;
   modal(`<header><h2>Chiedi al negozio</h2><button class="x" data-a="close" aria-label="Chiudi">×</button></header>

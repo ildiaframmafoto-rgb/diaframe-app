@@ -1310,7 +1310,7 @@ const opO=(a,sala)=>{const d=opDims(a);return{des:a.des,autore:a.autore,tecnica:
 function salaChips(sel,act,id){return `<div class="opsale" role="group" aria-label="Sala del museo">${SALE.map(([k,l,w,d,f])=>`<button type="button" data-a="${act}" data-v="${k}"${id?` data-id="${esc(id)}"`:''} class="${sel===k?'on':''}" title="${l}"><i style="background:linear-gradient(180deg,${w[1]} 0 62%,${f[0]} 62%)"></i><span>${l}</span></button>`).join('')}</div>`}
 
 function operaEdit(id){const a=id?D.articoli.find(x=>x.id===id):null;const d=a?opDims(a):{w:'',h:''};
- OP=a?{id:a.id,cod:a.cod,des:a.des||'',autore:a.autore||'',tecnica:a.tecnica||'',tiratura:a.tiratura||'',anno:a.anno||'',w:d.w||'',h:d.h||'',pr2:a.pr2||'',disp:+a.giac>0,foto:a.foto||'',cornice:a.operaCornice||'oro',sala:salaOf(a),cliente:a.operaCliente||'',note:a.note||''}:{des:'',autore:'',tecnica:'',tiratura:'',anno:'',w:'',h:'',pr2:'',disp:true,foto:'',cornice:'oro',sala:'moderna',cliente:'',note:''};
+ OP=a?{id:a.id,cod:a.cod,des:a.des||'',autore:a.autore||'',tecnica:a.tecnica||'',tiratura:a.tiratura||'',anno:a.anno||'',w:d.w||'',h:d.h||'',pr2:a.pr2||'',disp:+a.giac>0,foto:a.foto||'',cornice:a.operaCornice||'oro',sala:salaOf(a),cliente:a.operaCliente||'',note:a.note||'',sog:a.sog||'',coll:a.coll||''}:{sog:'',coll:'',des:'',autore:'',tecnica:'',tiratura:'',anno:'',w:'',h:'',pr2:'',disp:true,foto:'',cornice:'oro',sala:'moderna',cliente:'',note:''};
  OP.crop={z:1,cx:.5,cy:.5};OP._img=null;OP.cropping=false;OP.auto=false;OP.free=true;
  if(OP.foto){const im=new Image();im.onload=()=>{if(OP&&im.width&&!OP._img){OP._img=im;OP.ar=im.width/im.height;opFotoUI()}};if(!isData(OP.foto)){im.crossOrigin='anonymous';im.onerror=()=>{if(im.crossOrigin){im.onerror=null;im.removeAttribute('crossorigin');im.src=OP.foto+''}}}im.src=OP.foto}
  const C=[['oro','Oro'],['nero','Nero'],['legno','Legno'],['bianco','Bianca'],['argento','Argento'],['none','Senza']];
@@ -1331,6 +1331,7 @@ function operaEdit(id){const a=id?D.articoli.find(x=>x.id===id):null;const d=a?o
   <div class="g2"><label class="f"><span>Autore</span><input id="opAut" value="${esc(OP.autore)}" placeholder="es. G. Rossi"></label><label class="f"><span>Anno</span><input id="opAnno" value="${esc(OP.anno)}" inputmode="numeric" placeholder="es. 2024"></label></div>
   <div class="g2"><label class="f"><span>Tecnica</span><input id="opTec" value="${esc(OP.tecnica)}" list="opTecL" placeholder="es. Olio su tela"><datalist id="opTecL">${TECNICHE.map(x=>`<option value="${x}">`).join('')}</datalist></label><label class="f"><span>Tiratura</span><input id="opTir" value="${esc(OP.tiratura)}" placeholder="es. 25/100, P.A., H.C."></label></div>
   <div class="g2"><label class="f"><span>Prezzo €</span><input id="opPr" type="number" min="0" step="1" inputmode="decimal" value="${esc(OP.pr2)}"></label><div class="f"><span>Stato</span><div class="seg2" role="group"><button type="button" data-a="opDisp" data-v="1" class="${OP.disp?'on':''}">Disponibile</button><button type="button" data-a="opDisp" data-v="0" class="${OP.disp?'':'on'}">Venduta</button></div></div></div>
+  <div class="g2"><label class="f"><span>Soggetto</span><select id="opSog"><option value="">—</option>${opts(SOGG.map(x=>[x,x]),OP.sog)}</select></label><label class="f"><span>Collezioni · separate da virgola</span><input id="opColl" value="${esc(OP.coll)}" list="opCollL" placeholder="es. Basilicata, Idee regalo"><datalist id="opCollL">${[...new Set(D.articoli.flatMap(galColl))].map(x=>`<option value="${esc(x)}">`).join('')}</datalist></label></div>
   <label class="f full"><span>Cliente · se l’opera è di un cliente</span><select id="opCli"><option value="">Nessuno · opera della galleria</option>${opts(cl.map(x=>[x.id,x.nome]),OP.cliente)}</select></label>
   <label class="f full"><span>Note</span><textarea id="opNote" rows="2">${esc(OP.note)}</textarea></label>
   <div class="tools opbtn">${a?'<button type="button" class="btn del" data-a="opDel">Elimina</button>':''}<span style="flex:1"></span><button type="button" class="btn" data-a="close">Annulla</button><button class="btn pri opsave">Salva l’opera</button></div>
@@ -1430,7 +1431,7 @@ document.addEventListener('change',e=>{if(e.target&&e.target.id==='e_sez')docume
 document.addEventListener('change',e=>{if(e.target&&e.target.id==='e_tinta'&&e.target.value==='__new'){e.target.value=TN.prev||'';tnOpen();return}if(EF&&e.target&&(e.target.id==='e_sez'||e.target.id==='e_um')){if(EF.img)efDraw();else efShow()}if(PF&&e.target&&/^e_(sez|um|tinta)$/.test(e.target.id))pfShow()});
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='tn_nome')return tnInput();if(e.target&&e.target.id==='tn_col'){TN.man=true;return tnPrev()}if(PF&&e.target&&/^e_(larg|profH|profB|des)$/.test(e.target.id))pfShow()});
 function opRefresh(){const v=$('#opv');if(v&&!OP.cropping)v.innerHTML=museo(OP)}
-function opRead(){const g=i=>{const e=document.getElementById(i);return e?e.value:''};Object.assign(OP,{des:g('opDes'),autore:g('opAut'),anno:g('opAnno'),tecnica:g('opTec'),tiratura:g('opTir'),w:g('opW'),h:g('opH'),pr2:g('opPr'),cliente:g('opCli'),note:g('opNote')})}
+function opRead(){const g=i=>{const e=document.getElementById(i);return e?e.value:''};Object.assign(OP,{des:g('opDes'),autore:g('opAut'),anno:g('opAnno'),tecnica:g('opTec'),tiratura:g('opTir'),w:g('opW'),h:g('opH'),pr2:g('opPr'),cliente:g('opCli'),note:g('opNote'),sog:g('opSog'),coll:galColl({coll:g('opColl')}).join(', ')})}
 function opMsg(t,err){const e=$('#opMsg');if(e){e.textContent=t;e.classList.toggle('err',!!err)}if(err)toast(t)}
 
 /* carica la foto: la riduce subito (max 2400 px) e apre il ritaglio sulle misure */
@@ -1493,27 +1494,38 @@ function opFotoUI(){const W=document.getElementById('opW'),H=document.getElement
 async function opSave(){opRead();if(OP.cropping)opCropOk();if(!OP.des.trim())return toast('Scrivi il titolo dell’opera');
  const nn=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');const twin=!OP.dupOk&&D.articoli.find(a=>a.id!==OP.id&&sezOf(a)==='opere'&&nn(a.des)===nn(OP.des)&&nn(a.autore)===nn(OP.autore));
  if(twin){const m=$('#opMsg');if(m){m.classList.add('err');m.innerHTML=`C’è già «${esc(twin.des)}»${twin.autore?' di '+esc(twin.autore):''} in galleria. <button type="button" class="lnk" data-a="dupOpen" data-id="${esc(twin.id)}">Apri quella esistente</button> · <button type="button" class="lnk" data-a="opDupOk">Salva comunque</button>`;m.scrollIntoView({block:'center',behavior:'smooth'})}return}const a=OP.id?D.articoli.find(x=>x.id===OP.id):null;const w=opNum(OP.w),h=opNum(OP.h),pr=opNum(OP.pr2);
- const o={...(a||{}),id:OP.id||uid('a'),cod:OP.cod||opNextCod(),des:OP.des.trim(),autore:OP.autore.trim(),tecnica:OP.tecnica.trim(),tiratura:String(OP.tiratura||'').trim(),anno:OP.anno.trim(),misure:w&&h?cmTxt(w)+'×'+cmTxt(h)+' cm':'',operaW:w,operaH:h,operaCornice:OP.cornice,operaSala:OP.sala||'moderna',operaCliente:OP.cliente||'',um:'pz',sez:'opere',giac:OP.disp?1:0,pr2:pr,l2iva:true,pr1:a&&+a.pr1?a.pr1:r2(pr/(1+(+S.iva||22)/100)),costo:a?+a.costo||0:0,iva:a?a.iva:S.iva,foto:OP.foto||'',note:OP.note,larg:0};
+ const o={...(a||{}),id:OP.id||uid('a'),cod:OP.cod||opNextCod(),des:OP.des.trim(),autore:OP.autore.trim(),tecnica:OP.tecnica.trim(),tiratura:String(OP.tiratura||'').trim(),anno:OP.anno.trim(),misure:w&&h?cmTxt(w)+'×'+cmTxt(h)+' cm':'',operaW:w,operaH:h,operaCornice:OP.cornice,operaSala:OP.sala||'moderna',operaCliente:OP.cliente||'',sog:OP.sog||'',coll:OP.coll||'',um:'pz',sez:'opere',giac:OP.disp?1:0,pr2:pr,l2iva:true,pr1:a&&+a.pr1?a.pr1:r2(pr/(1+(+S.iva||22)/100)),costo:a?+a.costo||0:0,iva:a?a.iva:S.iva,foto:OP.foto||'',note:OP.note,larg:0};
  delete o.fotoAR;delete o.operaParete;if(!o.foto||!a||o.foto!==a.foto)delete o.fotoT;if(!o.creato)o.creato=a?galBorn(a)||Date.now():Date.now();o.operaAR=OP.foto&&+OP.ar?r2(+OP.ar*1000)/1000:0;const b=document.querySelector('#opf .opsave'),bt=b?b.textContent:'';if(b){b.disabled=true;b.textContent='Salvataggio…'}
  const ok=await save('articoli',o);if(b){b.disabled=false;b.textContent=bt}
  if(ok===false){if(a){const i=D.articoli.findIndex(x=>x.id===a.id);if(i>=0)D.articoli[i]=a}else D.articoli=D.articoli.filter(x=>x.id!==o.id);return opMsg('L’opera non è stata salvata: controlla la connessione e premi di nuovo «Salva l’opera». Quello che hai scritto resta qui.',1)}
  close();OP=null;toast(a?'Opera aggiornata':'«'+o.des+'» è in galleria');render()}
 /* ---------- galleria delle opere in stile National Gallery (scelte di Antonio del 29/12/2026, per tutti): una grande ricerca, «Mostra filtri» a fisarmonica (autore, tecnica, anno, misura, prezzo, orientamento), «Nuove arrivate», risultati, Griglia/Elenco, Ordina per, opere intere senza tagli, didascalia sobria, altre opere scorrendo ---------- */
 let GV=ls.get('f28galv','gruppo'),GQ='',GFO=false,GSORT=ls.get('f28gals','autore'),GNEW=false,GLIM=24,GACC={},GART='';
-let GF={aut:[],tec:[],anno:[],mis:[],prz:[],ori:[]},GDISP=false;
+let GF={aut:[],tec:[],anno:[],mis:[],prz:[],ori:[],sog:[],col:[]},GDISP=false,GFAV=false;
+/* idee da Gallerix (scelte di Antonio del 02/01/2027): soggetto, collezioni, prezzo a pulsanti, novità, preferiti, opere simili */
+const SOGG=['Paesaggio','Marina','Città e architettura','Ritratto','Figura','Natura morta','Fiori e piante','Animali','Astratto','Sacro','Fotografia','Altro'];
+const galColl=a=>String(a.coll||'').split(',').map(x=>x.trim()).filter(Boolean);
+const GFM={col:galColl};
+const gfVals=(k,a)=>GFM[k]?GFM[k](a):[GFK[k](a)].filter(Boolean);
+const favL=()=>{try{const x=JSON.parse(localStorage.getItem('f28gfav')||'[]');return Array.isArray(x)?x:[]}catch(e){return[]}};
+const favHas=id=>favL().includes(id);
+function favTog(id){let L=favL();L=L.includes(id)?L.filter(x=>x!==id):[...L,id];try{localStorage.setItem('f28gfav',JSON.stringify(L))}catch(e){}return L.includes(id)}
+const favOn=()=>PUBV();
+const favBtn=a=>favOn()?`<button type="button" class="ngfav ${favHas(a.id)?'on':''}" data-a="galFav" data-id="${esc(a.id)}" aria-pressed="${favHas(a.id)}" aria-label="${favHas(a.id)?'Togli dai preferiti':'Aggiungi ai preferiti'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/></svg></button>`:'';
+function galSim(a,L){const C=new Set(galColl(a));return L.filter(x=>x.id!==a.id).map(x=>({x,s:(galAk(x)===galAk(a)&&galAk(a)!=='-'?3:0)+(x.sog&&x.sog===a.sog?2:0)+(galColl(x).some(c=>C.has(c))?2:0)+(x.tecnica&&x.tecnica===a.tecnica?1:0)+(galOri(x)===galOri(a)?.5:0)+(+x.giac>0?.3:0)})).filter(o=>o.s>=1).sort((p,q)=>q.s-p.s).slice(0,6).map(o=>o.x)}
 const GMIS=[['p','Piccole · fino a 40 cm'],['m','Medie · da 40 a 80 cm'],['g','Grandi · oltre 80 cm']];
-const GPRZ=[['1','Fino a 200 €'],['2','Da 200 a 500 €'],['3','Da 500 a 1.000 €'],['4','Oltre 1.000 €']];
+const GPRZ=[['1','Fino a 100 €'],['2','Da 100 a 300 €'],['3','Da 300 a 1.000 €'],['4','Oltre 1.000 €']];
 const GORI=[['v','Verticali'],['o','Orizzontali'],['q','Quadrate']];
 const GSORTS=[['rel','Pertinenza'],['autore','Autore A-Z'],['titolo','Titolo A-Z'],['titoloz','Titolo Z-A'],['nuove','Più recenti'],['annoa','Anno: dal più antico'],['annod','Anno: dal più recente'],['prezzoa','Prezzo: crescente'],['prezzod','Prezzo: decrescente']];
 function galMis(a){const d=opDims(a),l=Math.max(+d.w||0,+d.h||0);return !l?'':l<=40?'p':l<=80?'m':'g'}
-function galPrz(a){const p=+a.pr2||0;return !p?'':p<=200?'1':p<=500?'2':p<=1000?'3':'4'}
+function galPrz(a){const p=+a.pr2||0;return !p?'':p<=100?'1':p<=300?'2':p<=1000?'3':'4'}
 function galOri(a){const d=opDims(a);let r=d.w&&d.h?d.w/d.h:(+a.operaAR||0);if(!r)return'';return r>1.08?'o':r<0.93?'v':'q'}
 const galBorn=a=>{if(+a.creato)return +a.creato;const m=String(a.id||'').match(/^[a-z]+([0-9a-z]{8})/);const t=m?parseInt(m[1],36):0;return t>1.5e12&&t<4e12?t:0};
 const galNew=a=>galBorn(a)>Date.now()-30*864e5;
 const galYear=a=>{const m=String(a.anno||'').match(/\d{4}/);return m?+m[0]:0};
-const GFK={aut:a=>String(a.autore||'').trim(),tec:a=>String(a.tecnica||'').trim(),anno:a=>String(a.anno||'').trim(),mis:galMis,prz:galPrz,ori:galOri};
-const galTxt=a=>[a.des,a.autore,a.tecnica,a.anno,a.tiratura,a.cod,a.misure,a.note].join(' ');
-function galFilter(L,skip){return L.filter(a=>(!GQ||smartHit(GQ,galTxt(a)))&&(!GNEW||galNew(a))&&(!GDISP||+a.giac>0)&&Object.keys(GF).every(k=>k===skip||!GF[k].length||GF[k].includes(GFK[k](a))))}
+const GFK={sog:a=>String(a.sog||'').trim(),col:a=>galColl(a)[0]||'',aut:a=>String(a.autore||'').trim(),tec:a=>String(a.tecnica||'').trim(),anno:a=>String(a.anno||'').trim(),mis:galMis,prz:galPrz,ori:galOri};
+const galTxt=a=>[a.des,a.autore,a.tecnica,a.anno,a.tiratura,a.cod,a.misure,a.note,a.sog,a.coll].join(' ');
+function galFilter(L,skip){const fv=GFAV?new Set(favL()):null;return L.filter(a=>(!GQ||smartHit(GQ,galTxt(a)))&&(!GNEW||galNew(a))&&(!GDISP||+a.giac>0)&&(!fv||fv.has(a.id))&&Object.keys(GF).every(k=>k===skip||!GF[k].length||gfVals(k,a).some(v=>GF[k].includes(v))))}
 function galRel(a){const q=nrm(GQ).trim();if(!q)return 0;const t=nrm(a.des),u=nrm(a.autore);return (t===q?8:0)+(t.startsWith(q)?4:0)+(t.includes(q)?2:0)+(u.startsWith(q)?3:0)+(u.includes(q)?1:0)}
 function galSort(L){const s=GQ&&GSORT==='rel'?'rel':(GSORT==='rel'?'autore':GSORT),T=a=>a.des||a.cod||'',A=a=>String(a.autore||'').trim(),C=(x,y)=>x.localeCompare(y,'it',{numeric:true,sensitivity:'base'});
  const f={rel:(a,b)=>galRel(b)-galRel(a)||C(T(a),T(b)),autore:(a,b)=>(!A(a)-!A(b))||C(A(a),A(b))||C(T(a),T(b)),titolo:(a,b)=>C(T(a),T(b)),titoloz:(a,b)=>C(T(b),T(a)),nuove:(a,b)=>galBorn(b)-galBorn(a),
@@ -1523,17 +1535,21 @@ function gallery(L0){GL0=L0;
  if(!L0.length)return `<div class="empty">La galleria è vuota.${OBSTUDIO()?' Con «Aggiungi un\'opera» la carichi in un attimo: foto, titolo, autore e prezzo.':''}</div>`;
  const tot=OBSTUDIO()?galTot(L0):'';
  return `<section class="ngal">${tot}<div class="ngs"><label class="ngsl" for="galQ">Cerca per titolo, autore, tecnica, anno o codice</label><div class="ngsb"><input id="galQ" type="search" value="${esc(GQ)}" autocomplete="off" enterkeyhint="search"><button type="button" data-a="galGo" aria-label="Cerca"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button></div></div><div id="galBody">${galBody()}</div></section>`}
-function galBody(){const L0=GL0,nf=Object.values(GF).reduce((s,v)=>s+v.length,0),hasPr=L0.some(a=>+a.pr2);if(GART&&!L0.some(a=>galAk(a)===GART))GART='';const L=galSort(galFilter(L0).filter(a=>!GART||galAk(a)===GART)),grp=!GART&&!GQ&&!nf&&!GNEW&&!GDISP&&!GSELM;
+function galBody(){const L0=GL0,nf=Object.values(GF).reduce((s,v)=>s+v.length,0),hasPr=L0.some(a=>+a.pr2);if(GART&&!L0.some(a=>galAk(a)===GART))GART='';const L=galSort(galFilter(L0).filter(a=>!GART||galAk(a)===GART)),grp=!GART&&!GQ&&!nf&&!GNEW&&!GDISP&&!GSELM&&!GFAV;
  const tools=`<div class="ngt"><button type="button" class="ngft ${GFO?'on':''}" data-a="galF" aria-expanded="${GFO}">${GFO?'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3 3 13" stroke="currentColor" stroke-width="1.8"/></svg> Nascondi filtri':'<svg viewBox="0 0 18 16" aria-hidden="true"><circle cx="4" cy="4" r="2.2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 4h9M1 12h9" stroke="currentColor" stroke-width="1.5"/><circle cx="14" cy="12" r="2.2" fill="none" stroke="currentColor" stroke-width="1.5"/></svg> Mostra filtri'}${nf?` · ${nf}`:''}</button>
-  <label class="ngck"><input type="checkbox" data-gnew ${GNEW?'checked':''}> Nuove arrivate</label>${OBSTUDIO()?`<button class="chip ${GSELM?'on':''}" data-a="gcMode" aria-pressed="${GSELM}">Cartellini</button>`:''}</div>`;
- const chips=nf||GQ||GNEW||GDISP?`<div class="ngap">${GQ?`<button class="ngchip" data-a="galRm" data-k="q">«${esc(GQ)}» <span aria-hidden="true">×</span></button>`:''}${GNEW?'<button class="ngchip" data-a="galRm" data-k="new">Nuove arrivate <span aria-hidden="true">×</span></button>':''}${GDISP?'<button class="ngchip" data-a="galRm" data-k="disp">Disponibili ora <span aria-hidden="true">×</span></button>':''}${Object.entries(GF).flatMap(([k,v])=>v.map(x=>`<button class="ngchip" data-a="galRm" data-k="${k}" data-v="${esc(x)}">${esc(galLab(k,x))} <span aria-hidden="true">×</span></button>`)).join('')}<button class="lnk" data-a="galX">Togli tutto</button></div>`:'';
+  <label class="ngck"><input type="checkbox" data-gnew ${GNEW?'checked':''}> Nuove arrivate</label>${favOn()?`<button class="chip ${GFAV?'on':''}" data-a="galFavF" aria-pressed="${GFAV}">♥ Preferiti${favL().length?' '+favL().filter(id=>L0.some(a=>a.id===id)).length:''}</button>`:''}${OBSTUDIO()?`<button class="chip ${GSELM?'on':''}" data-a="gcMode" aria-pressed="${GSELM}">Cartellini</button>`:''}</div>`;
+ const cols=[...new Set(L0.flatMap(galColl))].sort((a,b)=>a.localeCompare(b,'it')),pzs=hasPr?GPRZ.filter(([k])=>L0.some(a=>galPrz(a)===k)):[];
+ const quick=(cols.length||pzs.length>1)&&!GSELM?`<div class="ngq">${cols.length?`<div class="chips" aria-label="Collezioni"><span class="ngql">Collezioni</span>${cols.map(c=>`<button class="chip ${GF.col.includes(c)?'on':''}" data-a="galQk" data-k="col" data-v="${esc(c)}" aria-pressed="${GF.col.includes(c)}">${esc(c)}</button>`).join('')}</div>`:''}${pzs.length>1?`<div class="chips" aria-label="Prezzo"><span class="ngql">Prezzo</span>${pzs.map(([k,l])=>`<button class="chip ${GF.prz.includes(k)?'on':''}" data-a="galQk" data-k="prz" data-v="${k}" aria-pressed="${GF.prz.includes(k)}">${l}</button>`).join('')}</div>`:''}</div>`:'';
+ const favAsk=GFAV&&(window.CLI||window.OSPITE)&&L0.some(a=>favHas(a.id))?`<div class="ngfa"><button class="btn pri" data-a="galFavAsk">Chiedi al negozio per i preferiti</button></div>`:'';
+ const chips=nf||GQ||GNEW||GDISP||GFAV?`<div class="ngap">${GQ?`<button class="ngchip" data-a="galRm" data-k="q">«${esc(GQ)}» <span aria-hidden="true">×</span></button>`:''}${GNEW?'<button class="ngchip" data-a="galRm" data-k="new">Nuove arrivate <span aria-hidden="true">×</span></button>':''}${GDISP?'<button class="ngchip" data-a="galRm" data-k="disp">Disponibili ora <span aria-hidden="true">×</span></button>':''}${GFAV?'<button class="ngchip" data-a="galRm" data-k="fav">Preferiti <span aria-hidden="true">×</span></button>':''}${Object.entries(GF).flatMap(([k,v])=>v.map(x=>`<button class="ngchip" data-a="galRm" data-k="${k}" data-v="${esc(x)}">${esc(galLab(k,x))} <span aria-hidden="true">×</span></button>`)).join('')}<button class="lnk" data-a="galX">Togli tutto</button></div>`:'';
  const sorts=GSORTS.filter(([k])=>(k!=='rel'||GQ)&&(!/^prezzo/.test(k)||hasPr));
  const res=`<div class="ngr"><p class="ngn"><b>${L.length}</b> ${L.length===1?'opera':'opere'}${L.length!==L0.length?' su '+L0.length:''}</p><div class="ngv">${grp?'':`<div class="seg2" role="group" aria-label="Vista"><button data-a="galV" data-v="gruppo" class="${GV==='elenco'?'':'on'}" aria-pressed="${GV!=='elenco'}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 1h6v6H1zM9 1h6v6H9zM1 9h6v6H1zM9 9h6v6H9z" fill="currentColor"/></svg> Griglia</button><button data-a="galV" data-v="elenco" class="${GV==='elenco'?'on':''}" aria-pressed="${GV==='elenco'}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 2h3v3H1zM6 3h9v1H6zM1 7h3v3H1zM6 8h9v1H6zM1 12h3v3H1zM6 13h9v1H6z" fill="currentColor"/></svg> Elenco</button></div>`}<label class="ngso"><span>Ordina per</span><select data-gsort>${opts(sorts,GQ&&GSORT==='rel'?'rel':(GSORT==='rel'?'autore':GSORT))}</select></label></div></div>`;
- if(grp&&L.length)return tools+`<div class="ngwrap ${GFO?'fo':''}">${GFO?`<aside class="ngf" aria-label="Filtri">${galFacets(L0)}</aside>`:''}<div class="ngmain">${chips}${res}${galGroups(L)}</div></div>`;
+ const novi=grp?L0.filter(galNew).sort((a,b)=>galBorn(b)-galBorn(a)).slice(0,12):[],nov=novi.length?`<section class="ngnov"><div class="ngghd"><h2>Novità</h2><span>${pl(novi.length,'opera arrivata','opere arrivate')} da poco</span></div><div class="ngnr" data-lenis-prevent>${novi.map(a=>`<article class="ngnc" data-a="opera" data-id="${esc(a.id)}" tabindex="0"><div class="ngimg">${galPic(a)}${favBtn(a)}</div><h3>${esc(a.des||a.cod)}</h3>${a.autore?`<p>${esc(a.autore)}</p>`:''}</article>`).join('')}</div></section>`:'';
+ if(grp&&L.length)return tools+quick+`<div class="ngwrap ${GFO?'fo':''}">${GFO?`<aside class="ngf" aria-label="Filtri">${galFacets(L0)}</aside>`:''}<div class="ngmain">${nov}${chips}${res}${galGroups(L)}</div></div>`;
  const V=L.slice(0,GLIM),more=L.length>V.length?`<div class="ngmore" id="galMore"><button class="btn" data-a="galMoreB">Mostra altre ${Math.min(24,L.length-V.length)}</button></div>`:'';
  const list=!L.length?`<div class="empty">Nessuna opera trovata.${nf||GQ||GNEW||GDISP?' <button class="lnk" data-a="galX">Togli i filtri</button>':''}</div>`:GV==='elenco'?`<div class="nglist">${V.map(galRow).join('')}</div>`:`<div class="nggrid${GART?' ngeq':''}">${V.map(galCard).join('')}</div>`;
  const sb=GSELM?`<div class="selbar gcbar"><b>${pl(GSEL.size,'opera scelta','opere scelte')}</b><button class="btn sm ghost" data-a="gcAll">Tutte</button><button class="btn sm ghost" data-a="gcNone">Nessuna</button><button class="btn pri" data-a="gcOpen" ${GSEL.size?'':'disabled'}>Stampa cartellini</button><button class="btn sm" data-a="gcMode">Fine</button></div>`:'';
- return tools+`<div class="ngwrap ${GFO?'fo':''}">${GFO?`<aside class="ngf" aria-label="Filtri">${galFacets(L0)}</aside>`:''}<div class="ngmain">${GART?galArtHead(L0):''}${chips}${res}${list}${more}</div></div>`+sb}
+ return tools+quick+`<div class="ngwrap ${GFO?'fo':''}">${GFO?`<aside class="ngf" aria-label="Filtri">${galFacets(L0)}</aside>`:''}<div class="ngmain">${GART?galArtHead(L0):''}${chips}${favAsk}${res}${list}${more}</div></div>`+sb}
 const galAk=a=>nrm(a.autore).trim().replace(/\s+/g,' ')||'-';
 function galGroups(L){const G=new Map();L.forEach(a=>{const k=galAk(a);if(!G.has(k))G.set(k,[]);G.get(k).push(a)});
  const K=[...G.keys()].sort((a,b)=>a==='-'?1:b==='-'?-1:a.localeCompare(b,'it'));let n=0,out='',i=0;
@@ -1543,19 +1559,19 @@ function galGroups(L){const G=new Map();L.forEach(a=>{const k=galAk(a);if(!G.has
 function galArtHead(L0){const A=L0.filter(a=>galAk(a)===GART),nm=GART==='-'?'Senza autore':(A[0]&&A[0].autore.trim())||GART,nt=(S.artisti||{})[GART]||'';
  return `<div class="ngart"><button class="lnk ngback" data-a="galArt" data-v=""><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg> Tutti gli artisti</button><h2>${esc(nm)}</h2><p class="ngartn">${pl(A.length,'opera','opere')}</p>${nt?`<p class="ngnote">${esc(nt)}</p>`:''}${OBSTUDIO()&&GART!=='-'?`<button class="btn sm ghost" data-a="artNota">${nt?'Modifica la nota':'Scrivi una nota sull’artista'}</button>`:''}</div>`}
 function galLab(k,x){const M={mis:GMIS,prz:GPRZ,ori:GORI}[k];return M?(M.find(m=>m[0]===x)||[x,x])[1]:x}
-function galFacets(L0){const sec=(k,lab)=>{const B=galFilter(L0,k),cnt=new Map();B.forEach(a=>{const v=GFK[k](a);if(v)cnt.set(v,(cnt.get(v)||0)+1)});
-  let O=[...new Set(L0.map(GFK[k]).filter(Boolean))];if(!O.length)return'';const M={mis:GMIS,prz:GPRZ,ori:GORI}[k];
-  O=M?M.map(m=>m[0]).filter(x=>O.includes(x)):k==='anno'?O.sort((a,b)=>(parseInt(b)||0)-(parseInt(a)||0)):O.sort((a,b)=>a.localeCompare(b,'it',{numeric:true}));
+function galFacets(L0){const sec=(k,lab)=>{const B=galFilter(L0,k),cnt=new Map();B.forEach(a=>gfVals(k,a).forEach(v=>cnt.set(v,(cnt.get(v)||0)+1)));
+  let O=[...new Set(L0.flatMap(a=>gfVals(k,a)))];if(!O.length)return'';const M={mis:GMIS,prz:GPRZ,ori:GORI}[k];
+  O=M?M.map(m=>m[0]).filter(x=>O.includes(x)):k==='sog'?SOGG.filter(x=>O.includes(x)).concat(O.filter(x=>!SOGG.includes(x))):k==='anno'?O.sort((a,b)=>(parseInt(b)||0)-(parseInt(a)||0)):O.sort((a,b)=>a.localeCompare(b,'it',{numeric:true}));
   const open=GACC[k]??(GF[k].length>0),n=GF[k].length;
   return `<div class="ngfs"><button type="button" class="ngfh" data-a="galAcc" data-k="${k}" aria-expanded="${open}"><span>${lab}${n?` <em>${n}</em>`:''}</span><span class="ngfp" aria-hidden="true">${open?'−':'+'}</span></button>${open?`<ul class="ngfo">${O.map(x=>`<li><label><input type="checkbox" data-gfk="${k}" value="${esc(x)}" ${GF[k].includes(x)?'checked':''}><span>${esc(galLab(k,x))}</span><small>${cnt.get(x)||0}</small></label></li>`).join('')}</ul>`:''}</div>`};
- return sec('aut','Autore')+sec('tec','Tecnica')+sec('anno','Anno')+sec('mis','Misura')+(L0.some(a=>+a.pr2)?sec('prz','Prezzo'):'')+sec('ori','Orientamento')}
+ return sec('sog','Soggetto')+sec('col','Collezione')+sec('aut','Autore')+sec('tec','Tecnica')+sec('anno','Anno')+sec('mis','Misura')+(L0.some(a=>+a.pr2)?sec('prz','Prezzo'):'')+sec('ori','Orientamento')}
 const galMisT=a=>{const d=opDims(a);return d.w&&d.h?cmTxt(d.w)+' × '+cmTxt(d.h)+' cm':(a.misure||'')};
 const galPic=a=>a.foto?`<img loading="lazy" decoding="async" src="${esc(fTh(a))}" alt="${esc(a.des)}">`:`<span class="ngph"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true">${SEZI.opere}</svg></span>`;
 const galAct=a=>GSELM?`data-a="gcSel" data-id="${esc(a.id)}" aria-pressed="${GSEL.has(a.id)}"`:`data-a="opera" data-id="${esc(a.id)}"`;
 const galCk=a=>GSELM?`<span class="gck ${GSEL.has(a.id)?'on':''}" aria-hidden="true">${GSEL.has(a.id)?'✓':''}</span>`:'';
 const galSt=a=>+a.giac>0?'<span class="ngst">Disponibile</span>':'<span class="ngst sold">Venduta</span>';
 const galPr=a=>+a.pr2?`<p class="ngpr">${eur(a.pr2)}</p>`:(window.GUEST&&!window.OSPITE?'':'<p class="ngpr mute">Prezzo su richiesta</p>');
-function galCard(a){return `<article class="ngc ${GSELM&&GSEL.has(a.id)?'gon':''}" ${galAct(a)} tabindex="0"><div class="ngimg">${galCk(a)}${galPic(a)}</div><div class="ngcap"><h3>${esc(a.des||a.cod)}</h3>${a.autore?`<p class="ngau">${esc(a.autore)}</p>`:''}${a.anno?`<p>${esc(a.anno)}</p>`:''}<p class="ngmd">${[a.tecnica,a.tiratura,galMisT(a)].filter(Boolean).map(esc).join(' · ')}</p>${galPr(a)}${galSt(a)}</div></article>`}
+function galCard(a){return `<article class="ngc ${GSELM&&GSEL.has(a.id)?'gon':''}" ${galAct(a)} tabindex="0"><div class="ngimg">${galCk(a)}${galPic(a)}${GSELM?'':favBtn(a)}</div><div class="ngcap"><h3>${esc(a.des||a.cod)}</h3>${a.autore?`<p class="ngau">${esc(a.autore)}</p>`:''}${a.anno?`<p>${esc(a.anno)}</p>`:''}<p class="ngmd">${[a.tecnica,a.tiratura,galMisT(a)].filter(Boolean).map(esc).join(' · ')}</p>${galPr(a)}${galSt(a)}</div></article>`}
 function galRow(a){return `<button class="ngrow ${GSELM&&GSEL.has(a.id)?'gon':''}" ${galAct(a)}><span class="ngth">${galCk(a)}${galPic(a)}</span><span class="ngrt"><b>${esc(a.des||a.cod)}</b><small>${esc([a.autore,a.anno].filter(Boolean).join(', '))}</small><small>${[a.tecnica,a.tiratura,galMisT(a)].filter(Boolean).map(esc).join(' · ')}</small></span><span class="ngrp">${+a.pr2?eur(a.pr2):''}${galSt(a)}</span></button>`}
 function galRefresh(keep){const b=document.getElementById('galBody');if(!b)return render();const y=scrollY;b.innerHTML=galBody();if(keep)scrollTo(0,y);galObs()}
 let GOBS=null;function galObs(){if(GOBS){GOBS.disconnect();GOBS=null}const m=document.getElementById('galMore');if(!m||!('IntersectionObserver'in window))return;GOBS=new IntersectionObserver(e=>{if(e.some(x=>x.isIntersecting)){GOBS.disconnect();GOBS=null;GLIM+=24;galRefresh(true)}},{rootMargin:'600px 0px'});GOBS.observe(m)}
@@ -1722,7 +1738,7 @@ function obDraw(){if(!OB)return;const a=D.articoli.find(x=>x.id===OB.id);if(!a)r
    con le altre proposte sotto; frecce, scorrimento col dito, ingrandimento con due dita o doppio tocco;
    «Chiedi al negozio» per clienti e ospiti, «Modifica» per lo studio. ---------- */
 let OV=null;
-function galSeq(){const L0=GL0||[],nf=Object.values(GF).reduce((s,v)=>s+v.length,0),L=galSort(galFilter(L0).filter(a=>!GART||galAk(a)===GART)),grp=!GART&&!GQ&&!nf&&!GNEW&&!GDISP&&!GSELM;
+function galSeq(){const L0=GL0||[],nf=Object.values(GF).reduce((s,v)=>s+v.length,0),L=galSort(galFilter(L0).filter(a=>!GART||galAk(a)===GART)),grp=!GART&&!GQ&&!nf&&!GNEW&&!GDISP&&!GSELM&&!GFAV;
  if(!grp)return L.map(a=>a.id);const G=new Map();L.forEach(a=>{const k=galAk(a);if(!G.has(k))G.set(k,[]);G.get(k).push(a)});
  return [...G.keys()].sort((a,b)=>a==='-'?1:b==='-'?-1:a.localeCompare(b,'it')).flatMap(k=>G.get(k).map(a=>a.id))}
 const ovArt=()=>OV&&D.articoli.find(x=>x.id===OV.L[OV.i]);
@@ -1738,7 +1754,7 @@ function ovGo(d){if(!OV||OV.L.length<2)return;OV.i=(OV.i+d+OV.L.length)%OV.L.len
 function ovInfoHTML(a){const nt=(S.artisti||{})[galAk(a)]||'',showPr=!(window.GUEST&&!window.OSPITE);
  return `<h2>${esc(a.des||a.cod)}</h2>${a.autore||a.anno?`<p class="ovau">${esc([a.autore,a.anno].filter(Boolean).join(', '))}</p>`:''}
  ${[a.tecnica,a.tiratura,galMisT(a)].filter(Boolean).length?`<p>${[a.tecnica,a.tiratura,galMisT(a)].filter(Boolean).map(esc).join(' · ')}</p>`:''}
- <p class="ovst">${showPr?(+a.pr2?`<b>${eur(a.pr2)}</b>`:'<span>Prezzo su richiesta</span>'):''}${galSt(a)}</p>${nt&&galAk(a)!=='-'?`<p class="ovnote">${esc(nt)}</p>`:''}`}
+ <p class="ovst">${showPr?(+a.pr2?`<b>${eur(a.pr2)}</b>`:'<span>Prezzo su richiesta</span>'):''}${galSt(a)}</p>${a.sog||galColl(a).length?`<p class="ovtags">${[a.sog,...galColl(a)].filter(Boolean).map(esc).join(' · ')}</p>`:''}${nt&&galAk(a)!=='-'?`<p class="ovnote">${esc(nt)}</p>`:''}${(()=>{const sim=galSim(a,GL0||D.articoli.filter(x=>sezOf(x)==='opere'));return sim.length?`<div class="ovsim"><h3>Opere simili</h3><div class="ovsr">${sim.map(x=>`<button class="ovsc" data-a="ovSim" data-id="${esc(x.id)}"><span>${x.foto?`<img src="${esc(fTh(x))}" alt="" loading="lazy">`:''}</span><b>${esc(cut(x.des||x.cod,34))}</b>${x.autore?`<small>${esc(cut(x.autore,30))}</small>`:''}</button>`).join('')}</div></div>`:''})()}`}
 /* ---------- Lo studio (scelte di Antonio del 31/12/2026): la Galleria si apre a tutto schermo sullo studio al buio e le
    luci si accendono, ogni volta che si entra; «Visita lo studio» apre la visita in 3D; «Vedi con cornice» usa la parete
    vuota. File in ../studio/ (LEGGIMI.txt), caricati solo quando servono. #stu sta fuori da #main, così un ridisegno
@@ -1788,7 +1804,7 @@ async function ovProps(a){const c=OV.cache[a.id];if(c)return c;
  ovNext(o);return OV?(OV.cache[a.id]=o):o}
 function ovNext(o){o.P=obPick(o.list,o.used);o.P.forEach(x=>o.used.add(x.m.cod));if(o.used.size>=new Set(o.list.map(x=>x.m.cod)).size)o.used=new Set(o.P.map(x=>x.m.cod));o.sel=0}
 function ovDraw(){const el=$('#ovw'),a=ovArt();if(!el||!a)return ovClose();const n=OV.L.length,ST=OBSTUDIO(),pub=window.CLI||window.OSPITE;
- const top=`<div class="ovtop"><span class="ovn">${n>1?(OV.i+1)+' / '+n:''}</span><div class="ovtb">${ST?`<button class="ovb" data-a="ovEdit">Modifica</button>`:''}<button class="ovb ovi ${OV.info?'on':''}" data-a="ovInfo" aria-pressed="${OV.info}" aria-label="Informazioni sull'opera">i</button><button class="ovb ovx" data-a="ovClose" aria-label="Chiudi">×</button></div></div>`;
+ const top=`<div class="ovtop"><span class="ovn">${n>1?(OV.i+1)+' / '+n:''}</span><div class="ovtb">${ST?`<button class="ovb" data-a="ovEdit">Modifica</button>`:''}${favOn()?favBtn(a).replace('class="ngfav','class="ovb ovfav ngfav'):''}<button class="ovb ovi ${OV.info?'on':''}" data-a="ovInfo" aria-pressed="${OV.info}" aria-label="Informazioni sull'opera">i</button><button class="ovb ovx" data-a="ovClose" aria-label="Chiudi">×</button></div></div>`;
  const arr=n>1?`<button class="ovar ovl" data-a="ovPrev" aria-label="Opera precedente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><button class="ovar ovr" data-a="ovNext" aria-label="Opera successiva"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>`:'';
  const info=`<div class="ovinfo ${OV.info?'on':''}" aria-hidden="${!OV.info}">${ovInfoHTML(a)}</div>`;
  if(!OV.fr){OV.wid=null;
@@ -3178,6 +3194,7 @@ document.addEventListener('click',async e=>{
  if(a==='ovPrev')return ovGo(-1);
  if(a==='ovNext')return ovGo(1);
  if(a==='ovInfo'){if(OV){OV.info=!OV.info;ovDraw()}return}
+ if(a==='ovSim'){if(OV){const id=t.dataset.id;let i=OV.L.indexOf(id);if(i<0){OV.L.splice(OV.i+1,0,id);i=OV.i+1}OV.i=i;OV.fr=false;OV.info=false;OV.z=1;OV.tx=0;OV.ty=0;ovDraw()}return}
  if(a==='ovFrame'){if(OV){OV.fr=!OV.fr;OV.z=1;OV.tx=OV.ty=0;ovDraw()}return}
  if(a==='ovPick'){const x=ovArt(),c=x&&OV.cache[x.id];if(c){c.sel=+t.dataset.i;ovDraw()}return}
  if(a==='ovMore'){const x=ovArt(),c=x&&OV.cache[x.id];if(c){ovNext(c);ovDraw()}return}
@@ -3235,7 +3252,11 @@ document.addEventListener('click',async e=>{
  if(a==='galAcc'){const k=t.dataset.k;GACC[k]=!(GACC[k]??(GF[k].length>0));return galRefresh(true)}
  if(a==='galArt'){const v=t.dataset.v||'';if(!v&&GART&&history.state&&history.state.gart){history.back();return}GART=v;GLIM=24;if(v)try{history.pushState({gart:1},'')}catch(x){}galRefresh();const g=document.querySelector('.ngal');if(g)scrollTo(0,Math.max(0,g.getBoundingClientRect().top+scrollY-80));return}
  if(a==='artNota'){const k=GART,v=(S.artisti||{})[k]||'';modal(`<header><h2>Nota sull’artista</h2></header><p class="mute">La vedono tutti nella pagina dell’artista, anche clienti e ospiti.</p><textarea id="artN" rows="6" maxlength="1200" style="width:100%">${esc(v)}</textarea><div class="foot"><button class="btn" data-a="close">Annulla</button><button class="btn pri" id="artOk">Salva</button></div>`);$('#artOk').onclick=async()=>{const x=$('#artN').value.trim(),o={...(S.artisti||{})};if(x)o[k]=x;else delete o[k];S.artisti=o;close();await saveS();toast('Nota salvata');galRefresh(true)};return}
- if(a==='galRm'){const k=t.dataset.k;if(k==='q'){GQ='';const q=$('#galQ');if(q)q.value=''}else if(k==='new')GNEW=false;else if(k==='disp')GDISP=false;else GF[k]=GF[k].filter(x=>x!==t.dataset.v);GLIM=24;return galRefresh(true)}
+ if(a==='galFav'){const on=favTog(t.dataset.id);document.querySelectorAll(`[data-a=galFav][data-id="${CSS.escape(t.dataset.id)}"]`).forEach(b=>{b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',on?'Togli dai preferiti':'Aggiungi ai preferiti')});toast(on?'Aggiunta ai preferiti':'Tolta dai preferiti');if(GFAV&&!on&&!$('#ovw'))galRefresh(true);else{const c=$('[data-a=galFavF]');if(c&&GL0)c.textContent='♥ Preferiti '+favL().filter(id=>GL0.some(a=>a.id===id)).length}return}
+ if(a==='galFavF'){GFAV=!GFAV;GLIM=24;return galRefresh(true)}
+ if(a==='galQk'){const k=t.dataset.k,v=t.dataset.v;GF[k]=GF[k].includes(v)?GF[k].filter(x=>x!==v):[...GF[k],v];GLIM=24;return galRefresh(true)}
+ if(a==='galFavAsk'){const L=(GL0||[]).filter(a=>favHas(a.id));if(!L.length)return;return fbReqOpen('asta',L[0].cod,{titolo:'Opere preferite ('+L.length+')',righe:L.slice(0,12).map(a=>cut([a.des||a.cod,a.autore,+a.pr2?eur(a.pr2):''].filter(Boolean).join(' · '),110))})}
+ if(a==='galRm'){const k=t.dataset.k;if(k==='q'){GQ='';const q=$('#galQ');if(q)q.value=''}else if(k==='new')GNEW=false;else if(k==='disp')GDISP=false;else if(k==='fav')GFAV=false;else GF[k]=GF[k].filter(x=>x!==t.dataset.v);GLIM=24;return galRefresh(true)}
  if(a==='inzDisp'){GDISP=true;GLIM=24;const x=document.createElement('button');x.dataset.a='goGal';$('#main').appendChild(x);x.click();x.remove();return}
  if(a==='inzNew'){RP.n=1;RP.f='';RP.t='';location.hash='pronte';return}
  if(a==='rpN'){RP.n=0;return render()}
@@ -3257,7 +3278,7 @@ document.addEventListener('click',async e=>{
  if(a==='gcNone'){GSEL.clear();return galRefresh(true)}
  if(a==='gcOpen')return gcRender();
  if(a==='gcSave')return gcSave();
- if(a==='galX'){GF={aut:[],tec:[],anno:[],mis:[],prz:[],ori:[]};GQ='';GNEW=false;GDISP=false;GLIM=24;const q=$('#galQ');if(q)q.value='';return galRefresh(true)}
+ if(a==='galX'){GF={aut:[],tec:[],anno:[],mis:[],prz:[],ori:[],sog:[],col:[]};GQ='';GNEW=false;GDISP=false;GFAV=false;GLIM=24;const q=$('#galQ');if(q)q.value='';return galRefresh(true)}
  if(a==='ofClose')return ofClose();
  if(a==='ofSala')return ofSala(t.dataset.id,t.dataset.v);
  if(a==='ofEdit'){const id=t.dataset.id;if($('#det'))detClose();ofClose();close();return operaEdit(id)}
@@ -3746,6 +3767,16 @@ tr.click:hover td{background:light-dark(#fafafc,#232325)}
 .shelf{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:-6px 0 24px;padding:4px 2px 8px}
 .shelf::-webkit-scrollbar{display:none}
 .h1s{color:var(--mute);font-weight:600}
+.ngimg{position:relative}.ngfav{position:absolute;top:8px;right:8px;z-index:2;width:38px;height:38px;border-radius:50%;border:0;background:rgba(255,255,255,.92);display:grid;place-items:center;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.15);padding:0}
+.ngfav svg{width:20px;height:20px;fill:none;stroke:#1d1d1f;stroke-width:1.8}.ngfav.on svg{fill:#d7263d;stroke:#d7263d}
+.ovb.ovfav{position:static;box-shadow:none;background:rgba(255,255,255,.12)}.ovb.ovfav svg{stroke:#fff}.ovb.ovfav.on svg{fill:#ff4d61;stroke:#ff4d61}
+.ngq{display:flex;flex-direction:column;gap:8px;margin:0 0 16px}.ngq .chips{align-items:center}.ngql{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin-right:4px}
+.ngfa{margin:0 0 14px}
+.ngnov{margin:0 0 28px}.ngnr{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:0 0 8px;-webkit-overflow-scrolling:touch}
+.ngnc{flex:0 0 clamp(150px,22vw,220px);scroll-snap-align:start;cursor:pointer;min-width:0}.ngnc .ngimg{aspect-ratio:1/1;background:var(--soft);overflow:hidden}.ngnc .ngimg img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.ngnc h3{font-family:var(--ngserif)!important;font-weight:400;font-size:16px;margin:8px 0 2px;overflow-wrap:anywhere}.ngnc p{margin:0;font-size:13px;color:var(--mute)}
+.ovtags{font-size:13px;opacity:.75}.ovsim{margin-top:18px;border-top:1px solid rgba(255,255,255,.15);padding-top:14px}.ovsim h3{margin:0 0 10px;font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;opacity:.75}
+.ovsr{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px}.ovsc{flex:0 0 112px;background:none;border:0;color:inherit;text-align:left;padding:0;cursor:pointer}.ovsc span{display:block;aspect-ratio:1/1;background:rgba(255,255,255,.08);border-radius:6px;overflow:hidden}.ovsc img{width:100%;height:100%;object-fit:contain}.ovsc b{display:block;font-weight:500;font-size:12.5px;margin-top:6px;line-height:1.3}.ovsc small{display:block;font-size:11.5px;opacity:.7}
 .vls{max-width:1040px;margin:0 auto}.vlh{text-align:center;padding:24px 0 8px}.vlk{margin:0;font-size:12px;font-weight:600;letter-spacing:.3em;text-transform:uppercase;color:var(--mute)}
 .vlh h1{font-family:var(--ngserif)!important;font-weight:400;letter-spacing:0;font-size:clamp(44px,8vw,76px);line-height:1;margin:10px 0 6px}.vlsub{margin:0 0 14px;font-family:var(--ngserif)!important;font-style:italic;font-size:20px;color:var(--mute)}
 .vlsec{border-top:1px solid var(--line);padding:28px 0 8px;margin-top:20px}.vlsec h2{font-family:var(--ngserif)!important;font-weight:500;font-size:30px;margin:0 0 14px}
